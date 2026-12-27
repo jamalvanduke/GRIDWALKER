@@ -128,13 +128,13 @@ button:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--
 .act button[hidden]{display:none}
 #pHead,#pArm{background:#fbd9cc}
 @media (orientation:landscape) and (max-height:600px){.act button{height:clamp(44px,13vh,60px);font-size:13px;line-height:1.1;padding:2px}#cat{font-size:12px}}
-/* Painted portraits are smooth artwork on white, unlike the pixel sprites. */
-img.painted{image-rendering:auto;object-fit:contain;background:#fff}
+/* Portraits stand on the same dark blue grid as the pictures themselves. */
+img.painted{image-rendering:auto;object-fit:cover;background:#0d1f3c}
 .beast img.painted{align-self:stretch;width:100%;height:170px;border-radius:3px}
-#res img.painted{width:170px;height:min(210px,28vh);background:#fff}
+#res img.painted{width:170px;height:min(210px,28vh);object-fit:contain;background:none}
 #res.on{overflow-y:auto}#res>div{margin:auto}
 @media (max-height:500px){#res>div{max-width:520px;padding:12px}#res h2{font-size:22px}#res p{margin:6px 0;font-size:14px}}
-#boot-face{image-rendering:auto;object-fit:contain;background:#fff;width:240px;height:min(320px,70vh)}
+#boot-face{image-rendering:auto;object-fit:cover;background:#0d1f3c;width:240px;height:min(320px,70vh)}
 #osm{position:fixed;right:4px;top:50%;writing-mode:vertical-rl;font-size:11px;color:#fff;background:#14081caa;padding:6px 2px;border-radius:4px;z-index:2}
 body:has(.scr.on:not(#map)) #osm{display:none}
 /* Overworld: the map fills the screen; one button opens everything else. */
@@ -251,9 +251,7 @@ body.arnav #osm{display:none}
 
 /* The chrome wordmark on the courier creator, and heavy italic headings on a purple drop. */
 #hero header{flex-wrap:wrap}
-#hero header::before{content:"GRIDWALKERS";flex-basis:100%;text-align:center;font:italic 900 clamp(34px,11.5vw,58px)/1.15 Figtree,system-ui,sans-serif;letter-spacing:-.02em;padding-right:.1em;
- color:transparent;background:linear-gradient(180deg,#fff 12%,#8fd8ff 34%,#2a6fd0 52%,#12306e 58%,#ffb21e 61%,#ffe57a 76%,#c97a08 92%);-webkit-background-clip:text;background-clip:text;
- filter:drop-shadow(0 1px 0 #fff3c4) drop-shadow(0 3px 0 #6a3a00) drop-shadow(0 6px 0 #2a0d4a) drop-shadow(0 0 12px #38e1ff66)}
+#hero header::before{content:"";flex-basis:100%;height:clamp(58px,19vw,84px);background:url(art/logo.svg) center/contain no-repeat;filter:drop-shadow(0 0 10px #3f8fff66)}
 #res h2,#boot-name,#hero header h1{font-family:Figtree,system-ui,sans-serif;font-weight:900;font-style:italic;color:#ffd92e;text-shadow:2px 2px 0 #24083f,3px 3px 0 #6a1fb0,4px 4px 0 #6a1fb0}
 #res p{font-style:italic;font-weight:800}
 #hero header h1{flex:1;text-align:center;font-size:22px;color:#fff}

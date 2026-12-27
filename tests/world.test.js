@@ -5,10 +5,10 @@ import { SPAWNS, hexlingFor, travel, startCharge, tradeOffer, roll, spendBits, D
 
 const fresh = () => ({ m: 0, energy: 0, day: '', today: 0, traderDay: '', traderUntil: 0 });
 
-test('every zone spawns real Hexlings, and water favours Hydratoad', () => {
+test('every zone spawns real Hexlings, and water favours Hex-Burst', () => {
   for (const zone of Object.keys(SPAWNS)) for (let r = 0; r < 1; r += .05) assert.ok(CR[hexlingFor(zone, r)]);
-  assert.equal(hexlingFor('water', 0), 'hydratoad');
-  assert.equal(hexlingFor('crossing', 0), 'signalynx');
+  assert.equal(hexlingFor('water', 0), 'hexburst');
+  assert.equal(hexlingFor('crossing', 0), 'hexchrono');
 });
 test('walking charges energy and brings spawns', () => {
   const w = fresh();
@@ -32,8 +32,8 @@ test('a trade needs three spares and keeps the folder copy', () => {
   for (let r = 0; r < 1; r += .01) assert.ok(ST[roll(r)]);
 });
 test('crafting takes Bits from the biggest piles only when there are enough', () => {
-  const bits = { conelet: 25, postling: 10 };
+  const bits = { hexwall: 25, hextether: 10 };
   assert.equal(spendBits(bits, 40), false);
   assert.equal(spendBits(bits, 30), true);
-  assert.deepEqual(bits, { conelet: 0, postling: 5 });
+  assert.deepEqual(bits, { hexwall: 0, hextether: 5 });
 });

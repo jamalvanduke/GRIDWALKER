@@ -84,3 +84,68 @@
 #hand .card{position:relative;overflow:hidden}
 #hand .card::after{content:attr(data-cool);position:absolute;left:0;right:0;bottom:0;height:calc(var(--cool,0) * 100%);display:flex;align-items:center;justify-content:center;background:#04101ccc;color:#fff;font:800 18px Figtree,sans-serif;pointer-events:none}
 #hand .card[data-cool=""]::after,#hand .card:not([data-cool])::after{display:none}
+
+/* Holding the Blaster charges it: a ring runs round the button and light rises in it. A long press must do nothing else. */
+#fight,#fight *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#fight .pad button,#fight #bc{touch-action:none}#fight .pad img{-webkit-user-drag:none;pointer-events:none}
+#fight #shot{--hold:0;position:relative;overflow:visible;isolation:isolate}
+#fight #shot::after{content:"";position:absolute;inset:-5px;border-radius:13px;padding:4px;pointer-events:none;background:conic-gradient(#ffe27a calc(var(--hold)*1turn),#0000 0);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+#fight #shot:not(.full){background:linear-gradient(0deg,#ffc12ecc calc(var(--hold)*100%),#0000 0),linear-gradient(#2a7fb4,#0e3a63)}
+#fight #shot.full{color:#2a1400;background:linear-gradient(#fff6c8,#ffb51e);border-color:#fff;box-shadow:0 0 20px #ffc12e,0 0 6px #fff;animation:charged .3s ease-in-out infinite alternate}
+#fight #shot.full::after{background:#fff}
+@keyframes charged{to{box-shadow:0 0 34px #ffd23f,0 0 10px #fff}}
+
+/* ----- The 3D battle: the arena fills the screen, the HUD canvas lies over it, and the controls over both. ----- */
+#b3{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#b3[hidden],#ram{display:none}
+#fight.deep{background:#05070c;overflow:hidden}
+#fight.deep #bc{position:absolute;inset:0;width:100%;height:100%}
+#fight.deep .pad{display:block;position:absolute;inset:auto 0 0;z-index:1;padding:0 max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:none;border:0;pointer-events:none}
+#fight.deep .pad button{pointer-events:auto}
+#fight.deep #ram{display:block;height:23px;margin:0 auto 4px;width:100%;max-width:370px}
+#fight.deep #msg{position:fixed;left:50%;transform:translateX(-50%);z-index:2;min-height:0;margin:0;font:800 12px/1.2 Figtree,system-ui,sans-serif;color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000,0 0 2px #000;pointer-events:none;text-align:center}
+#fight.deep #msg{transition:opacity .35s}#fight.deep #msg.read{opacity:0}
+#fight.deep .ctl,#fight.deep .hand{transition:opacity .25s}#fight.deep.over .ctl,#fight.deep.over .hand,#fight.deep.over #msg{opacity:0;pointer-events:none}#fight.deep.over .pad button{pointer-events:none}
+#fight.deep .hand{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;width:100%;max-width:400px;margin:0 auto;padding:0;overflow:visible}
+#fight.deep .card{display:block;height:62px;min-height:0;padding:0;border:1.5px solid #6fb9e8;border-radius:7px;background:#0b1730;box-shadow:0 2px 8px #000a}
+#fight.deep .card img{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:cover;border-radius:5px;box-shadow:none;background:radial-gradient(#235f8e,#0b1730)}
+#fight.deep .card span{overflow:visible;position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 1px 4px;font-size:10px;line-height:1;background:linear-gradient(#0000 50%,#050a16e6 85%);text-shadow:0 1px 2px #000}
+/* the cost is the first character of the note; the rest of it is for screen readers */
+#fight.deep .card small{position:absolute;left:3px;top:3px;width:16px;height:16px;padding-left:4.5px;border-radius:4px;background:#0a0d15e6;color:#ffd23f;font:900 12px/16px Figtree,system-ui,sans-serif;letter-spacing:12px;text-align:left;white-space:nowrap;overflow:hidden}
+#fight.deep .card:active{transform:translateY(-3px);border-color:#fff}
+#fight.deep .ctl{margin:0;max-width:none}
+#fight.deep .dp,#fight.deep .act{margin:0!important}
+#fight.deep .dp{gap:4px;grid-template:repeat(2,46px)/repeat(3,50px)}
+#fight.deep .dp [aria-label=Down]{grid-area:2/2}
+#fight.deep .dp button{background:#0b1a30b0;border:1.5px solid #5fb8e8c0;border-radius:9px;box-shadow:none;min-height:0}
+#fight.deep .act{margin:0;gap:4px;grid-template-columns:1fr 1fr;grid-auto-rows:46px}
+#fight.deep .act button{height:46px;min-height:44px;padding:1px 3px;border-radius:9px;font-size:10.5px;line-height:1.05;text-transform:none;box-shadow:none}
+#fight.deep .act button small{font-size:9px;margin-top:1px}
+#fight.deep #shot::before,#fight.deep #cat::before{display:none}
+#fight.deep #shot{font-size:14px;text-transform:uppercase;font-style:italic;font-weight:900}
+#fight.deep #cat:disabled{opacity:.4}
+@media (orientation:portrait){
+ #fight.deep #msg{top:40px;width:calc(100% - 24px)}
+ #fight.deep .ctl{display:flex;margin-top:12px!important;align-items:flex-end}
+ #fight.deep .dp{grid-template:repeat(2,54px)/repeat(3,54px)}
+ #fight.deep .act{max-width:200px;grid-auto-rows:54px}#fight.deep .act button{height:54px;font-size:12px}
+}
+@media (orientation:landscape){
+ #fight.deep.on{display:block;padding:0}
+ #fight.deep #msg{top:6px;left:206px;transform:none;width:min(212px,calc(50% - 222px));min-width:150px;text-align:left;font-size:11px}
+ #fight.deep .pad{padding-bottom:max(5px,env(safe-area-inset-bottom))}
+ #fight.deep .hand,#fight.deep #ram{width:calc(100% - 330px)}
+ #fight.deep .ctl{display:block;position:static;margin:0!important}
+ #fight.deep .dp{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(5px,env(safe-area-inset-bottom));grid-template:repeat(2,44px)/repeat(3,48px)}
+ #fight.deep .act{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(5px,env(safe-area-inset-bottom));width:152px;max-width:none;grid-auto-rows:44px}#fight.deep .act button{height:44px}
+}
+@media (orientation:portrait){#fight.deep .card span{font-size:9px;letter-spacing:-.1px}}
+@media (orientation:landscape) and (max-width:659px){ /* the smallest phones: every target still 44 px */
+ #fight.deep .dp{left:5px;gap:2px;grid-template:repeat(2,44px)/repeat(3,44px)}#fight.deep .act{right:5px;width:128px;gap:2px}
+ #fight.deep .hand,#fight.deep #ram{width:calc(100% - 274px)}#fight.deep .hand{gap:2px}#fight.deep .card span{font-size:8px;letter-spacing:-.2px}#fight.deep #shot{font-size:12px}
+}
+/* the result card shows the cut-out creature on the card itself, no box round it */
+#res img,#res img.painted{background:none;border:0;box-shadow:none;filter:drop-shadow(0 0 14px #38e1ff99)}
+#res:not(.won) img,#res:not(.won) img.painted{filter:saturate(.5) drop-shadow(0 0 10px #ff5a4a66)}
+#bay{touch-action:pan-y;cursor:grab;height:300px}#frames{margin-bottom:12px}
+#garage .preview[hidden]{display:none}
+.beast.no img.painted{background:none;box-shadow:none;border:0;filter:brightness(0) drop-shadow(0 0 5px #3fd4f0);object-fit:contain}

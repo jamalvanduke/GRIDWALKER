@@ -11,12 +11,15 @@ const LOOK = {
   stock: ['#2391a0', '#fff3ea', '#ffd23f'], conelet: ['#ff8a3d', '#fff3ea', '#e8503a'], metermite: ['#8fa3b5', '#ffd23f', '#8effa0'],
   hydratoad: ['#dd3f4e', '#ffd23f', '#8fd3d6'], postling: ['#fff3ea', '#2391a0', '#ff5a4a'], signalynx: ['#4b4a63', '#ff5a4a', '#ffb52e'],
   tramipede: ['#b52f55', '#fff3ea', '#8fd3d6'],
-  voltpug: ['#5b6270', '#ffd23f', '#38e1ff'], glitchsprout: ['#6fae72', '#f7a8d0', '#8effa0'], driftshell: ['#8fa3b5', '#cfeff5', '#38e1ff'],
-  voidphantom: ['#4b2e74', '#b56cff', '#f0a8ff'], pyrocore: ['#5a3a34', '#ff7a2f', '#ffd23f'], sonarfinch: ['#eef6f8', '#2fb3c0', '#7ff5ff']
+  hexchrono: ['#8d9bb0', '#dff4ff', '#4ff0ff'],
+  hextether: ['#4a3a70', '#8a7bb8', '#5dffa0'],
+  hexwall: ['#8a4030', '#d98a5a', '#ff9a2f'],
+  hexecho: ['#ff8ac8', '#dffbff', '#5ff0e0'],
+  hexburst: ['#8a7a3a', '#fff0b0', '#ffe14a']
 };
 // Sets without shapes of their own are drawn like another set, in their own colours.
-const LIKE = { voltpug: 'signalynx', glitchsprout: 'postling', driftshell: 'hydratoad', voidphantom: 'metermite', pyrocore: 'tramipede', sonarfinch: 'conelet' };
-const PAINTED = ['stock', 'conelet', 'metermite', 'hydratoad', 'postling', 'signalynx', 'tramipede'];
+const LIKE = { hexchrono: 'metermite', hextether: 'signalynx', hexwall: 'tramipede', hexecho: 'conelet', hexburst: 'hydratoad' };
+const PAINTED = ['stock'];
 
 const HEAD = {
   stock: (a, b, g) => [[b, O(0, -88, 4)], [0, 'M0 -84V-78'], [a, R(-19, -80, 38, 27, 11)], [INK, R(-11, -73, 30, 11, 5)], [g, O(2, -67.5, 3.5) + O(13, -67.5, 3.5)]],

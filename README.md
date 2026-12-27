@@ -1,3 +1,5 @@
+<img src="app/art/logo.svg" alt="Gridwalkers" width="560">
+
 # Gridwalkers
 
 An original AR walking game with real-time grid battles. This is an early proof of concept.

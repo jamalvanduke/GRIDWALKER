@@ -9,35 +9,48 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 ## Naming rules
 
 - Leave out other games' proper nouns, including: Pokémon, Pokémon GO, Niantic, Mega Man Battle Network, PokéStop, Poké Ball, Gym, Raid and Candy.
-- Use functional terms: entities or Hexlings, waypoints or landmarks, capture chips or devices, control nodes, co-op boss fights, bits or upgrade resources.
+- Use functional terms: entities or Hexlings, waypoints or landmarks, debug scripts or devices, control nodes, co-op boss fights, bits or upgrade resources.
 - No look or sound borrowed from them: no red-and-white spheres, no copied creature silhouettes, no copied evolution or transition animations.
 
 ## 1. Overworld and exploration (AR / GPS)
 
 - **Real-world map:** a GPS-based overworld using real-world navigation, moving and turning in real time, with an AR view.
 - **Biome spawns:** Hexling density and types depend on the real-world environment or zone.
-- **Travel rewards:** physical movement spawns encounters and charges terminal energy.
-- **Chip Trader:** hit a daily moving target to unlock a temporary, local Chip Trader at a waypoint. Trade duplicate chips for random or rare rolls.
-- **Chip cooldown:** each chip recharges after use (2 to 7 s by energy cost) so it cannot be spammed.
+- **Travel rewards:** physical movement spawns encounters and charges Grid Energy.
+- **Script Trader:** hit a daily moving target to unlock a temporary, local Script Trader at a waypoint. Trade duplicate scripts for random or rare rolls.
+- **Script cooldown:** each script recharges after use (2 to 7 s by energy cost) so it cannot be spammed.
 - **Wi-Fi Terminals:** each Wi-Fi connection you make in the real world becomes the location of a Terminal.
-- **Special locations:** landmarks spawn dungeons (Relay Vaults) and shops (Workshops) for chip trading and forging.
+- **Special locations:** landmarks spawn dungeons (Relay Vaults) and shops (Workshops) for script trading and forging.
 
 ## 2. Encounter transition
 
-- **Boot-in hook:** selecting a Hexling in the AR overworld boots into a terminal, a seamless cyberpunk transition.
+- **Boot-in hook:** selecting a Hexling in the AR overworld boots into the Grid, a seamless cyberpunk transition.
 - **Combat view:** leaves AR completely for a classic 2D grid battle screen.
-- **Landscape battles:** the battle sequence is played with the phone sideways. Movement is on the left; chips and the blaster are on the right.
+- **Landscape battles:** the battle sequence is played with the phone sideways. Movement is on the left; scripts and the blaster are on the right.
 
 ## 3. Combat
 
-- **Grid movement:** square-by-square steps on their own cooldown timer, separate from chip energy.
-- **Chip use:** any chip that has recharged can be used at any time if there is energy, paid from a real-time charging bar rather than turn-based draws.
-- **Winning and capturing:** drain a Hexling's HP to defeat it (gives Bits), or use a Capture Chip on a weakened one to tame it.
+- **Grid movement:** square-by-square steps on their own cooldown timer, separate from script energy.
+- **Script use:** any script that has recharged can be used at any time if there is energy, paid from a real-time charging bar rather than turn-based draws.
+- **Rhythm:** every attack is a wind-up (at least 0.5 s, shown on the Hexling and on the tiles), an action and a recovery. A Hexling does not move from wind-up to recovery, only one winds up at a time, and a stun cancels the wind-up. A new thing happens about every second. Fights should last 30 to 60 seconds.
+- **Blaster:** a tap fires a normal shot at once. Holding the button does not repeat it; it charges, and letting go fires. Level 1 (0.5 s) does 1.4 times the damage. Full charge (1.2 s) does 3 times, passes through everyone in the lane and cracks the tile under them. Tapping and charging do about the same damage a second; charging suits bursts and dodging. You can move while charging. Playing a script, or being stunned or frozen, loses the charge. A slower right arm hits harder and charges slower, and a broken one is weak either way. A tap in the last 0.35 s of the cooldown still fires.
+- **Script timing:** a script goes off 0.17 s after it is played; the Digitar stands still until then.
+- **Tiles:** a struck tile cracks, and so does the tile under anyone hit for 60 or more by a script. A cracked tile breaks when stepped off, or when struck again while empty; it never breaks under someone's feet. A broken tile cannot be entered. Cracks mend after 7 s and holes after 5 s. At most 3 tiles a side are broken and the rest always stay connected, so nobody can be trapped, and every warning leaves a safe tile within reach. The same rules hold in duels.
+- **Closed tiles:** fire closes a tile for 3.5 s and an overload for 1.8 s. They count towards the 3, follow the same rules and never close a tile someone stands on.
+- **Freeze, stun and pull:** a player is held for at most 0.9 s, then cannot be held again for 1.6 s, in duels too. The hook drags its target up to two tiles towards the divider.
+- **Hexlings:** five kinds, each with a script and a Digitar part set under the same name.
+  - **Hex-Chrono**, an owl: marks a clock face on the floor, and a hit freezes. Its script, CHRONO_STOP.exe, does 30 damage and freezes the nearest Hexling.
+  - **Hex-Tether**, a scorpion: fires a hook down its lane that drags you in, then sweeps a row with its claws. HOOK_PULL.js does 50 damage and pulls.
+  - **Hex-Wall**, a burning boar: charges down a lane and leaves a wall of fire. FIREWALL_BLOCK.sh puts a barrier in every lane and does 25 damage to the nearest row. The boss at the depot is a giant one with a third attack that leaves one safe lane.
+  - **Hex-Echo**, a fox: makes up to two copies that attack with it, always leaving one lane clear. Copies fall in one hit, give nothing and go when the real one does. DECOY_FORK.cpp makes a decoy that draws attacks for 6 s and does 40 damage back when hit.
+  - **Hex-Burst**, a jellyfish: overloads a block of four tiles, and a hit stuns. OVERLOAD_STUN.go does 40 damage to every Hexling and stuns them.
+- **Debug Script:** throwing one clears all shots and warnings and holds everyone for its 0.7 s flight. The battle then runs on for 1.9 s to show the capture before the result.
+- **Winning and capturing:** drain a Hexling's HP to defeat it (gives Bits), or use a Debug Script on a weakened one to tame it.
 
 ## 4. Progression and economy
 
-- **Getting chips:** earn them by exploring, craft specific ones from dropped Bits, or roll at an unlocked Chip Trader.
-- **Deck balancing (not decided):** capped folder size with copy limits, a point budget, or cooldowns by rarity.
+- **Getting scripts:** earn them by exploring, craft specific ones from dropped Bits, or roll at an unlocked Script Trader.
+- **Deck balancing (not decided):** capped toolkit size with copy limits, a point budget, or cooldowns by rarity.
 - **Out of scope for now:** elemental affinities. Focus on the core loop.
 
 ## 5. Multiplayer and architecture (PvP ready)
@@ -52,10 +65,10 @@ See [GAP_REPORT.md](GAP_REPORT.md).
 ## Courier and Digitar
 
 - **Courier:** your player character, the one you walk with in the overworld.
-- **Digitar:** your digital avatar, the one you play with in the terminal when you delete and debug viruses.
+- **Digitar:** your digital avatar, the one you play with in the Grid when you delete and debug viruses.
 
 - A new player creates their courier: name, skin, hair, hair colour, jacket and headwear.
-- The Digitar fights on the grid. It has four parts: head (special, limited uses), right arm (blaster), left arm (skill that recharges) and legs (health and step speed). Chips and the Capture Chip stay.
+- The Digitar fights on the grid. It has four parts: head (special, limited uses), right arm (blaster), left arm (skill that recharges) and legs (health and step speed). Scripts and the Debug Script stay.
 - Damage also wears down one part's armour. A broken part stops working until the battle ends; a broken right arm still fires weakly.
 - Beating a Hexling earns one of its parts, fitted to the Digitar in the garage.
 - All names and designs are our own.

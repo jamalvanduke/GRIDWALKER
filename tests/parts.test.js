@@ -3,21 +3,21 @@ import assert from 'node:assert/strict';
 import { createBattle, step, TICK } from '../core/battle.js';
 import { SETS, SLOTS, STOCK, ARMOR, loadout, nextPart } from '../core/parts.js';
 
-const fight = parts => createBattle({ seed: 7, kind: 'conelet', deck: ['dart'], parts });
+const fight = parts => createBattle({ seed: 7, kind: 'hexwall', deck: ['dart'], parts });
 const run = (s, n, inputs = {}) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(s, inputs)); return ev; };
 
 test('every set has all four parts', () => {
   for (const set of Object.values(SETS)) for (const slot of SLOTS) assert.ok(set[slot]);
-  assert.deepEqual(loadout({ head: 'conelet', legs: 'nonsense' }), { ...STOCK, head: 'conelet' });
+  assert.deepEqual(loadout({ head: 'hexwall', legs: 'nonsense' }), { ...STOCK, head: 'hexwall' });
   assert.deepEqual(loadout({ rarm: '__proto__' }), STOCK);
 });
 
 test('legs change health', () => {
-  assert.equal(fight({ ...STOCK, legs: 'tramipede' }).p.max, fight(STOCK).p.max + 60);
+  assert.equal(fight({ ...STOCK, legs: 'hexwall' }).p.max, fight(STOCK).p.max + 50);
 });
 
 test('head has limited uses and the left arm recharges', () => {
-  const s = fight(STOCK);
+  const s = fight(STOCK); s.en[0].at = s.en[0].mt = 1e9;
   const press = part => step(s, { actions: [{ part }] }).some(e => e.type == 'skill');
   assert.ok(press('larm'));
   assert.ok(!press('larm'));
@@ -35,12 +35,12 @@ test('damage breaks parts, and a broken right arm still fires', () => {
   const ev = step(s);
   assert.ok(ev.some(e => e.type == 'broke' && e.slot == 'rarm'));
   step(s, { shot: true });
-  assert.equal(s.pr.at(-1).d, 2);
+  assert.equal(s.pr.at(-1).d, 3);
   assert.ok(ARMOR.rarm > 0);
 });
 
 test('a win hands out a part you do not have', () => {
-  assert.equal(nextPart({ conelet: ['head', 'rarm', 'larm'] }, 'conelet', .5), 'legs');
-  assert.equal(nextPart({ conelet: SLOTS }, 'conelet', .5), null);
+  assert.equal(nextPart({ hexwall: ['head', 'rarm', 'larm'] }, 'hexwall', .5), 'legs');
+  assert.equal(nextPart({ hexwall: SLOTS }, 'hexwall', .5), null);
   assert.equal(nextPart({}, 'nobody', 0), null);
 });

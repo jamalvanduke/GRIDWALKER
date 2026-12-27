@@ -193,7 +193,7 @@ function glint(c, x, y, t) {
 }
 // A debugged Hexling breaks into strips that slide apart and lets its data go. A tamed one is drawn down into a chip.
 function defeat(c, f, x, y, calm, from) {
-  const size = f.die == 'tramipede' ? 54 : 44, k = f.t / .9, mid = y - 24;
+  const size = f.boss ? 54 : 44, k = f.t / .9, mid = y - 24;
   if (f.caught) {
     const s = Math.max(0, 1 - k * 1.6), up = mid - Math.max(0, k - .62) * 20;
     if (!calm) capture(c, from, x, mid, f.t);
@@ -238,7 +238,7 @@ function title(c, str, x, y, size, col = '#ffd92e') {
 }
 // The tag over a Hexling: level, name and health. The level is worked back from its starting health.
 function tag(c, e, x, y, w) {
-  const name = e.k ? CR[e.k]?.n || e.k : 'rival', level = e.k ? Math.max(1, Math.round((e.max / (CR[e.k].hp * 10) - 1) / .06) + 1) : 0;
+  const name = e.k ? CR[e.k]?.n || e.k : 'rival', level = e.boss ? '★' : e.k ? e.level || Math.max(1, Math.round((e.max / (CR[e.k].hp * 10) - 1) / .06) + 1) : 0;
   // the badge sits clear of the name, however long it is
   const bar = 40, over = Math.max(0, (textWidth(name, .66) - bar) / 2), left = Math.max((level ? 18 : 4) + over, Math.min(w - bar - 4 - over, x - bar / 2 + 4)), k = Math.max(0, e.hp / e.max), hx = left - over - 9;
   text(c, name, left + bar / 2, y, { k: .66, align: 'center' });
@@ -260,7 +260,7 @@ function chipBar(c, p, w, h, t, calm) {
   c.beginPath(); c.moveTo(x - 30, y + 4); c.lineTo(x - 20, y - 9); c.lineTo(x + len + 20, y - 9); c.lineTo(x + len + 30, y + 4); c.lineTo(x + len + 22, y + 15); c.lineTo(x - 22, y + 15); c.closePath();
   c.fillStyle = '#07131ce6'; c.fill(); c.strokeStyle = '#3d6a78'; c.lineWidth = .8; c.stroke();
   if (full) bloom(c, w / 2, y + 3, len * .6, '#8a5a00', .8);
-  text(c, 'CHIP BAR', w / 2, y - 9, { k: .66, col: '#ffd23f', align: 'center' });
+  text(c, 'RAM BAR', w / 2, y - 9, { k: .66, col: '#ffd23f', align: 'center' });
   // the bar
   c.fillStyle = '#241a06'; c.fillRect(x, y, len, 8);
   if (k > 0) {
@@ -295,7 +295,7 @@ function chipBar(c, p, w, h, t, calm) {
 }
 
 // ---------- How a Hexling moves. Its painting cannot bend, so the whole of it hovers, coils, lunges and reels.
-const FLYERS = ['metermite', 'driftshell', 'voidphantom', 'sonarfinch'];
+const FLYERS = ['hexchrono', 'hexburst'];
 function stance(e, t, calm, rival) {
   const m = e.anim || (e.anim = { at: e.at, hp: e.hp, hit: -9, hurt: -9 });
   const big = m.hp - e.hp;
@@ -438,6 +438,13 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
     if (l < 0 || l >= LANES || r < 3 || r > 5) continue;
     chevron(c, X(B.p.r + dr * .52, B.p.c + dl * .5), gy + depth(B.p.c + .5 + dl * .52), -dr, dl);
   }
+  // tiles you cannot use: broken (a hole), cracked, burning or jammed
+  for (let i = 0; i < 18; i++) {
+    const l = Math.floor(i / 6), r = i % 6, t = B.tiles?.[i] || 0, off = B.off?.[i] || 0;
+    if (t > 0) glow(c, board, l, r, '#01040a', .92, 1);
+    else if (t < 0) fade(c, .8, () => { const x = X(r, l), y = Y(l) - 2; c.strokeStyle = '#02070d'; c.lineWidth = 1.4; c.beginPath(); for (const [a, b] of [[-11, -4], [10, -5], [-7, 6], [12, 4]]) { c.moveTo(x, y); c.lineTo(x + a * .5, y + b * .3); c.lineTo(x + a, y + b); } c.stroke(); });
+    if (off) { glow(c, board, l, r, off > 0 ? '#ff5a1e' : '#ffd23f', calm ? .6 : .5 + Math.sin(B.t * (off > 0 ? 9 : 22) + i) * .15); glow(c, board, l, r, '#0a0508', .5, 6); }
+  }
   // a target ring under each Hexling
   for (const e of B.en) { const x = X(e.y, e.x), y = Y(e.x) - 2; bloom(c, x, y, 20, '#ff7a3c', .55); halo(c, x, y, 15, 5.5, '#ff9a5c', 1.1); halo(c, x, y, 10, 3.6, '#ffc08a', .6); }
   for (const t of B.tel) {
@@ -447,8 +454,8 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
   for (const f of B.fx) if (f.cells) for (const [l, r] of f.cells) { glow(c, board, l, r, f.col, 1 - f.t / .28, 1); glow(c, board, l, r, '#fff', (1 - f.t / .28) * .7, 6); }
 
   const tags = [];
-  const foes = B.en.map(e => ({ z: e.x, f() {
-    const x = X(e.y, e.x), y = Y(e.x), rival = !e.k, big = e.k == 'tramipede', size = (big ? 70 : 58) * wide(e.x + .5) * Math.min(1, h / 152);
+  const foes = [...B.en, ...(B.fork || [])].map(e => ({ z: e.x, f() {
+    const x = X(e.y, e.x), y = Y(e.x), rival = !e.k, big = e.boss, size = (big ? 70 : 58) * wide(e.x + .5) * Math.min(1, h / 152);
     const s = stance(e, B.t, calm, rival), at = x + s.x, up = y - s.lift;
     if (s.big >= 25) B.punch = { at: B.t, x: at, y: y - 30, k: .045 };
     if (rival) { // the other player's Digitar, facing you
@@ -457,17 +464,17 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
     } else {
       fade(c, .5, () => { c.fillStyle = '#000810'; c.beginPath(); c.ellipse(at, y, size * .34 * (1 - s.lift / 40), size * .09, 0, 0, 7); c.fill(); });
       const look = { px: size, white: e.fl > 0, flat: 1 };
-      const body = () => { c.save(); c.translate(at, up); c.rotate(s.turn); c.scale(s.sx, s.sy); spr(c, e.k, 0, 0, size, look); c.restore(); };
+      const body = () => { c.save(); c.translate(at, up); c.rotate(s.turn); c.scale(e.decoy && !e.side ? -s.sx : s.sx, s.sy); if (e.clone) c.globalAlpha *= .6; spr(c, e.k, 0, 0, size, look); c.restore(); };
       mirror(c, e.k, at, y + s.lift * .7, size, { ...look, white: false });
       if (s.wind) bloom(c, at, y - size * .5, size * .7, '#ff2e48', s.wind * .7);
       appear(c, B.t, x, y, body);
     }
     if (s.wind > .3) glint(c, x - size * .3, y - size * .95, B.t);
     if (!rival && (e.st > 0 || low(e))) for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * 2.1; box(c, '#ffd23f', at + Math.cos(a) * 10, up - size * 1.1 + Math.sin(a) * 3, 3, 3); }
-    tags.push([e, x, Math.max(2, y - size * (rival ? 1.12 : (TALL[e.k] || 100) / 100) - 17)]);
+    if (!e.clone) tags.push([e, x, Math.max(2, y - size * (rival ? 1.12 : (TALL[e.k] || 100) / 100) - 17)]);
     if (!rival && (e.st > 0 || low(e))) for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * 2.1; box(c, '#ffd23f', x + Math.cos(a) * 10, y - size * 1.1 + Math.sin(a) * 3, 3, 3); }
   } }));
-  const blocks = B.blk.map(b => ({ z: b.c - .1, f() { b.born ??= B.t; spr(c, 'bollard', X(2.55, b.c), Y(b.c) - (calm ? 0 : Math.max(0, .18 - (B.t - b.born)) * 300), 26, { px: 26 }); } }));
+  const blocks = B.blk.map(b => ({ z: b.c - .1, f() { b.born ??= B.t; spr(c, 'bollard', X(2.55, b.c), Y(b.c) - (calm ? 0 : Math.max(0, .18 - (B.t - b.born)) * 300), 26, { px: 26 }); if (b.fire) { bloom(c, X(2.55, b.c), Y(b.c) - 12, 20, '#ff6a1e', .9); bloom(c, X(2.55, b.c), Y(b.c) - 8, 10, '#ffe27a', .8); } } }));
   const fitted = worn(B.p), broken = lost(B.p), torso = chassis(fitted);
   const tall = 52 * wide(B.p.x + .5) * Math.min(1, h / 150), px = X(B.p.y, B.p.x), py = Y(B.p.x), unit = tall * 1.24 / 100;
   // which move, and when it began: a blow beats everything, otherwise whatever you did last
@@ -506,8 +513,8 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
     if (B.p.st > 0) for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * 2.1; box(c, '#ffd23f', px + Math.cos(a) * 10, py - tall * 1.2 + Math.sin(a) * 3, 3, 3); }
   } };
   const shots = B.pr.map(q => { const lane = q.c, row = q.y + q.v * ahead; return { z: lane + .1, f() {
-    const x = Math.round(X(row, lane)), y = Math.round(Y(lane) - (q.k == 'ball' ? height : 15));
-    if (q.k == 'ball') return bolt(c, x, y, q.v < 0 ? 1 : -1, q.side, B.t);
+    const x = Math.round(X(row, lane)), y = Math.round(Y(lane) - (q.k == 'ball' || q.k == 'heavy' ? height : 15));
+    if (!['letter', 'dart'].includes(q.k)) return bolt(c, x, y, q.v < 0 ? 1 : -1, q.side, B.t);
     if (!calm) bloom(c, x, y, 11, '#ffb52e', .55);
     if (q.k == 'letter') { box(c, INK, x - 7, y - 5, 14, 10); box(c, '#fff', x - 6, y - 4, 12, 8); for (let i = 0; i < 6; i++) { box(c, INK, x - 6 + i, y - 4 + i * .7, 1, 1); box(c, INK, x + 5 - i, y - 4 + i * .7, 1, 1); } }
     else spr(c, q.k, x, y + 7, 22, { px: 22, flat: 1 });
@@ -572,5 +579,98 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
       c.save(); c.translate(px, py); c.rotate(q * 12 + i); box(c, ['#ffd23f', '#8effa0', '#8ffaf2', '#ff8fb0', '#fff'][i % 5], -2, -1, 4, 2 + Math.abs(Math.sin(q * 14 + i)) * 2); c.restore();
       if (i % 6 == 0) twinkle(c, rand(i + 7) * w, rand(i + 8) * gy, 5 * Math.max(0, Math.sin((B.t - B.overAt) * 5 + i)), '#fff');
     }
+  }
+}
+
+// ---------- The display over the 3D battle, in CSS pixels: your health and parts, a tag above each head, the RAM Bar.
+const lettering = (c, str, x, y, size, col, align = 'left') => {
+  c.font = `italic 900 ${size}px Figtree, system-ui, sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.strokeStyle = '#04070ee0'; c.lineWidth = Math.max(2.5, size * .26); c.strokeText(str, x, y); c.fillStyle = col; c.fillText(str, x, y);
+};
+const lean = (c, x, y, w, h) => { const s = h * .5; c.beginPath(); c.moveTo(x + s, y); c.lineTo(x + w + s, y); c.lineTo(x + w - s, y + h); c.lineTo(x - s, y + h); c.closePath(); };
+function meter(c, x, y, w, h, k, col, hot, ghost = k) {
+  lean(c, x, y, w, h); c.fillStyle = '#05080fd8'; c.fill(); c.strokeStyle = '#ffffff50'; c.lineWidth = 1; c.stroke();
+  if (ghost > k) { lean(c, x + 1, y + 1.5, (w - 2) * ghost, h - 3); c.fillStyle = '#fff'; c.fill(); }
+  if (k <= 0) return;
+  const g = c.createLinearGradient(x, 0, x + w * k, 0); g.addColorStop(0, col); g.addColorStop(1, hot);
+  lean(c, x + 1, y + 1.5, Math.max(2, (w - 2) * k), h - 3); c.fillStyle = g; c.fill();
+}
+const BOLT = [[.6, 0], [.12, .56], [.44, .56], [.34, 1], [.88, .4], [.55, .4], [.74, 0]];
+const boltAt = (c, x, y, s, col) => { c.beginPath(); BOLT.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](x + (a - .5) * s, y + (b - .5) * s)); c.closePath(); c.fillStyle = col; c.fill(); };
+// Health that was just lost stays white for a moment, then drains.
+const drain = (u, t) => { const s = u.shown ??= { hp: u.hp, t }; const dt = Math.min(.1, Math.max(0, t - s.t)); s.t = t; s.hp = Math.max(u.hp, s.hp - u.max * dt * .55); return Math.max(0, s.hp / u.max); };
+
+function you(c, p, t, big) {
+  const k = Math.max(0, p.hp / p.max), low_ = k <= .3, w = big ? 170 : 140, x = 44, y = 6;
+  lettering(c, String(Math.max(0, Math.ceil(p.hp))), 38, y + 6, 17, low_ ? '#ff8a72' : '#fff', 'right');
+  meter(c, x, y, w, 11, k, low_ ? '#ff5a4a' : '#2f8cff', low_ ? '#ffb52e' : '#8ff4ff', drain(p, t));
+  if (!p.bot) return;
+  const each = w / 4;
+  SLOTS.forEach((slot, i) => {
+    const part = p.bot[slot], left = part.armor / part.max, px = x + i * each - 3;
+    c.font = '800 8.5px Figtree, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.strokeStyle = '#04070ee0'; c.lineWidth = 2.5; const name = ['HD', 'RA', 'LA', 'LG'][i]; c.strokeText(name, px, y + 18); c.fillStyle = left ? '#c4def0' : '#ff5a4a'; c.fillText(name, px, y + 18);
+    c.fillStyle = '#05080fd8'; c.fillRect(px + 13, y + 16, each - 17, 4);
+    c.fillStyle = left > .5 ? '#ffd23f' : '#ff7a3c'; c.fillRect(px + 13, y + 16, (each - 17) * left, 4);
+    if (!left) { c.strokeStyle = '#ff5a4a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 13, y + 20); c.lineTo(px + each - 4, y + 16); c.stroke(); }
+  });
+}
+// The tag over a rival: level, name, health, and small signs for stunned and ready to debug.
+function foeTag(c, e, x, y, t, w, calm, taken) {
+  if (e.clone) return; // a copy with 1 health needs no tag
+  const long = e.boss ? 116 : 70, name = e.k ? CR[e.k]?.n || e.k : 'Rival', level = e.boss ? '★' : e.k ? e.level || Math.max(1, Math.round((e.max / (CR[e.k].hp * 10) - 1) / .06) + 1) : 0, k = Math.max(0, e.hp / e.max), daze = !!e.k && low(e);
+  let bx = Math.max(24, Math.min(w - long - 36, x - long / 2 + 4)), by = Math.max(15, y - 9);
+  // clear of the tags already placed: up first, and to the side where there is no more room above
+  for (let i = 0; i < 6; i++) {
+    const o = taken.find(o => bx - 24 < o.x + o.long + 34 && o.x - 24 < bx + long + 34 && Math.abs(o.y - by) < 25); if (!o) break;
+    if (o.y - 25 >= 15) by = o.y - 25; else { by = 15; bx = bx >= o.x && o.x + o.long + 60 + long < w ? o.x + o.long + 60 : o.x - long - 60; }
+  }
+  taken.push({ x: bx, y: by, long });
+  c.font = '800 10px Figtree, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.strokeStyle = '#04070ee0'; c.lineWidth = 3; c.strokeText(name, bx + 2, by - 7); c.fillStyle = '#ffe9ea'; c.fillText(name, bx + 2, by - 7);
+  meter(c, bx, by, long, 7, k, daze ? '#ffb52e' : '#ff2438', daze ? '#ffe27a' : '#ff6a5c', drain(e, t));
+  if (level) { const dx = bx - 12, dy = by + 1; c.beginPath(); c.moveTo(dx, dy - 10); c.lineTo(dx + 9, dy); c.lineTo(dx, dy + 10); c.lineTo(dx - 9, dy); c.closePath(); c.fillStyle = '#0b0f18'; c.fill(); c.strokeStyle = '#cfe3ea'; c.lineWidth = 1.2; c.stroke(); c.font = '900 10px Figtree, system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(String(level), dx, dy + .5); }
+  let at = bx + long + 6; const sign = (col, draw) => { c.fillStyle = '#0b0f18e8'; c.strokeStyle = col; c.lineWidth = 1.2; c.fillRect(at, by - 3, 12, 12); c.strokeRect(at, by - 3, 12, 12); draw(at + 6, by + 3); at += 15; };
+  if (e.st > 0) sign('#ffd23f', (a, b) => boltAt(c, a, b, 9, '#ffd23f'));
+  if (daze) sign('#5dff94', (a, b) => { c.strokeStyle = '#5dff94'; c.lineWidth = 1.6; c.beginPath(); c.arc(a, b, 3.2 + (calm ? 0 : Math.sin(t * 7) * .6), 0, 7); c.stroke(); });
+}
+// One slim yellow bar is the only place energy is shown; six cuts mark the points. When full, lightning runs out of it.
+function ramBar(c, p, r, t, calm) {
+  const k = Math.max(0, Math.min(1, p.ch / 6)), full = k >= 1, h = 9, x = r.x + 26, w = r.width - 34, y = r.y + r.height - h - 1;
+  lean(c, x - 17, y - 5, 15, h + 9); c.fillStyle = '#0a0d15e0'; c.fill(); c.strokeStyle = full ? '#ffd23f' : '#ffffff60'; c.lineWidth = 1; c.stroke(); boltAt(c, x - 9.5, y + h / 2 - .5, 14, '#ffd23f');
+  c.font = 'italic 900 9px Figtree, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.strokeStyle = '#04070ee0'; c.lineWidth = 3; c.strokeText('RAM BAR', x + 5, y - 2.5); c.fillStyle = '#fff'; c.fillText('RAM BAR', x + 5, y - 2.5);
+  lean(c, x, y, w, h); c.fillStyle = '#080a10d8'; c.fill(); c.strokeStyle = '#ffffff66'; c.stroke();
+  if (k) {
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ffe37a'); g.addColorStop(.5, '#f9cf36'); g.addColorStop(1, '#e09a10');
+    lean(c, x + 1, y + 1.5, (w - 2) * k, h - 3); c.fillStyle = g; c.fill();
+  }
+  c.strokeStyle = '#080a10'; c.lineWidth = 1.6; c.beginPath(); for (let i = 1; i < 6; i++) { const at = x + w * i / 6; c.moveTo(at + h * .5, y + .5); c.lineTo(at - h * .5, y + h - .5); } c.stroke();
+  if (!k || calm) return;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  const tip = x + w * k; if (!full) bloom(c, tip, y + h / 2, 12, '#ffd97a', .9);
+  const beat = Math.floor(t * 13);
+  for (let s = 0; s < (full ? 3 : 1); s++) {
+    const from = full ? x + rand(beat + s * 9) * w * .4 : Math.max(x, tip - 60), to = full ? from + w * (.35 + rand(beat + s) * .4) : tip + 8, n = 12;
+    c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(from + (to - from) * i / n, y + h / 2 + (rand(beat * 31 + s * 101 + i) - .5) * (full ? 24 : 12) * Math.sin(i / n * Math.PI));
+    c.strokeStyle = '#ff9d1e80'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#fff3c0'; c.lineWidth = 1.2; c.stroke();
+  }
+  c.restore();
+}
+function shout(c, str, x, y, size, k, top, foot) {
+  c.save(); c.translate(x, y); c.scale(1 + (1 - k) * .8, 1 + (1 - k) * .8); c.globalAlpha = k; c.transform(1, 0, -.1, 1, 0, 0);
+  c.font = `italic 900 ${size}px Figtree, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.fillStyle = '#7a1fa8'; c.fillText(str, size * .05, size * .07); c.strokeStyle = '#12061f'; c.lineWidth = size * .13; c.strokeText(str, 0, 0);
+  const g = c.createLinearGradient(0, -size * .45, 0, size * .45); g.addColorStop(0, top); g.addColorStop(1, foot); c.fillStyle = g; c.fillText(str, 0, 0); c.restore();
+}
+/** heads: [{ u, x, y }] from the stage. bar: where the page keeps room for the RAM Bar. */
+export function paintHud(c, B, w, h, { calm, heads, bar }) {
+  const tall = h > w, mid = tall ? h * .16 : h * .2;
+  if (B.t > .5 && !B.over) { const taken = []; for (const { u, x, y } of heads.sort((a, b) => b.y - a.y)) foeTag(c, u, x, y, B.t, w, calm, taken); }
+  you(c, B.p, B.t, tall); if (!B.over) ramBar(c, B.p, bar, B.t, calm);
+  if (B.t < 1.1) shout(c, 'JACK IN!', w / 2, mid, Math.min(54, w * .11), Math.min(1, B.t * 6, (1.1 - B.t) * 6), '#fff', '#7fdcff');
+  if (B.over) {
+    const got = B.won?.at(-1)?.[1]; B.overAt ??= B.t + (got ? .9 : .5);
+    document.getElementById('res')?.classList.toggle('won', !B.lost);
+    const k = Math.max(0, Math.min(1, (B.t - B.overAt) * 6)); if (k) shout(c, B.lost ? 'SIGNAL LOST' : got ? 'DEBUGGED!' : 'DELETED!', w / 2, mid, Math.min(54, w * .11), k, '#fff', B.lost ? '#ff6a5c' : got ? '#8dff9f' : '#ffd23f');
   }
 }

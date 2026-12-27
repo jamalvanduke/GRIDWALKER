@@ -57,7 +57,7 @@ This is the most important part to get right, because fair rewards and duels bot
 
 - `createBattle(seed, sides, rulesVersion)` returns plain data. `step(state, inputs)` moves it on by one tick, at 30 ticks a second, and returns events such as `hit`, `blocked`, `dazed`, `won`.
 - Deterministic: the same seed and inputs always give the same battle. All randomness comes from the seed, and every tie has a fixed order.
-- Inputs are only: move, play a chip from the folder, use the Capture Chip, throw on or off.
+- Inputs are only: move, play a script from the toolkit, use the Debug Script, throw on or off.
 - The screen, sound and messages react to events. They never change the battle.
 - Both sides are the same kind of object, facing opposite ways. A Hexling is a side controlled by rules, a player is a side controlled by inputs. That is what makes duels possible without a second battle system.
 - Cards are data built from a few effects: `shot`, `area`, `heal`, `block`, `stun`, `push`, `delay`, `repeat`. All 14 current cards fit these. An unknown card is skipped, never a crash.

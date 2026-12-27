@@ -3,7 +3,7 @@
 import { POSE } from './poses.js';
 import { botShapes, paintedBot, onBotPainted } from './bot.js';
 import { SLOTS } from '../../core/parts.js';
-import{hasPainting,paintedHero,onPainted,MODELS}from'./hero.js';
+import{hasPainting,paintedHero,onPainted,settle,MODELS,COLOURS}from'./hero.js';
 const TAU=Math.PI*2,INK='#33121f';
 const O=(x,y,r,q=r)=>`M${x-r} ${y}a${r} ${q} 0 1 0 ${2*r} 0a${r} ${q} 0 1 0 ${-2*r} 0Z`;
 const R=(x,y,w,h,r=3)=>`M${x+r} ${y}h${w-2*r}q${r} 0 ${r} ${r}v${h-2*r}q0 ${r} ${-r} ${r}h${2*r-w}q${-r} 0 ${-r} ${-r}v${2*r-h}q0 ${-r} ${r} ${-r}Z`;
@@ -11,12 +11,10 @@ const eyes=(x,y,r=7)=>[['#fff',O(-x,y,r)+O(x,y,r)],[INK,O(-x+1,y+1,r*.4)+O(x-1,y
 // The hero's look. The player picks these when creating a character.
 export const LOOKS={
  model:MODELS,
- skin:['#8d5a3b','#5f3b28','#c98a63','#e8b48a','#f6d3b0'],
- hair:['#33121f','#7c3f2a','#e8900f','#b52f55','#2391a0','#cfd8e3'],
+ ...COLOURS,
  style:['bun','short','long','spikes'],
- coat:['#ffb52e','#e8503a','#2391a0','#6fae72','#7c5cbf','#fff3ea'],
  gear:['band','cap','goggles','none']};
-export const HERO={model:'vanguard',skin:'#c98a63',hair:'#33121f',style:'bun',coat:'#ffb52e',gear:'band'};
+export const HERO={...settle(),style:'short',gear:'none'};
 const darker=h=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*.82).toString(16).padStart(2,'0')).join('');
 let H;
 const HAIR={
@@ -73,21 +71,13 @@ function wrenBack(l=0,r=0){return[
  [H.hair,O(0,-72,20)],[H.hair,HAIR[H.style].rear],
  ...gear('rear')]}
 const ART={
- conelet:[[0,'M-28 -8L-44 1M28 -8L44 1M-17 -5L-22 3M17 -5L22 3'],['#c93a3a',O(0,-18,36,16)],['#ff8a3d','M-25 -25L-7 -88Q0 -95 7 -88L25 -25Q0 -15 -25 -25Z'],['#fff3ea','M-19 -46L-13 -65Q0 -58 13 -65L19 -46Q0 -38 -19 -46Z'],['#e8503a','M-34 -24q-20 -6 -16 -28q9 2 9 12q5 -9 13 -6q4 16 -6 22Z'],['#e8503a','M34 -24q20 -6 16 -28q-9 2 -9 12q-5 -9 -13 -6q-4 16 6 22Z'],...eyes(11,-17)],
- metermite:[[0,'M-8 -14L-32 0M8 -14L32 0M-8 -24L-36 -14M8 -24L36 -14M-10 -88Q-16 -104 -28 -104M10 -88Q16 -104 28 -104'],['#bfe4e2','M-10 -40Q-52 -62 -46 -26Q-28 -16 -10 -32Z'],['#bfe4e2','M10 -40Q52 -62 46 -26Q28 -16 10 -32Z'],['#6d7f92','M-9 -48H9L12 -10Q0 -2 -12 -10Z'],['#8fa3b5','M-27 -48V-70Q-27 -94 0 -94Q27 -94 27 -70V-48Q0 -38 -27 -48Z'],['#ffd23f','M-20 -68Q-18 -87 0 -87Q18 -87 20 -68Z'],...eyes(10,-73,6),[INK,'M-9 -58H9V-53H-9Z']],
- hydratoad:[['#b52f55','M-38 0Q-52 -18 -28 -26L-16 -2Z'],['#b52f55','M38 0Q52 -18 28 -26L16 -2Z'],['#dd3f4e','M-30 -2V-56Q-30 -76 0 -76Q30 -76 30 -56V-2Q0 6 -30 -2Z'],['#ffd23f',O(-35,-40,9,12)+O(35,-40,9,12)],['#ffd23f','M-12 -74V-86H12V-74Z'],['#dd3f4e',O(-20,-74,12)+O(20,-74,12)],...eyes(20,-75,8),['#7c1f3c','M-23 -48Q0 -36 23 -48Q18 -22 0 -22Q-18 -22 -23 -48Z'],['#f7bfb2','M-10 -26Q0 -36 10 -26Q0 -20 -10 -26Z']],
- postling:[['#fff3ea','M-16 -50Q-66 -98 -56 -46Q-54 -36 -40 -34Q-60 -14 -38 -10Q-22 -10 -14 -28Z'],['#fff3ea','M16 -50Q66 -98 56 -46Q54 -36 40 -34Q60 -14 38 -10Q22 -10 14 -28Z'],[0,'M-8 -78Q-14 -98 -26 -98M8 -78Q14 -98 26 -98'],['#2391a0','M-22 -8V-60Q-22 -82 0 -82Q22 -82 22 -60V-8Q0 0 -22 -8Z'],['#17697a','M-15 -44H15V-36H-15Z'],['#fff','M-10 -40H10V-24H-10Z'],[0,'M-10 -40L0 -31L10 -40'],...eyes(9,-58,7)],
- signalynx:[[0,'M24 -14Q54 -14 44 -44'],['#4b4a63','M-26 0Q-34 -30 -20 -56H20Q34 -30 26 0Z'],['#4b4a63','M-28 -60L-36 -100L-14 -86H14L36 -100L28 -60Q0 -42 -28 -60Z'],['#ffd23f',O(-12,-70,7)+O(12,-70,7)],[INK,'M-14 -76h4v12h-4ZM10 -76h4v12h-4Z'],['#f7bfb2','M-4 -60H4L0 -55Z'],['#ff5a4a',O(0,-41,7)],['#ffb52e',O(0,-25,7)],['#8fd3d6',O(0,-9,7)]],
- tramipede:[[0,'M-46 -10L-62 2M46 -10L62 2M-34 -6L-46 6M34 -6L46 6M-18 -4L-22 7M18 -4L22 7M-14 -100L-34 -118M14 -100L34 -118M-40 -118H-24M24 -118H40'],['#fff3ea','M-48 -8V-78Q-48 -102 0 -102Q48 -102 48 -78V-8Q0 4 -48 -8Z'],['#b52f55','M-48 -36Q0 -26 48 -36V-8Q0 4 -48 -8Z'],['#8fd3d6','M-39 -46V-74Q-39 -86 -4 -87V-42Z'],['#8fd3d6','M39 -46V-74Q39 -86 4 -87V-42Z'],[INK,O(-19,-62,8)+O(19,-62,8)],['#fff',O(-16,-65,3)+O(22,-65,3)],['#ffd23f',O(-35,-22,7)+O(35,-22,7)],[INK,'M-18 -22Q0 -12 18 -22L12 -12L6 -17L0 -11L-6 -17L-12 -12Z']],
+ hexchrono:[['#6fd8ea','M-18 -58L-62 -100L-52 -40L-20 -34ZM18 -58L62 -100L52 -40L20 -34Z'],['#8b909d',O(0,-40,24,30)],['#8b909d','M-22 -72L-26 -98L0 -86L26 -98L22 -72Q0 -54 -22 -72Z'],['#7ff5ff',O(-9,-74,6)+O(9,-74,6)],['#0d3a4a',O(0,-42,13)],['#7ff5ff',R(-1.5,-52,3,11,1)+R(-1,-43,10,3,1)]],
+ hextether:[[0,'M-24 -20L-50 0M24 -20L50 0M-22 -28L-54 -16M22 -28L54 -16'],['#51457c','M-8 -34Q-46 -96 4 -104L8 -92Q-20 -84 8 -36Z'],['#8fa0ae','M2 -108L34 -112L24 -98L36 -84L4 -90Z'],['#51457c',O(0,-26,28,18)],['#22c274','M-26 -16L-50 -12L-34 2ZM26 -16L50 -12L34 2Z'],['#6affc0',O(-9,-24,5,4)+O(9,-24,5,4)]],
+ hexwall:[['#8a4434',R(-48,-104,96,102)],['#ff7a1a',O(0,-46,40,46)],['#7d3020',O(0,-46,32,36)],['#7d3020','M-28 -66L-34 -90L-14 -78ZM28 -66L34 -90L14 -78Z'],['#b0483a',O(0,-34,14,10)],['#ffd23f',O(-13,-54,5)+O(13,-54,5)],['#ead8b0','M-18 -24L-26 -46L-12 -28ZM18 -24L26 -46L12 -28Z']],
+ hexecho:[['#1fc9bf','M20 -24Q58 -30 50 -74Q34 -62 14 -36Z'],['#e0408c','M-18 0L-22 -44H22L18 0H8L4 -18H-4L-8 0Z'],['#e0408c','M-24 -62L-30 -100L-10 -82H10L30 -100L24 -62L0 -40Z'],['#d9f2f4','M-18 -58L0 -40L18 -58L6 -52H-6Z'],['#a8fff8','M-18 -70L-5 -64L-16 -61ZM18 -70L5 -64L16 -61Z']],
+ hexburst:[[0,'M-24 -56Q-34 -30 -24 0M-10 -56Q-2 -30 -10 4M10 -56Q2 -30 10 4M24 -56Q34 -30 24 0'],['#9db4dd','M-40 -54Q-40 -106 0 -106Q40 -106 40 -54Q20 -44 0 -54Q-20 -44 -40 -54Z'],['#ffd23f','M-4 -92H12L4 -74H14L-8 -46L-2 -66H-12Z']],
  kiosk:[['#fff3ea','M-34 0V-56H34V0Z'],['#17697a','M-26 -20V-48H26V-20Z'],['#ffd23f','M-20 -44H-6V-26H-20Z'],['#f7bfb2','M-2 -44H8V-26H-2Z'],['#e8503a','M12 -44H22V-26H12Z'],['#b52f55','M-42 -54L-34 -78H34L42 -54Q31 -44 21 -54Q10 -44 0 -54Q-10 -44 -21 -54Q-31 -44 -42 -54Z']],
  depot:[['#b52f55','M-60 0V-62Q0 -104 60 -62V0Z'],[INK,'M-36 0V-50Q0 -70 36 -50V0Z'],['#ffd23f','M-28 -70H28V-58H-28Z']],
- // the newer Hexlings, until their paintings load
- voltpug:[['#5b6270',O(0,-28,34,24)],['#8fa3b5',R(-26,-12,12,12)+R(14,-12,12,12)],['#8fa3b5',O(0,-62,26,22)],['#33121f','M-30 -76L-40 -58L-22 -66ZM30 -76L40 -58L22 -66Z'],...eyes(11,-64,7),[INK,O(0,-52,6,4)],[0,'M-10 -82L-18 -102M10 -82L18 -102'],['#ffd23f',O(-18,-102,5)+O(18,-102,5)],['#ffd23f','M-6 -38L6 -38L-2 -26H6L-8 -10L-2 -24H-10Z']],
- glitchsprout:[[0,'M-14 -14L-22 0M14 -14L22 0M0 -12V0M-26 -38L-42 -28M26 -38L42 -28M0 -66Q-6 -84 4 -92'],['#6fae72',O(0,-38,28,30)],['#8effa0','M0 -68Q-26 -90 -30 -68Q-12 -58 0 -68ZM0 -68Q26 -90 30 -68Q12 -58 0 -68Z'],['#f7a8d0',R(-6,-108,12,12)+R(-18,-96,12,12)+R(6,-96,12,12)+R(-6,-84,12,12)],['#ffd23f',R(-6,-96,12,12)],...eyes(10,-40,8)],
- driftshell:[['#cfeff5','M-20 -52Q-66 -92 -52 -40ZM20 -52Q66 -92 52 -40Z'],['#8fa3b5','M-40 -18Q-34 -66 0 -66Q34 -66 40 -18Z'],['#2fb3c0','M-14 -52H14L22 -38L14 -24H-14L-22 -38Z'],['#8fa3b5',R(-38,-16,18,14)+R(20,-16,18,14)],['#cfd8e3',O(0,-22,18,16)],...eyes(8,-24,5)],
- voidphantom:[['#4b2e74','M-26 -62Q-30 -20 -6 -4Q-2 -18 8 -12Q6 -26 26 -30V-62Z'],['#4b2e74','M-24 -56L-46 -30L-30 -32L-36 -16L-18 -40ZM24 -56L46 -30L30 -32L36 -16L18 -40Z'],['#33121f','M-24 -62L-28 -104L-10 -86H10L28 -104L24 -62Q0 -48 -24 -62Z'],['#f0a8ff','M-18 -76L-4 -68L-16 -66ZM18 -76L4 -68L16 -66Z'],['#b56cff',R(32,-62,7,7)+R(40,-78,5,5)+R(-44,-64,6,6)]],
- pyrocore:[['#5a3a34',R(-30,-26,22,26)+R(8,-26,22,26)],['#5a3a34','M-36 -72H36L28 -22H-28Z'],['#5a3a34',R(-52,-70,18,42)+R(34,-70,18,42)],['#ff7a2f',O(0,-48,13)],['#ffd23f',O(0,-48,6)],['#5a3a34','M-20 -72L-24 -96L-8 -88L0 -100L8 -88L24 -96L20 -72Z'],['#ffd23f','M-13 -84L-3 -80L-12 -78ZM13 -84L3 -80L12 -78Z']],
- sonarfinch:[[0,'M-10 -20L-14 0M10 -20L14 0M0 -74V-92'],['#2fb3c0','M-18 -54L-58 -88L-50 -46L-22 -34ZM18 -54L58 -88L50 -46L22 -34Z'],['#eef6f8',O(0,-38,24,24)],['#eef6f8',O(0,-66,18,16)],['#cfd8e3',O(0,-96,13,8)],['#ffd23f','M-6 -62H6L0 -52Z'],...eyes(8,-69,5),['#7ff5ff',O(0,-36,7)]],
  // plain ability art
  dart:[['#fff','M-40 -30L42 -84L10 -14L-6 -36Z'],['#8fd3d6','M42 -84L-6 -36L-10 -8L4 -24Z']],
  bollard:[['#4b4a63','M-20 -6V-76Q-20 -92 0 -92Q20 -92 20 -76V-6Z'],['#ffd23f','M-20 -66H20V-50H-20Z'],['#33121f','M-30 -10H30V0H-30Z']],
@@ -100,7 +90,7 @@ const ART={
 };
 // (Re)draws the hero in the chosen colours and styles.
 export function setHero(look){
- const pick={};for(const k in LOOKS)pick[k]=LOOKS[k].includes(look?.[k])?look[k]:HERO[k];
+ const pick={...HERO,...settle(look)};
  H={model:pick.model,skin:pick.skin,hair:pick.hair,style:pick.style,gear:pick.gear,coat:pick.coat,sleeve:darker(pick.coat),legs:'#17697a',scarf:pick.coat=='#e8503a'?'#2391a0':'#e8503a',bag:'#b52f55'};
  Object.assign(ART,{wren:wren(0,0),wren1:wren(7,0),wren2:wren(0,7),wrenb:wrenBack(),wrenb1:wrenBack(7,0),wrenb2:wrenBack(0,7),wrens:wrenSide(0),wrens1:wrenSide(1),wrens2:wrenSide(-1)});
  for(const id in BAKED)if(id.startsWith('wren'))delete BAKED[id];
@@ -135,7 +125,7 @@ function bake(k,white,pose=''){const id=`${k}:${white?1:0}:${pose}`;if(BAKED[id]
  return BAKED[id]=v}
 
 // Painted cut-outs take the place of the drawn Hexlings as soon as they have loaded.
-const PAINT={},SILHOUETTE={},TALL={conelet:108,metermite:112,hydratoad:110,postling:112,signalynx:118,tramipede:128,voltpug:88,glitchsprout:100,driftshell:74,voidphantom:122,pyrocore:114,sonarfinch:112};
+const PAINT={},SILHOUETTE={},TALL={hexchrono:124,hextether:122,hexwall:120,hexecho:104,hexburst:124};
 for(const k in TALL){const im=new Image();im.onload=()=>{PAINT[k]=im;delete IC[k]};im.src=`app/art/cut/${k}.webp`}
 const silhouette=k=>{if(SILHOUETTE[k])return SILHOUETTE[k];const im=PAINT[k],v=document.createElement('canvas');v.width=im.width;v.height=im.height;const c=v.getContext('2d');c.drawImage(im,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff';c.fillRect(0,0,v.width,v.height);return SILHOUETTE[k]=v};
 // A painting cannot move its limbs, so the whole body squashes, stretches and leans.
@@ -143,14 +133,6 @@ const SWAY={b:[1.015,.975,0],wind:[1.09,.9,-.09],strike:[.93,1.08,.16]};
 function painting(c,k,u,o){const im=PAINT[k],h=TALL[k]*u,w=h*im.width/im.height,[act,amount=1]=(o.pose||'').split('*'),[sx,sy,lean]=SWAY[act]||[1,1,0],n=+amount,q=o.sq||1;
  c.transform(1+(sx-1)*n,0,lean*n,(1+(sy-1)*n)*q,0,0);c.drawImage(o.white?silhouette(k):im,-w/2,-h+4*u,w,h)}
 
-// The courier is painted too, when there is a painting for the chosen look.
-// One painting cannot move its arms, so each pose leans, bobs and stretches the whole body:
-// [width, height, lean, step back, lift]. The courier is only ever on the map and in the creator: it breathes and leans
-// into a walk. Fighting is the Digitar's job (see bot.js).
-const STANCE={wind:[1.09,.9,-.09,0,0],strike:[.93,1.08,.16,4,0],b:[1.015,.975,0,0,0]};
-function courier(c,o,stride,u,q){const[act,amount=1]=(o.pose||'').split('*'),n=+amount,[sx,sy,lean,back,lift]=STANCE[act]||(stride?[1,1,.07,0,stride==1?3:0]:[1,1,0,0,0]),
- breath=o.flat||act||stride||typeof performance=='undefined'?0:Math.sin(performance.now()/420)*.014;
- c.translate(back*n*u,-lift*n*u);c.transform(1+(sx-1)*n-breath*.5,0,-lean*n,(1+(sy-1)*n+breath)*q,0,0)}
 const HEIGHT=112;onPainted(()=>delete IC.wren);
 
 // A scanned-in Hexling: light rings on the ground, a cyan edge and tint, and thin scan lines.
@@ -169,12 +151,12 @@ function spr(c,k,x,y,s,o={}){const u=s/100,q=o.sq||1;let bot;c.save();c.translat
  if(o.holo!==undefined&&o.holo!==false){hologram(c,k,s,+o.holo||0);c.restore();return}
  if(!o.flat){c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,0,s*.36,s*.1,0,0,TAU);c.fill()}
  if(o.flip)c.scale(-1,1);
- if(/^wren[bs]?[12]?$/.test(k)&&hasPainting(H)){const[,view,stride]=k.match(/^wren([bs]?)([12]?)$/);courier(c,o,+stride||0,u,q);paintedHero(c,H,view=='b'?'back':view=='s'?'side':'front',+stride||0,HEIGHT*u)}
+ if(/^wren[bs]?[12]?$/.test(k)&&hasPainting(H)){const[,view,stride]=k.match(/^wren([bs]?)([12]?)$/);paintedHero(c,H,view=='b'?'back':view=='s'?'side':'front',HEIGHT*u,{walk:!!stride,t:o.t,flat:o.flat})}
  else if(BOTS[k]&&(bot=paintedBot(...BOTS[k])))robot(c,bot,u,o);
  else if(PAINT[k])painting(c,k,u,o);else c.drawImage(bake(k,o.white,o.pose),-OX*u,-OY*u*q,BW*u,BH*u*q);c.restore()}
 // Chip art, where there is a painting for the chip.
 const CARD={};
-if(typeof Image!='undefined')for(const k of['dart','bollard','puddle','espresso','lamp','sweep','roadworks','gust']){const im=new Image();im.onload=()=>{CARD[k]=im.src};im.src=`app/art/chip/${k}.webp`}
-function icon(k){if(CARD[k])return CARD[k];if(IC[k])return IC[k];const v=document.createElement('canvas');v.width=v.height=208;const c=v.getContext('2d'),big=k=='tramipede'||k=='depot';spr(c,k,104,big?190:196,PAINT[k]?165:big?160:176,{flat:1});const url=v.toDataURL();return TALL[k]&&!PAINT[k]?url:IC[k]=url}
+if(typeof Image!='undefined')for(const k of['dart','bollard','puddle','espresso','lamp','sweep','roadworks','gust','hexchrono','hextether','hexwall','hexecho','hexburst']){const im=new Image();im.onload=()=>{CARD[k]=im.src};im.src=`app/art/chip/${k}.webp`}
+function icon(k){if(CARD[k])return CARD[k];if(IC[k])return IC[k];const v=document.createElement('canvas');v.width=v.height=208;const c=v.getContext('2d'),big=k=='hexwall'||k=='depot';spr(c,k,104,big?190:196,PAINT[k]?165:big?160:176,{flat:1});const url=v.toDataURL();return TALL[k]&&!PAINT[k]?url:IC[k]=url}
 setHero(HERO);
 export {spr,icon,TALL};

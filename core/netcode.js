@@ -30,7 +30,7 @@ export function createServer(options) {
         const take = q.splice(0, q.length > MAX_BACKLOG ? q.length - MAX_BACKLOG + 1 : 1);
         if (!take.length) return {};
         ack[side] = take.at(-1).seq;
-        return { actions: take.flatMap(m => m.actions).slice(0, MAX_ACTIONS), shot: take.at(-1).shot };
+        return { actions: take.flatMap(m => m.actions).slice(0, MAX_ACTIONS), shots: take.map(m => m.shot) }; // every press and release, so a quick tap is not lost
       });
       const events = step(state, ...inputs);
       return { tick: ++tick, ack: [...ack], events, state: structuredClone(state) };

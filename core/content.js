@@ -1,32 +1,36 @@
-// Chips and Hexlings as data. Shared by the app and, later, the server.
+// Scripts and Hexlings as data. Shared by the app and, later, the server.
 export const ST = {
   dart: { n: 'Paper dart', c: 1, d: '30 damage down your lane' }, bollard: { n: 'Bollard', c: 1, d: 'Blocks shots in front of you' },
   puddle: { n: 'Puddle', c: 2, d: 'Stuns every Hexling for 1.5 s' }, espresso: { n: 'Espresso', c: 2, d: 'Heals 35' },
   lamp: { n: 'Lamp beam', c: 2, d: '60 damage through your whole lane' }, sweep: { n: 'Street sweep', c: 2, d: '40 damage to the nearest Hexling’s column' },
   roadworks: { n: 'Roadworks', c: 3, d: '90 damage on a Hexling after a short delay' }, gust: { n: 'Crosswind', c: 3, d: '45 damage to every Hexling' },
-  conelet: { n: 'Cone toss', c: 1, d: '20 damage down your lane and those beside it' }, metermite: { n: 'Time’s up', c: 2, d: '25 damage and a 2.5 s stun' },
-  hydratoad: { n: 'Burst main', c: 2, d: '50 damage down your lane, pushes back' }, postling: { n: 'Bulk mail', c: 2, d: 'Five homing letters, 11 damage each' },
-  signalynx: { n: 'Red light', c: 3, d: '50 damage and a 2 s stun, everywhere' }, tramipede: { n: 'Rush hour', c: 4, d: '110 damage to every Hexling' },
-  voltpug: { n: 'Static jolt', c: 1, d: '25 damage and a 1 s stun on the nearest Hexling' }, glitchsprout: { n: 'Overgrow', c: 2, d: 'Heals 20 and does 30 damage down your lane' },
-  driftshell: { n: 'Shell guard', c: 2, d: 'Puts a blocker in every lane' }, voidphantom: { n: 'Phase strike', c: 2, d: '65 damage on the farthest Hexling' },
-  pyrocore: { n: 'Core flare', c: 3, d: '75 damage down your lane and a 1 s stun' }, sonarfinch: { n: 'Ping', c: 2, d: '30 damage to every Hexling' }
+  // One from each Hexling, under the same id. The zero-width space lets a long file name wrap on a button.
+  hexchrono: { n: 'CHRONO_\u200bSTOP.exe', c: 3, d: '30 damage and a 2.5 s freeze on the nearest Hexling' },
+  hextether: { n: 'HOOK_\u200bPULL.js', c: 2, d: '50 damage to the nearest Hexling, and drags it to the divider' },
+  hexwall: { n: 'FIREWALL_\u200bBLOCK.sh', c: 2, d: 'Fire barriers stop shots in every lane. 25 damage to the nearest row' },
+  hexecho: { n: 'DECOY_\u200bFORK.cpp', c: 2, d: 'A decoy draws attacks for 6 s. When hit it does 40 damage back' },
+  hexburst: { n: 'OVERLOAD_\u200bSTUN.go', c: 3, d: '40 damage and a 1.5 s stun on every Hexling' }
 };
+// mv: seconds between steps. moves: its attacks, by turns. rest: recovery. at: idle before the next. w: how common.
 export const CR = {
-  conelet: { n: 'Conelet', hp: 104, mv: 1.1, at: 1.9, w: 5, d: 'Hermit crab that moved into a traffic cone. Lobs cones down its lane.' },
-  metermite: { n: 'Metermite', hp: 95, mv: 1.5, at: 2.1, w: 4, d: 'Drops a coin where you stand. Move when your tile lights up.' },
-  postling: { n: 'Postling', hp: 110, mv: .75, at: 1.6, w: 4, d: 'Mailbox moth. Fast, twitchy, posts letters straight at you.' },
-  hydratoad: { n: 'Hydratoad', hp: 135, mv: 1.8, at: 2.4, w: 3, d: 'Floods the column you stand in. Step forward or back.' },
-  signalynx: { n: 'Signalynx', hp: 150, mv: 1.2, at: 2.3, w: 2, d: 'Turns red, then fires a beam down its lane.' },
-  tramipede: { n: 'Tramipede', hp: 165, mv: 2.2, at: 2.3, w: 0, d: 'Lives at the tram depot. Runs down two lanes at once.' },
-  voltpug: { n: 'Volt-Pug', hp: 100, mv: 1, at: 1.8, w: 4, d: 'Robot pug that chews cables. Spits quick sparks down its lane.' },
-  glitchsprout: { n: 'Glitch-Sprout', hp: 115, mv: 1.6, at: 2.2, w: 3, d: 'A seedling rooted in old data. Roots come up under you and beside you.' },
-  driftshell: { n: 'Drift-Shell', hp: 150, mv: 1.4, at: 2.5, w: 3, d: 'Glides on glass fins. Throws a slow, heavy shell.' },
-  voidphantom: { n: 'Void-Phantom', hp: 105, mv: .7, at: 2, w: 2, d: 'Flickers between tiles. Strikes where you stand, then either side.' },
-  pyrocore: { n: 'Pyro-Core', hp: 160, mv: 1.7, at: 2.4, w: 2, d: 'A walking furnace. Its blast spreads in a cross from your tile.' },
-  sonarfinch: { n: 'Sonar-Finch', hp: 98, mv: .8, at: 1.7, w: 3, d: 'Sends a ping down your lane and the one beside it.' }
+  hexchrono: { n: 'Hex-Chrono', hp: 96, mv: 1, moves: ['clock', 'tick'], rest: .5, at: .45, w: 3, d: 'An owl that broke the clock. Get off the clock face or be frozen.' },
+  hextether: { n: 'Hex-Tether', hp: 98, mv: .95, moves: ['hook', 'hook', 'claw'], rest: .5, at: .45, w: 4, d: 'A scorpion with a hook for a tail. Sidestep the hook or be dragged in.' },
+  hexwall: { n: 'Hex-Wall', hp: 108, mv: 1.25, moves: ['charge', 'ember'], rest: .6, at: .5, w: 2, d: 'A boar of burning brick. Its charge leaves a wall of fire behind.' },
+  hexecho: { n: 'Hex-Echo', hp: 90, mv: .8, moves: ['fork', 'echo', 'pounce'], rest: .45, at: .45, w: 4, d: 'A fox that copies itself. Find the real one: copies fall in one hit.' },
+  hexburst: { n: 'Hex-Burst', hp: 94, mv: 1, moves: ['spark', 'burst'], rest: .5, at: .45, w: 4, d: 'A jellyfish full of lightning. Leave the marked tiles before they burst.' }
+};
+export const BOSS = { hp: 1.35, moves: ['charge', 'ember', 'stampede'], bits: 16, low: .25 };
+// wind: seconds of warning. d: damage. shot: [speed, how many] down its lane; the rest strike marked tiles.
+// then: what a strike does besides damage.
+export const MOVES = {
+  clock: { wind: .95, d: 14, then: 'freeze' }, tick: { wind: .75, d: 13 },
+  hook: { wind: .7, d: 14, shot: [7, 1] }, claw: { wind: .9, d: 16 },
+  charge: { wind: .95, d: 20, then: 'fire' }, ember: { wind: .75, d: 18, shot: [3.8, 1] }, stampede: { wind: 1.1, d: 24 },
+  fork: { wind: .6, d: 0 }, echo: { wind: .7, d: 11, shot: [6.5, 1] }, pounce: { wind: .75, d: 13 },
+  spark: { wind: .6, d: 12, shot: [8, 3] }, burst: { wind: .95, d: 14, then: 'jam' }
 };
 export const MAXLV = 5;
 export const pw = (d, level) => Math.round(d * (1 + .25 * (level - 1)));
 export const describe = (k, level) => ST[k].d.replace(/\d+(?= damage)/, d => pw(+d, level));
-export const cost = k => k == 'tramipede' ? 60 : 40;
-export const low = e => e.hp / e.max <= (e.k == 'tramipede' ? .25 : .4);
+export const cost = () => 40; // Bits to forge a Hexling's script
+export const low = e => !e.clone && e.hp / e.max <= (e.boss ? BOSS.low : .4);

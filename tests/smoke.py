@@ -1,5 +1,5 @@
 """Plays the main paths in a phone-sized browser. Run: python3 tests/smoke.py"""
-import functools, http.server, pathlib, subprocess, threading
+import functools, http.server, pathlib, socket, subprocess, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -11,6 +11,10 @@ URL = f"http://localhost:{server.server_port}/index.html"
 errors = []
 # a player who has already made a courier, so tests start on the map
 RETURNING = """if(!localStorage.gridwalkers)localStorage.gridwalkers='{"v":1,"hero":{"name":"Wren"}}'"""
+
+# Weakens the Hexlings and taps the blaster until the battle ends. Holding the button charges it and does not repeat.
+def win(pg): pg.evaluate("""()=>{const G=gridwalkers,t=setInterval(()=>{const B=G.B;if(!B||B.over||!B.en.length){G.held.shot=0;return clearInterval(t)}
+  B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;G.held.shot=!G.held.shot},140)}""")
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
@@ -25,28 +29,35 @@ with sync_playwright() as p:
 
     # A new player makes a courier, then fits a part won in battle
     cx = b.new_context(viewport={"width": 390, "height": 700}); pg = cx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto(URL); pg.wait_for_selector("#hero.on"); pg.fill("#hname", "Ada"); pg.click("#heroOpts [data-v=strider]"); pg.click("#heroDone")
-    pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.hero.model]") == ["Ada", "strider"]
-    pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
-    pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
+    pg.goto(URL); pg.wait_for_selector("#hero.on"); pg.fill("#hname", "Ada"); pg.click("#heroOpts [data-v=chloe]"); pg.click("#heroDone")
+    pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.hero.model]") == ["Ada", "chloe"]
+    pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})")
+    win(pg)
     pg.wait_for_selector("#res.on"); assert "New Digitar part" in pg.inner_text("#rp"); pg.click("#rb")
     menu(pg, "#bAlb"); pg.wait_for_function("document.querySelector('#beasts img.painted')?.naturalWidth>0"); pg.click("#alb .back")
-    menu(pg, "#bGarage"); pg.click("#slots [data-set=conelet]")
-    assert "conelet" in pg.evaluate("Object.values(gridwalkers.S.parts)"); cx.close(); print("ok  courier, part drop, garage")
+    menu(pg, "#bGarage"); pg.click("#frames [data-frame=voltpup]"); assert pg.evaluate("gridwalkers.S.frame") == "voltpup"; pg.click("#slots [data-set=hexwall]")
+    assert "hexwall" in pg.evaluate("Object.values(gridwalkers.S.parts)"); cx.close(); print("ok  courier, part drop, garage")
+
+    # A save from before the five couriers still loads, armour model and all
+    cx = b.new_context(viewport={"width": 390, "height": 700}); cx.add_init_script("""if(!localStorage.gridwalkers)localStorage.gridwalkers='{"v":1,"xp":30,"hero":{"name":"Old","model":"strider","coat":"#ffb52e","skin":"#c98a63"}}'""")
+    pg = cx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e))); pg.goto(URL); pg.wait_for_selector("#map.on"); pg.wait_for_timeout(400)
+    assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.xp]") == ["Old", 30]
+    pg.click("#ava"); pg.wait_for_selector("#hero.on"); assert pg.evaluate("document.querySelector('#heroOpts [data-k=model][aria-pressed=true]').dataset.v") == "chloe"
+    pg.click("#heroDone"); pg.wait_for_selector("#map.on"); assert pg.evaluate("gridwalkers.S.hero.model") == "chloe"; cx.close(); print("ok  old save")
 
     # Walk to a Hexling, skip the search, debug it, receive Bits
     cx, pg = page()
     pg.wait_for_timeout(200); pg.mouse.click(*pg.evaluate("gridwalkers.screenOf(22,20).slice(0,2)")); pg.wait_for_selector("#ar.on"); pg.click("#aSkip"); pg.wait_for_function("gridwalkers.B")
-    pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
+    win(pg)
     pg.wait_for_selector("#res.on"); assert "deleted" in pg.inner_text("#rt").lower()
-    assert pg.evaluate("gridwalkers.S.bits.conelet") >= 9
+    assert pg.evaluate("gridwalkers.S.bits.hexwall") >= 9
     pg.click("#rb"); print("ok  walk, battle, Bits")
 
     # Forge, then upgrade
-    pg.evaluate("gridwalkers.S.bits.conelet=80"); menu(pg, "#bAlb")
-    pg.click("#beasts [data-k=conelet][data-a=forge]"); pg.click("#beasts [data-k=conelet][data-a=up]")
-    assert pg.evaluate("[gridwalkers.S.bits.conelet,gridwalkers.S.own.conelet,gridwalkers.S.lv.conelet]") == [0, 1, 2]
-    pg.reload(); assert pg.evaluate("gridwalkers.S.lv.conelet") == 2
+    pg.evaluate("gridwalkers.S.bits.hexwall=80"); menu(pg, "#bAlb")
+    pg.click("#beasts [data-k=hexwall][data-a=forge]"); pg.click("#beasts [data-k=hexwall][data-a=up]")
+    assert pg.evaluate("[gridwalkers.S.bits.hexwall,gridwalkers.S.own.hexwall,gridwalkers.S.lv.hexwall]") == [0, 1, 2]
+    pg.reload(); assert pg.evaluate("gridwalkers.S.lv.hexwall") == 2
     cx.close(); print("ok  forge, upgrade, save")
 
     # Camera runs in the encounter and stops on the map
@@ -97,29 +108,29 @@ with sync_playwright() as p:
     assert pg.is_disabled("#disc"); cx.close(); print("ok  signal post")
     # a Workshop trades and forges; a Relay Vault is three battles in a row
     cx, pg = page()
-    pg.evaluate("gridwalkers.S.bits.conelet=40; gridwalkers.walkTo(16,22,{kind:'shop',x:16,y:22})"); pg.wait_for_selector("#trade.on", timeout=15000)
+    pg.evaluate("gridwalkers.S.bits.hexwall=40; gridwalkers.walkTo(16,22,{kind:'shop',x:16,y:22})"); pg.wait_for_selector("#trade.on", timeout=15000)
     assert pg.inner_text("#th") == "Workshop" and pg.is_hidden("#trare")
-    pg.click("#forge [data-k=conelet]"); assert pg.evaluate("gridwalkers.S.own.conelet") == 1; pg.click("#trade .back")
+    pg.click("#forge [data-k=hexwall]"); assert pg.evaluate("gridwalkers.S.own.hexwall") == 1; pg.click("#trade .back")
     pg.evaluate("gridwalkers.walkTo(24,18,{kind:'vault',x:24,y:18,cd:0})"); pg.wait_for_selector("#vault.on", timeout=25000); pg.click("#venter")
     for n in (1, 2, 3):
         pg.wait_for_selector("#fight.on")
-        pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
-        pg.wait_for_selector("#res.on", timeout=30000); text = pg.inner_text("#rp"); pg.evaluate("gridwalkers.held.shot=0"); pg.click("#rb")
+        win(pg)
+        pg.wait_for_selector("#res.on", timeout=30000); text = pg.inner_text("#rp"); pg.click("#rb")
     assert "Vault cleared" in text and pg.is_visible("#mc"); cx.close(); print("ok  workshop, relay vault")
     # Capture Chip tames a dazed Hexling and gives its chip; walking unlocks the Chip Trader
     cx, pg = page()
-    pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
+    pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})")
     pg.evaluate("()=>{const B=gridwalkers.B;B.p.ch=6;B.en[0].hp=1;B.en[0].st=9;B.p.c=B.en[0].c;gridwalkers.capture()}")
     pg.wait_for_selector("#res.on"); assert "debugged" in pg.inner_text("#rt").lower()
-    assert pg.evaluate("gridwalkers.S.own.conelet") == 1; pg.click("#rb")
+    assert pg.evaluate("gridwalkers.S.own.hexwall") == 1; pg.click("#rb")
     pg.evaluate("()=>{gridwalkers.walked(600);gridwalkers.S.own.dart=4}")
     pg.wait_for_timeout(300); assert pg.evaluate("gridwalkers.S.traderUntil>Date.now()&&gridwalkers.S.energy==100")
     menu(pg, "#bBook"); assert pg.locator("#deck button").count() == 6; cx.close(); print("ok  capture, travel rewards")
     # two players duel through the local server until one of them wins
-    port = 8231
+    with socket.socket() as free: free.bind(("127.0.0.1", 0)); port = free.getsockname()[1]  # so two test runs never share a room
     srv = subprocess.Popen(["node", str(ROOT / "tools" / "serve.js"), str(port)], stdout=subprocess.PIPE, text=True)
     try:
-        srv.stdout.readline()
+        assert srv.stdout.readline(), "the duel server did not start"
         def player():
             cx = b.new_context(viewport={"width": 844, "height": 390}); cx.add_init_script(RETURNING); pg = cx.new_page()
             pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -127,7 +138,7 @@ with sync_playwright() as p:
             menu(pg, "#bDuel"); pg.fill("#room", "smoke"); pg.click("#join"); return pg
         one, two = player(), player()
         for pg in (one, two): pg.wait_for_function("gridwalkers.B&&gridwalkers.B.duel")
-        one.keyboard.down(" ")
+        one.evaluate("setInterval(()=>gridwalkers.held.shot=!gridwalkers.held.shot,140)")  # taps the blaster
         for pg in (one, two): pg.wait_for_selector("#res.on", timeout=45000)
         assert "won" in one.inner_text("#rt").lower() and "lost" in two.inner_text("#rt").lower()
         print("ok  duel")

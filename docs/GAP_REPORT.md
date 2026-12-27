@@ -8,18 +8,18 @@
 |---|---|---|---|
 | Real-world, GPS-based overworld | GPS moves you over an invented city | No real streets | Optional real streets from OpenStreetMap |
 | Biome spawns from real surroundings | Zones come from the invented city | Water and parks near you change nothing | Take zones from the same map data |
-| Trade duplicates for random **or rare** rolls | 3 spares buy 1 random chip | No way to aim for a rare chip | A second trade that always gives a Hexling chip |
+| Trade duplicates for random **or rare** rolls | 3 spares buy 1 random script | No way to aim for a rare script | A second trade that always gives a Hexling script |
 | Art direction: painted anime (added later) | Hexlings, backgrounds and two courier hairstyles painted | Two hairstyles and the robot | Paint and cut them |
 
 ## Already met
 
-Travel rewards, the daily target and Chip Trader, the boot-in transition, flat landscape battles with movement left and attacks right, movement cooldown, chips from a real-time energy bar, the Capture Chip, chips from exploring, crafting and the trader, folder size with copy limits, predicted duels with server correction, the courier creator and the four-part robot.
+Travel rewards, the daily target and Script Trader, the boot-in transition, flat landscape battles with movement left and attacks right, movement cooldown, scripts from a real-time energy bar, the Debug Script, scripts from exploring, crafting and the trader, toolkit size with copy limits, predicted duels with server correction, the courier creator and the four-part robot.
 
 ## After this round
 
 - **Real streets:** with GPS on, a new "Real streets" button draws the map from OpenStreetMap. It asks for a second tap first, sends only a position rounded to about 200 m, and credits OpenStreetMap. Busy roads, private ways and pavements are left out.
 - **Zones:** with real streets on, mapped water, parks and junctions set which Hexlings appear and how many.
-- **Rare trade:** 5 spare chips always give a Hexling chip.
+- **Rare trade:** 5 spare scripts always give a Hexling script.
 
 Limits:
 
@@ -32,7 +32,7 @@ Limits:
 
 - **A real phone, outdoors:** camera, motion, GPS and landscape battles.
 - **An online duel server:** duels are predicted and server-checked, but only run through a local server.
-- **Deck balancing:** The Bar leaves it open. The game uses a folder of 6, one of each.
+- **Deck balancing:** The Bar leaves it open. The game uses a toolkit of 6, one of each.
 
 ## Against the new Bar (with the pitch and naming rules)
 

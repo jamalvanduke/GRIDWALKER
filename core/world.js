@@ -7,10 +7,10 @@ export const DAILY_GOAL_M = 500, TRADER_MS = 15 * 60 * 1000, TRADE_SIZE = 3, RAR
 
 // Relative chance of each Hexling per zone.
 export const SPAWNS = {
-  water: { hydratoad: 7, driftshell: 4, postling: 2, conelet: 1 },
-  park: { postling: 5, glitchsprout: 4, sonarfinch: 2, conelet: 2, metermite: 1 },
-  crossing: { signalynx: 6, voidphantom: 2, sonarfinch: 2, conelet: 2, metermite: 2 },
-  street: { conelet: 4, metermite: 4, voltpug: 4, postling: 2, pyrocore: 1 }
+  water: { hexburst: 7, hextether: 3, hexecho: 2 },
+  park: { hexecho: 5, hexchrono: 4, hextether: 2 },
+  crossing: { hexchrono: 6, hexburst: 3, hexecho: 2 },
+  street: { hextether: 5, hexecho: 3, hexwall: 3, hexburst: 2, hexchrono: 1 }
 };
 // Chance that a free spot in a zone is filled.
 export const DENSITY = { water: .8, park: .5, crossing: 1, street: .9 };
@@ -50,7 +50,7 @@ export function tradeOffer(own, folder, size = TRADE_SIZE) {
   return give.length == size ? give : null;
 }
 // Hexling chips are the rare rolls.
-export const ROLL = Object.fromEntries(Object.keys(ST).map(k => [k, k == 'tramipede' ? 1 : CR[k] ? 3 : 8]));
+export const ROLL = Object.fromEntries(Object.keys(ST).map(k => [k, CR[k] ? 7 : 8]));
 export const roll = r => weighted(ROLL, r);
 /** The dearer trade: always a Hexling chip. */
 export const rareRoll = r => weighted(Object.fromEntries(Object.entries(ROLL).filter(([k]) => CR[k])), r);

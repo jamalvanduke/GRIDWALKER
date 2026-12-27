@@ -9,9 +9,12 @@ const COLOUR = {
   rival: ['#d6283c', '#ffd9cc', '#ff9a3c'],
   stock: ['#1d5ee8', '#d6ecff', '#46f4ff'], conelet: ['#f0711f', '#fff3ea', '#ffd23f'], metermite: ['#7e93ab', '#ffd23f', '#7dffa0'],
   hydratoad: ['#d4283f', '#ffd23f', '#7fe9ff'], postling: ['#e4e9f2', '#2391a0', '#ff5a5a'], signalynx: ['#4a4670', '#ff5a4a', '#ffb52e'],
-  tramipede: ['#b02a5c', '#fff3ea', '#8ff4ff'], voltpug: ['#59657c', '#ffd23f', '#38e1ff'], glitchsprout: ['#4f9a5c', '#f7a8d0', '#9dffad'],
-  driftshell: ['#4f86a8', '#cfeff5', '#5ff0ff'], voidphantom: ['#4a2582', '#b56cff', '#ff8cf5'], pyrocore: ['#5c3430', '#ff7a2f', '#ffd23f'],
-  sonarfinch: ['#c9e6ee', '#1fb6c4', '#8ffcff']
+  tramipede: ['#b02a5c', '#fff3ea', '#8ff4ff'],
+  hexchrono: ['#8d9bb0', '#dff4ff', '#4ff0ff'],
+  hextether: ['#4a3a70', '#8a7bb8', '#5dffa0'],
+  hexwall: ['#8a4030', '#d98a5a', '#ff9a2f'],
+  hexecho: ['#ff8ac8', '#dffbff', '#5ff0e0'],
+  hexburst: ['#8a7a3a', '#fff0b0', '#ffe14a']
 };
 const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 const PAL = new Map();

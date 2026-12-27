@@ -12,7 +12,7 @@ The core target is in [BAR.md](BAR.md). These are its wishes.
 
 | Wish | Size | Done when |
 |---|---|---|
-| Decide how chip folders are balanced | S | One of folder limits, point budget or rarity cooldowns is chosen. Today: 6 chips, one of each |
+| Decide how toolkits are balanced | S | One of toolkit limits, point budget or rarity cooldowns is chosen. Today: 6 scripts, one of each |
 | Put duels online | L | Two phones on mobile data finish a duel, not only on one home network |
 
 The rest of The Bar is built. See the [gap report](GAP_REPORT.md).
@@ -28,7 +28,7 @@ Chosen: **painted anime**. Crisp linework, cel shading with soft painted highlig
 | Smoother courier walk | M | No seams show at the hips or boots while walking in any direction |
 | Painted Hexling battle frames | L | Each Hexling has its own wind-up and attack paintings, not a squash and lean |
 | Painted map | M | Buildings, trees and the Kiosk match the paintings |
-| Painted chip icons | S | Every chip card has a painted icon |
+| Painted script icons | S | Every script card has a painted icon |
 
 ## Overworld
 
@@ -41,7 +41,7 @@ The overworld is real-time AR map navigation, like the best location-based creat
 | Markers stuck to the ground in AR (surface tracking) | L | A Hexling stays on one spot of pavement as you walk round it (needs ARCore in the Android app) |
 | Tilted map that follows you, with a horizon and time-of-day sky | M | Built: check it on a phone |
 | Range ring, radar pulse and a nearby-Hexling tracker | S | Built: check it on a phone |
-| Data Nodes you spin for chips | S | Built: check it on a phone |
+| Data Nodes you spin for scripts | S | Built: check it on a phone |
 | Pinch to zoom | S | Pinch zooms the map (drag to turn is built) |
 | Hexlings that wander and fade in and out | S | Spawns move about and leave after a while |
 | Co-op boss fights | L | Two or more players fight one boss together (needs the online server) |
@@ -66,8 +66,8 @@ The overworld is real-time AR map navigation, like the best location-based creat
 | TypeScript and a build step | M | `core/` and `app/` are type-checked and the tests still pass |
 | Android app | M | The game installs on a phone and uses its location |
 | Demo server | L | Two phones see the same Hexling and a faked result is refused |
-| Tune duel health and chip strength | M | Playtesters find duels fair and worth replaying |
-| Upgradeable starter chips | S | There is a way to upgrade the seven starting chips |
+| Tune duel health and script strength | M | Playtesters find duels fair and worth replaying |
+| Upgradeable starter scripts | S | There is a way to upgrade the seven starting scripts |
 
 ## Later
 
@@ -75,7 +75,7 @@ The overworld is real-time AR map navigation, like the best location-based creat
 |---|---|---|
 | Real streets on a phone | M | An outdoor walk follows real roads, and large parks, water areas and coastline show up |
 | Keep spawns safe | M | No Hexlings on roads, private property or schools |
-| More Hexlings and chips | M | Each one is original and plays differently |
+| More Hexlings and scripts | M | Each one is original and plays differently |
 | Original music and sound | M | The city and battles have their own sound |
 | iPhone app | M | The game installs on an iPhone (needs a Mac to build) |
 
