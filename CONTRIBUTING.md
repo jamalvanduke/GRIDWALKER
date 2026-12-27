@@ -30,7 +30,7 @@ AI tools are allowed for any part of a contribution. You are responsible for wha
 
 ## Rules
 
-- Everything must be original or yours to share. No names, characters, art, music or maps from Mega Man, Pokemon or any other franchise. This applies to AI output too.
+- Everything must be original or yours to share. No names, characters, art, music or maps from any existing franchise; see the naming rules in `docs/BAR.md`. This applies to AI output too.
 - Keep it working on a phone (battles sideways, everything else upright), and without camera, GPS or motion sensors.
 - Never record or upload the camera feed.
 - Keep existing saves loading.

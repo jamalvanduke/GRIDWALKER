@@ -1,20 +1,22 @@
 // Sprites are drawn as shapes, [fill, path] lists with feet at 0,0 and about 100 units tall,
 // then turned into pixel art once: hard edges, three tones and a one pixel outline.
 import { POSE } from './poses.js';
-import { botShapes } from './bot.js';
+import { botShapes, paintedBot, onBotPainted } from './bot.js';
 import { SLOTS } from '../../core/parts.js';
-import{hasPainting,paintedHero,onPainted}from'./hero.js';
+import{hasPainting,paintedHero,onPainted,MODELS}from'./hero.js';
 const TAU=Math.PI*2,INK='#33121f';
 const O=(x,y,r,q=r)=>`M${x-r} ${y}a${r} ${q} 0 1 0 ${2*r} 0a${r} ${q} 0 1 0 ${-2*r} 0Z`;
+const R=(x,y,w,h,r=3)=>`M${x+r} ${y}h${w-2*r}q${r} 0 ${r} ${r}v${h-2*r}q0 ${r} ${-r} ${r}h${2*r-w}q${-r} 0 ${-r} ${-r}v${2*r-h}q0 ${-r} ${r} ${-r}Z`;
 const eyes=(x,y,r=7)=>[['#fff',O(-x,y,r)+O(x,y,r)],[INK,O(-x+1,y+1,r*.4)+O(x-1,y+1,r*.4)]];
 // The hero's look. The player picks these when creating a character.
 export const LOOKS={
+ model:MODELS,
  skin:['#8d5a3b','#5f3b28','#c98a63','#e8b48a','#f6d3b0'],
  hair:['#33121f','#7c3f2a','#e8900f','#b52f55','#2391a0','#cfd8e3'],
  style:['bun','short','long','spikes'],
  coat:['#ffb52e','#e8503a','#2391a0','#6fae72','#7c5cbf','#fff3ea'],
  gear:['band','cap','goggles','none']};
-export const HERO={skin:'#c98a63',hair:'#33121f',style:'bun',coat:'#ffb52e',gear:'band'};
+export const HERO={model:'vanguard',skin:'#c98a63',hair:'#33121f',style:'bun',coat:'#ffb52e',gear:'band'};
 const darker=h=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*.82).toString(16).padStart(2,'0')).join('');
 let H;
 const HAIR={
@@ -79,6 +81,13 @@ const ART={
  tramipede:[[0,'M-46 -10L-62 2M46 -10L62 2M-34 -6L-46 6M34 -6L46 6M-18 -4L-22 7M18 -4L22 7M-14 -100L-34 -118M14 -100L34 -118M-40 -118H-24M24 -118H40'],['#fff3ea','M-48 -8V-78Q-48 -102 0 -102Q48 -102 48 -78V-8Q0 4 -48 -8Z'],['#b52f55','M-48 -36Q0 -26 48 -36V-8Q0 4 -48 -8Z'],['#8fd3d6','M-39 -46V-74Q-39 -86 -4 -87V-42Z'],['#8fd3d6','M39 -46V-74Q39 -86 4 -87V-42Z'],[INK,O(-19,-62,8)+O(19,-62,8)],['#fff',O(-16,-65,3)+O(22,-65,3)],['#ffd23f',O(-35,-22,7)+O(35,-22,7)],[INK,'M-18 -22Q0 -12 18 -22L12 -12L6 -17L0 -11L-6 -17L-12 -12Z']],
  kiosk:[['#fff3ea','M-34 0V-56H34V0Z'],['#17697a','M-26 -20V-48H26V-20Z'],['#ffd23f','M-20 -44H-6V-26H-20Z'],['#f7bfb2','M-2 -44H8V-26H-2Z'],['#e8503a','M12 -44H22V-26H12Z'],['#b52f55','M-42 -54L-34 -78H34L42 -54Q31 -44 21 -54Q10 -44 0 -54Q-10 -44 -21 -54Q-31 -44 -42 -54Z']],
  depot:[['#b52f55','M-60 0V-62Q0 -104 60 -62V0Z'],[INK,'M-36 0V-50Q0 -70 36 -50V0Z'],['#ffd23f','M-28 -70H28V-58H-28Z']],
+ // the newer Hexlings, until their paintings load
+ voltpug:[['#5b6270',O(0,-28,34,24)],['#8fa3b5',R(-26,-12,12,12)+R(14,-12,12,12)],['#8fa3b5',O(0,-62,26,22)],['#33121f','M-30 -76L-40 -58L-22 -66ZM30 -76L40 -58L22 -66Z'],...eyes(11,-64,7),[INK,O(0,-52,6,4)],[0,'M-10 -82L-18 -102M10 -82L18 -102'],['#ffd23f',O(-18,-102,5)+O(18,-102,5)],['#ffd23f','M-6 -38L6 -38L-2 -26H6L-8 -10L-2 -24H-10Z']],
+ glitchsprout:[[0,'M-14 -14L-22 0M14 -14L22 0M0 -12V0M-26 -38L-42 -28M26 -38L42 -28M0 -66Q-6 -84 4 -92'],['#6fae72',O(0,-38,28,30)],['#8effa0','M0 -68Q-26 -90 -30 -68Q-12 -58 0 -68ZM0 -68Q26 -90 30 -68Q12 -58 0 -68Z'],['#f7a8d0',R(-6,-108,12,12)+R(-18,-96,12,12)+R(6,-96,12,12)+R(-6,-84,12,12)],['#ffd23f',R(-6,-96,12,12)],...eyes(10,-40,8)],
+ driftshell:[['#cfeff5','M-20 -52Q-66 -92 -52 -40ZM20 -52Q66 -92 52 -40Z'],['#8fa3b5','M-40 -18Q-34 -66 0 -66Q34 -66 40 -18Z'],['#2fb3c0','M-14 -52H14L22 -38L14 -24H-14L-22 -38Z'],['#8fa3b5',R(-38,-16,18,14)+R(20,-16,18,14)],['#cfd8e3',O(0,-22,18,16)],...eyes(8,-24,5)],
+ voidphantom:[['#4b2e74','M-26 -62Q-30 -20 -6 -4Q-2 -18 8 -12Q6 -26 26 -30V-62Z'],['#4b2e74','M-24 -56L-46 -30L-30 -32L-36 -16L-18 -40ZM24 -56L46 -30L30 -32L36 -16L18 -40Z'],['#33121f','M-24 -62L-28 -104L-10 -86H10L28 -104L24 -62Q0 -48 -24 -62Z'],['#f0a8ff','M-18 -76L-4 -68L-16 -66ZM18 -76L4 -68L16 -66Z'],['#b56cff',R(32,-62,7,7)+R(40,-78,5,5)+R(-44,-64,6,6)]],
+ pyrocore:[['#5a3a34',R(-30,-26,22,26)+R(8,-26,22,26)],['#5a3a34','M-36 -72H36L28 -22H-28Z'],['#5a3a34',R(-52,-70,18,42)+R(34,-70,18,42)],['#ff7a2f',O(0,-48,13)],['#ffd23f',O(0,-48,6)],['#5a3a34','M-20 -72L-24 -96L-8 -88L0 -100L8 -88L24 -96L20 -72Z'],['#ffd23f','M-13 -84L-3 -80L-12 -78ZM13 -84L3 -80L12 -78Z']],
+ sonarfinch:[[0,'M-10 -20L-14 0M10 -20L14 0M0 -74V-92'],['#2fb3c0','M-18 -54L-58 -88L-50 -46L-22 -34ZM18 -54L58 -88L50 -46L22 -34Z'],['#eef6f8',O(0,-38,24,24)],['#eef6f8',O(0,-66,18,16)],['#cfd8e3',O(0,-96,13,8)],['#ffd23f','M-6 -62H6L0 -52Z'],...eyes(8,-69,5),['#7ff5ff',O(0,-36,7)]],
  // plain ability art
  dart:[['#fff','M-40 -30L42 -84L10 -14L-6 -36Z'],['#8fd3d6','M42 -84L-6 -36L-10 -8L4 -24Z']],
  bollard:[['#4b4a63','M-20 -6V-76Q-20 -92 0 -92Q20 -92 20 -76V-6Z'],['#ffd23f','M-20 -66H20V-50H-20Z'],['#33121f','M-30 -10H30V0H-30Z']],
@@ -92,13 +101,20 @@ const ART={
 // (Re)draws the hero in the chosen colours and styles.
 export function setHero(look){
  const pick={};for(const k in LOOKS)pick[k]=LOOKS[k].includes(look?.[k])?look[k]:HERO[k];
- H={skin:pick.skin,hair:pick.hair,style:pick.style,gear:pick.gear,coat:pick.coat,sleeve:darker(pick.coat),legs:'#17697a',scarf:pick.coat=='#e8503a'?'#2391a0':'#e8503a',bag:'#b52f55'};
+ H={model:pick.model,skin:pick.skin,hair:pick.hair,style:pick.style,gear:pick.gear,coat:pick.coat,sleeve:darker(pick.coat),legs:'#17697a',scarf:pick.coat=='#e8503a'?'#2391a0':'#e8503a',bag:'#b52f55'};
  Object.assign(ART,{wren:wren(0,0),wren1:wren(7,0),wren2:wren(0,7),wrenb:wrenBack(),wrenb1:wrenBack(7,0),wrenb2:wrenBack(0,7),wrens:wrenSide(0),wrens1:wrenSide(1),wrens2:wrenSide(-1)});
  for(const id in BAKED)if(id.startsWith('wren'))delete BAKED[id];
  delete IC.wren;
 }
 // The robot is registered as a sprite the first time each combination is needed.
-export function botKey(parts,broken=[],frame=''){const k=`bot|${SLOTS.map(s=>parts[s]).join()}|${broken.join()}|${frame}`;ART[k]||(ART[k]=botShapes(parts,broken,frame));return k}
+const BOTS={};
+export function botKey(parts,broken=[],frame=''){const k=`bot|${SLOTS.map(s=>parts[s]).join()}|${broken.join()}|${frame}`;if(!ART[k]){ART[k]=botShapes(parts,broken,frame);BOTS[k]=[{...parts},[...broken],frame]}return k}
+// The painted robot replaces the drawn one as soon as every painting it needs is in.
+onBotPainted(()=>{for(const k in IC)if(k.startsWith('bot|'))delete IC[k]});
+const FLASH=new WeakMap();
+const flash=im=>{let v=FLASH.get(im);if(v)return v;v=document.createElement('canvas');v.width=im.width;v.height=im.height;const c=v.getContext('2d');c.drawImage(im,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff';c.fillRect(0,0,v.width,v.height);FLASH.set(im,v);return v};
+function robot(c,bot,u,o){const[act,amount=1]=(o.pose||'').split('*'),[sx,sy,lean]=POSE.bot[act]?.all||[1,1,0],n=+amount,k=100*u/bot.unit;
+ c.transform(1+(sx-1)*n,0,-lean*n,(1+(sy-1)*n)*(o.sq||1),0,0);c.drawImage(o.white?flash(bot.image):bot.image,-bot.x*k,-bot.y*k,bot.image.width*k,bot.image.height*k)}
 const IC={};
 const PC={},p2=d=>PC[d]||(PC[d]=new Path2D(d));
 // A pose taken part of the way, or a little past it.
@@ -119,7 +135,7 @@ function bake(k,white,pose=''){const id=`${k}:${white?1:0}:${pose}`;if(BAKED[id]
  return BAKED[id]=v}
 
 // Painted cut-outs take the place of the drawn Hexlings as soon as they have loaded.
-const PAINT={},SILHOUETTE={},TALL={conelet:108,metermite:112,hydratoad:110,postling:112,signalynx:118,tramipede:128};
+const PAINT={},SILHOUETTE={},TALL={conelet:108,metermite:112,hydratoad:110,postling:112,signalynx:118,tramipede:128,voltpug:88,glitchsprout:108,driftshell:96,voidphantom:122,pyrocore:114,sonarfinch:112};
 for(const k in TALL){const im=new Image();im.onload=()=>{PAINT[k]=im;delete IC[k]};im.src=`app/art/cut/${k}.webp`}
 const silhouette=k=>{if(SILHOUETTE[k])return SILHOUETTE[k];const im=PAINT[k],v=document.createElement('canvas');v.width=im.width;v.height=im.height;const c=v.getContext('2d');c.drawImage(im,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff';c.fillRect(0,0,v.width,v.height);return SILHOUETTE[k]=v};
 // A painting cannot move its limbs, so the whole body squashes, stretches and leans.
@@ -130,12 +146,28 @@ function painting(c,k,u,o){const im=PAINT[k],h=TALL[k]*u,w=h*im.width/im.height,
 // The courier is painted too, when there is a painting for the chosen look.
 const HEIGHT=112;onPainted(()=>delete IC.wren);
 
+// A scanned-in Hexling: light rings on the ground, a cyan edge and tint, and thin scan lines.
+const HOLO={};
+function holoArt(k){if(HOLO[k])return HOLO[k];const im=PAINT[k],pad=Math.round(im.width*.14),v=document.createElement('canvas');v.width=im.width+2*pad;v.height=im.height+2*pad;const c=v.getContext('2d');
+ c.shadowColor='#38e1ff';c.shadowBlur=pad*.8;c.drawImage(im,pad,pad);c.drawImage(im,pad,pad);c.shadowBlur=0;
+ c.globalCompositeOperation='source-atop';c.fillStyle='#38e1ff52';c.fillRect(0,0,v.width,v.height);c.fillStyle='#04263a55';for(let y=0;y<v.height;y+=Math.max(3,im.height/90))c.fillRect(0,y,v.width,Math.max(1,im.height/300));
+ return HOLO[k]={v,pad}}
+function hologram(c,k,s,t){const wave=.5+.5*Math.sin(t*3),ringed=(r,a,w)=>{c.globalAlpha=a;c.lineWidth=w;c.beginPath();c.ellipse(0,0,r,r*.34,0,0,TAU);c.stroke()};
+ c.fillStyle='#38e1ff33';c.beginPath();c.ellipse(0,0,s*.46,s*.16,0,0,TAU);c.fill();c.strokeStyle='#8ff0ff';ringed(s*.46,.9,Math.max(1,s*.018));ringed(s*(.52+wave*.1),.55*(1-wave)+.15,Math.max(1,s*.012));c.globalAlpha=1;
+ if(!PAINT[k]){spr(c,k,0,0,s,{flat:1});return}
+ const{v,pad}=holoArt(k),im=PAINT[k],h=TALL[k]*s/100,px=h/im.height,lift=s*.05+wave*s*.03;
+ c.drawImage(v,-(im.width/2+pad)*px,-h+4*s/100-pad*px-lift,v.width*px,v.height*px)}
 // s: size on screen of 100 units.
-function spr(c,k,x,y,s,o={}){const u=s/100,q=o.sq||1;c.save();c.translate(x,y);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+function spr(c,k,x,y,s,o={}){const u=s/100,q=o.sq||1;let bot;c.save();c.translate(x,y);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ if(o.holo!==undefined&&o.holo!==false){hologram(c,k,s,+o.holo||0);c.restore();return}
  if(!o.flat){c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,0,s*.36,s*.1,0,0,TAU);c.fill()}
  if(o.flip)c.scale(-1,1);
  if(/^wren[bs]?[12]?$/.test(k)&&hasPainting(H)){const[,view,stride]=k.match(/^wren([bs]?)([12]?)$/),[act,amount=1]=(o.pose||'').split('*'),n=+amount,[sx,sy]=SWAY[act]||[1,1];c.scale(1+(sx-1)*n,(1+(sy-1)*n)*q);paintedHero(c,H,view=='b'?'back':view=='s'?'side':'front',+stride||0,HEIGHT*u)}
+ else if(BOTS[k]&&(bot=paintedBot(...BOTS[k])))robot(c,bot,u,o);
  else if(PAINT[k])painting(c,k,u,o);else c.drawImage(bake(k,o.white,o.pose),-OX*u,-OY*u*q,BW*u,BH*u*q);c.restore()}
-function icon(k){if(IC[k])return IC[k];const v=document.createElement('canvas');v.width=v.height=208;const c=v.getContext('2d'),big=k=='tramipede'||k=='depot';spr(c,k,104,big?190:196,PAINT[k]?165:big?160:176,{flat:1});const url=v.toDataURL();return TALL[k]&&!PAINT[k]?url:IC[k]=url}
+// Chip art, where there is a painting for the chip.
+const CARD={};
+if(typeof Image!='undefined')for(const k of['dart','bollard','puddle','espresso','lamp','sweep','roadworks','gust']){const im=new Image();im.onload=()=>{CARD[k]=im.src};im.src=`app/art/chip/${k}.webp`}
+function icon(k){if(CARD[k])return CARD[k];if(IC[k])return IC[k];const v=document.createElement('canvas');v.width=v.height=208;const c=v.getContext('2d'),big=k=='tramipede'||k=='depot';spr(c,k,104,big?190:196,PAINT[k]?165:big?160:176,{flat:1});const url=v.toDataURL();return TALL[k]&&!PAINT[k]?url:IC[k]=url}
 setHero(HERO);
 export {spr,icon};

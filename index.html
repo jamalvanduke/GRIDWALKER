@@ -5,13 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="app/styles.css">
+<link rel="stylesheet" href="app/hud.css">
 </head><body>
 
 <section id="map" class="scr on" aria-label="City map">
   <canvas id="mc" aria-label="Map of the city. Tap a street to walk there, or use the arrow keys."></canvas>
-  <div class="top"><h1>Gridwalkers</h1><div class="stat"><div id="lv"></div><div id="dist"></div></div></div>
-  <div class="bot"><p id="tip" role="status">Tap a street to walk. Tap a Hexling to meet it.</p>
-  <div class="nav"><button id="bGarage" class="go" style="grid-column:1/-1">Robot garage</button><button id="bBook">Chips</button><button id="bAlb">Hexlings</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" style="grid-column:1/-1" hidden>Walk with GPS: off</button><button id="bStreets" aria-pressed="false" style="grid-column:1/-1" hidden>Real streets: off</button><button id="bDuel" style="grid-column:1/-1" hidden>Duel a friend</button></div></div>
+  <div class="hud"><button id="ava" aria-label="Your courier"><canvas id="face" width="96" height="96"></canvas></button>
+    <div class="cell">LVL<b id="lv"></b></div>
+    <div class="cell power"><span id="en"></span><i><u id="enbar"></u></i></div>
+    <div class="cell">BITS<b id="bits"></b></div>
+    <button id="bNorth" aria-label="Face north"><i id="needle"></i><span>N</span></button></div>
+  <div id="dist"></div>
+  <div class="bot" id="bot"><div class="nav"><button id="bGarage" class="go" style="grid-column:1/-1">Robot garage</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" style="grid-column:1/-1" hidden>Walk with GPS: off</button><button id="bStreets" aria-pressed="false" style="grid-column:1/-1" hidden>Real streets: off</button><button id="bDuel" style="grid-column:1/-1" hidden>Duel a friend</button></div>
+  <p id="tip" role="status">Tap a street to walk. Tap a Hexling to meet it.</p>
+  <button id="detect" hidden></button>
+  <div class="dock"><button id="bBook" class="dk"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h9v3"/><path d="M3 19l3-8h16l-3 8z" fill="#8fe9ff66"/></svg></i><span>FOLDER</span></button>
+    <button id="bAlb" class="dk"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4a4.5 4.5 0 00-5 6L3.5 17.5a2 2 0 003 3L13.500 14a4.500 4.500 0 006-5l-3 3-3-1-1-3zM4 3l3 1 1 3 9 9M15 18l2-2 4 4-2 2z"/></svg></i><span>Crafting</span></button>
+    <button id="bMenu" class="dk" aria-expanded="false"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></i><span>TERMINAL</span></button>
+    <button id="bTrader" class="dk"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l5-3 4 3 4-3 5 3-4 8-3 2-4-2-2-3M12 9l-3 3 2 2 3-2 4 4"/></svg></i><span>Trader</span></button>
+    <div class="scan"><div id="near" aria-label="Nearby Hexlings"></div><button id="bView" aria-pressed="false" aria-label="Switch between map and AR view"><span>Scanner</span> / NEARBY</button></div></div></div>
 </section>
 
 <video id="vid" playsinline muted autoplay aria-hidden="true"></video>
@@ -36,8 +48,12 @@
   <h2>Your playtest numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Debug a Hexling to collect its Bits. Capturing one also gives you its chip. Forge a chip first, then upgrade it: the chip gets 25% stronger per level.</p><div class="grid" id="beasts"></div>
   <h2>Start over</h2><p>This clears your chips, catches and distance on this device.</p><button id="reset">Reset progress</button></div></section>
 <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
-<section id="trade" class="scr sheet"><div><header><h1>Chip Trader</h1><button class="back go">Back to map</button></header>
-  <h2 id="tg"></h2><p id="tr" role="status"></p><button id="tgo" class="go">Trade</button><h2 id="trg"></h2><button id="trare" class="go">Rare trade</button></div></section>
+<section id="stop" class="scr sheet"><div><header><h1>Data Node</h1><button class="back go">Back to map</button></header>
+  <button id="disc" aria-label="Spin the post"><i></i></button><p id="got" role="status"></p></div></section>
+<section id="vault" class="scr sheet"><div><header><h1>Relay Vault</h1><button class="back go">Back to map</button></header>
+  <h2 id="vt"></h2><p id="vd"></p><button id="venter" class="go">Enter</button></div></section>
+<section id="trade" class="scr sheet"><div><header><h1 id="th">Chip Trader</h1><button class="back go">Back to map</button></header>
+  <h2 id="tg"></h2><p id="tr" role="status"></p><button id="tgo" class="go">Trade</button><h2 id="trg"></h2><button id="trare" class="go">Rare trade</button><h2 id="fh">Forge a chip</h2><div id="forge" class="grid"></div></div></section>
 <section id="duel" class="scr sheet"><div><header><h1>Duel</h1><button class="back go">Back to map</button></header>
   <h2>Both players type the same room code</h2><input id="room" maxlength="12" autocomplete="off" autocapitalize="off" aria-label="Room code"><button id="join" class="go">Join</button><p id="ds" role="status"></p></div></section>
 <section id="hero" class="scr sheet" aria-label="Create your courier"><div><header><h1>Your courier</h1></header>

@@ -1,0 +1,81 @@
+/* Overworld HUD: a top status bar and a bottom dock over the live map. */
+#map{--glass:#0f2233f2;--edge:#3fd4f0;--ink2:#dff6ff}
+#map .hud{position:relative;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 8px 8px;background:var(--glass);border-bottom:2px solid var(--edge);color:var(--ink2);font:700 12px/1.1 Figtree,sans-serif;letter-spacing:.04em}
+#map .hud button{flex:none;width:50px;height:50px;padding:0;border-radius:50%!important;border:2px solid var(--edge);background:#14304a;box-shadow:0 0 10px #3fd4f066;overflow:hidden;position:relative;color:#fff}
+#face{width:100%;height:100%;display:block}
+.cell b{display:block;font-size:19px;color:#fff}
+.power{flex:1;min-width:0}
+.power i{display:block;height:9px;margin-top:5px;border:1px solid var(--edge);border-radius:5px;overflow:hidden}
+.power u{display:block;height:100%;width:0;background:linear-gradient(90deg,#3f9bf0,#5ff0c8)}
+#needle{position:absolute;left:50%;top:50%;width:8px;height:34px;margin:-17px 0 0 -4px;background:linear-gradient(#ff5a5a 50%,#bfefff 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#bNorth span{position:absolute;top:1px;left:0;right:0;font-size:10px}
+#dist{align-self:flex-end;margin:4px 8px;padding:3px 9px;border-radius:9px;background:#0f2233b8;color:#dff6ff;font-size:11px;white-space:pre-line;text-align:right;position:relative}
+#map .bot{padding:0}
+#bot .nav,#bot #tip{margin:0 10px 8px}
+#tip{font-size:13px}
+#detect{display:block;width:calc(100% - 20px);margin:0 10px 8px;padding:11px;border:2px solid var(--edge);border-radius:12px;background:var(--glass);color:#fff;font:800 16px Figtree,sans-serif;box-shadow:0 0 14px #3fd4f088}
+#detect[hidden]{display:none}
+#near{margin:0 10px 6px;gap:6px;display:flex}
+.dock{display:flex!important;justify-content:space-around;align-items:flex-end;gap:2px;padding:6px 4px max(6px,env(safe-area-inset-bottom));background:var(--glass);border-top:2px solid var(--edge)}
+#map .dk{background:none;border:0;box-shadow:none;padding:0;width:66px;height:auto;color:var(--ink2);font:700 11px Figtree,sans-serif}
+.dk i{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 3px;border-radius:50%;border:2px solid var(--edge);background:#14304a}
+.dk[aria-pressed=true] i{background:#1d7a8c;box-shadow:0 0 12px #3fd4f0}
+.dock svg{width:24px;height:24px;fill:none;stroke:#8fe9ff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#map #bMenu{width:70px;height:70px;margin-top:-26px;border:3px solid var(--edge);border-radius:50%!important;background:#1b4a68;box-shadow:0 0 16px #3fd4f0aa}
+#map #bMenu svg{width:36px;height:36px}
+#map .dk,#map .dk:active{border:0!important;box-shadow:none!important;background:none!important;transform:none}
+#map .dk:not(:focus-visible),#map .hud button:not(:focus-visible),#map #bMenu:not(:focus-visible),#near button:not(:focus-visible),#detect:not(:focus-visible){outline:0}
+#map #near button{border:2px solid var(--edge);background:var(--glass);color:var(--ink2);box-shadow:none}
+
+/* Bright overview: floating pills on top, round buttons standing on the map below. */
+#map{--glass:#2d5573e8;--edge:#8fd8f4;--ink2:#fff}
+#map .hud{background:none;border:0;gap:6px}
+.hud .cell{background:var(--glass);border:2px solid var(--edge);border-radius:999px;padding:6px 12px;white-space:nowrap}
+.hud .cell b{display:inline;margin-left:5px;font-size:18px}
+.hud .power{padding:5px 14px}
+#map #bNorth{position:absolute;top:calc(100% + 10px);right:10px;width:46px;height:46px}
+#dist{align-self:flex-start;background:#2d5573b8}
+.dock{background:none;border:0;padding:4px 4px max(6px,env(safe-area-inset-bottom));justify-content:space-between}
+#map .dk{width:62px;text-shadow:0 1px 3px #0b2233,0 0 3px #0b2233}
+.dk i{background:#2d5573;width:50px;height:50px}
+#map #bMenu{width:80px;height:auto;margin:0;border:0!important;background:none!important;box-shadow:none}
+#bMenu i{width:70px;height:70px;border-width:3px;box-shadow:0 0 16px #8fd8f4}
+#map #bMenu svg{width:36px;height:36px}
+.dk canvas{width:100%;height:100%;border-radius:50%;display:block}
+.scan{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:108px}
+#map .scan #near{margin:0;padding:3px 6px;gap:2px;background:#ffffffb8;border-radius:12px;min-height:46px;align-items:center}
+#map .scan #near button{width:32px;height:42px;min-height:0;padding:0;border:0;background:none}
+.scan #near img{width:30px;height:28px;filter:brightness(0) opacity(.75) sepia(1) hue-rotate(170deg)}
+.scan #near small{color:#1d3a52;font-size:9px}
+#map #bView{background:none!important;border:0!important;box-shadow:none;outline-offset:0;padding:0;min-height:0;width:auto;height:auto;color:#fff;font:700 11px Figtree,sans-serif;text-shadow:0 1px 3px #0b2233,0 0 3px #0b2233}
+#map #bView:not(:focus-visible){outline:0}
+#map #bView[aria-pressed=true]{color:#ffd23f}
+#detect{background:#d4f4fdee;color:#173049;border-color:#8fd8f4}
+/* the map canvas fills the screen; the little portraits must not */
+#map .hud canvas,#map .dk canvas{position:static;inset:auto;width:100%;height:100%;z-index:auto}
+/* Terminal sits dead centre, two buttons each side */
+#map .dock{display:grid!important;grid-template-columns:1fr 1fr 82px 1fr 1fr;justify-items:center}
+#map .dk{width:100%}
+#map #bMenu{width:82px}
+.scan{min-width:0}
+#map .scan #near{gap:0;padding:3px 2px}
+#map .scan #near button{width:25px}
+.scan #near img{width:24px;height:26px}
+
+/* Tech frames: angled ends, a bright rim over a dark core */
+#map{--core:#1c3a52f2;--hex:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+.hud .cell{position:relative;isolation:isolate;border:0;border-radius:0;background:var(--edge);clip-path:var(--hex);padding:9px 16px}
+.hud .cell::before,#detect::before{content:"";position:absolute;inset:2px;z-index:-1;background:var(--core);clip-path:var(--hex)}
+.hud .power{padding:7px 18px}
+#map #bNorth{overflow:visible;isolation:isolate;width:44px;height:44px}
+#bNorth::before{content:"";position:absolute;inset:-12px;z-index:-2;background:#bfeeff;clip-path:polygon(50% 0,58% 36%,100% 50%,64% 58%,50% 100%,42% 64%,0 50%,36% 42%)}
+#bNorth::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:#1c3a52;border:2px solid var(--edge)}
+#map #detect{position:relative;isolation:isolate;border:0;border-radius:0;box-shadow:none;background:var(--edge);color:#fff;clip-path:var(--hex);padding:13px 18px;font-size:15px}
+/* the dock sits on a dark plate that rises at both ends */
+#map .dock{position:relative;isolation:isolate;padding-top:10px}
+.dock::before,.dock::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(0 4px,22% 4px,28% 46px,72% 46px,78% 24px,100% 24px,100% 100%,0 100%);background:var(--edge)}
+.dock::after{inset:3px 0 0;background:linear-gradient(#24465f,#122739)}
+.dk i{border-width:3px;box-shadow:0 0 10px #8fd8f477}
+.scan #near img{filter:brightness(0) invert(1) sepia(1) saturate(6) hue-rotate(140deg)}
+#map .scan #near{background:none}
+.scan #near small{color:#cdefff}

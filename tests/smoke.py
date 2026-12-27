@@ -14,6 +14,9 @@ RETURNING = """if(!localStorage.gridwalkers)localStorage.gridwalkers='{"v":1,"he
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+    def menu(pg, sel):
+        if not pg.is_visible(sel): pg.click("#bMenu")
+        pg.click(sel)
     def page(**k):
         cx = b.new_context(viewport={"width": 390, "height": 700}, **k)
         cx.add_init_script(RETURNING)
@@ -27,20 +30,20 @@ with sync_playwright() as p:
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
     pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
     pg.wait_for_selector("#res.on"); assert "New robot part" in pg.inner_text("#rp"); pg.click("#rb")
-    pg.click("#bAlb"); pg.wait_for_function("document.querySelector('#beasts img.painted')?.naturalWidth>0"); pg.click("#alb .back")
-    pg.click("#bGarage"); pg.click("#slots [data-set=conelet]")
+    menu(pg, "#bAlb"); pg.wait_for_function("document.querySelector('#beasts img.painted')?.naturalWidth>0"); pg.click("#alb .back")
+    menu(pg, "#bGarage"); pg.click("#slots [data-set=conelet]")
     assert "conelet" in pg.evaluate("Object.values(gridwalkers.S.parts)"); cx.close(); print("ok  courier, part drop, garage")
 
     # Walk to a Hexling, skip the search, debug it, receive Bits
     cx, pg = page()
-    pg.mouse.click(351, 329); pg.wait_for_selector("#ar.on"); pg.click("#aSkip"); pg.wait_for_function("gridwalkers.B")
+    pg.wait_for_timeout(200); pg.mouse.click(*pg.evaluate("gridwalkers.screenOf(22,20).slice(0,2)")); pg.wait_for_selector("#ar.on"); pg.click("#aSkip"); pg.wait_for_function("gridwalkers.B")
     pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
-    pg.wait_for_selector("#res.on"); assert "debugged" in pg.inner_text("#rt")
+    pg.wait_for_selector("#res.on"); assert "debugged" in pg.inner_text("#rt").lower()
     assert pg.evaluate("gridwalkers.S.bits.conelet") >= 9
     pg.click("#rb"); print("ok  walk, battle, Bits")
 
     # Forge, then upgrade
-    pg.evaluate("gridwalkers.S.bits.conelet=80"); pg.click("#bAlb")
+    pg.evaluate("gridwalkers.S.bits.conelet=80"); menu(pg, "#bAlb")
     pg.click("#beasts [data-k=conelet][data-a=forge]"); pg.click("#beasts [data-k=conelet][data-a=up]")
     assert pg.evaluate("[gridwalkers.S.bits.conelet,gridwalkers.S.own.conelet,gridwalkers.S.lv.conelet]") == [0, 1, 2]
     pg.reload(); assert pg.evaluate("gridwalkers.S.lv.conelet") == 2
@@ -48,15 +51,15 @@ with sync_playwright() as p:
 
     # Camera runs in the encounter and stops on the map
     cx, pg = page(permissions=["camera"])
-    pg.click("#bAR"); pg.wait_for_function("document.getElementById('tip').textContent.startsWith('AR camera on')")
-    pg.mouse.click(351, 329); pg.wait_for_selector("#ar.on"); pg.wait_for_function("document.getElementById('vid').videoWidth>0")
+    menu(pg, "#bAR"); pg.wait_for_function("document.getElementById('tip').textContent.startsWith('AR camera on')")
+    pg.wait_for_timeout(200); pg.mouse.click(*pg.evaluate("gridwalkers.screenOf(22,20).slice(0,2)")); pg.wait_for_selector("#ar.on"); pg.wait_for_function("document.getElementById('vid').videoWidth>0")
     pg.click("#aBack"); assert pg.evaluate("document.getElementById('vid').srcObject===null")
     cx.close(); print("ok  camera")
 
     # 40 m north is two tiles up
     at = lambda m: {"latitude": -33.9 + m / 110574, "longitude": 18.5, "accuracy": 8}
     cx, pg = page(permissions=["geolocation"], geolocation=at(0))
-    pg.click("#bGPS"); pg.wait_for_timeout(600)
+    menu(pg, "#bGPS"); pg.wait_for_timeout(600)
     for m in (10, 20, 30, 40): cx.set_geolocation(at(m)); pg.wait_for_timeout(500)
     pg.wait_for_timeout(800); assert pg.evaluate("[gridwalkers.W.x,gridwalkers.W.y]") == [20, 18]
     cx.close(); print("ok  GPS")
@@ -68,19 +71,44 @@ with sync_playwright() as p:
     sent = []
     def overpass(route): sent.append(route.request.post_data); route.fulfill(json=town, headers={"Access-Control-Allow-Origin": "*"})
     pg.route("https://overpass-api.de/**", overpass)
-    pg.click("#bStreets"); assert "OpenStreetMap" in pg.inner_text("#tip") and not sent
-    pg.click("#bStreets"); pg.click("#bGPS"); pg.wait_for_selector("#osm:not([hidden])")
+    menu(pg, "#bStreets"); assert "OpenStreetMap" in pg.inner_text("#tip") and not sent
+    menu(pg, "#bStreets"); menu(pg, "#bGPS"); pg.wait_for_selector("#osm:not([hidden])")
     assert len(sent) == 1 and "33.90087" not in sent[0] and "18.50093" not in sent[0]
-    pg.click("#bStreets"); assert pg.is_hidden("#osm"); cx.close(); print("ok  real streets")
+    menu(pg, "#bStreets"); assert pg.is_hidden("#osm"); cx.close(); print("ok  real streets")
+    # live map: the compass turns it, and the AR view shows things in their real directions
+    cx, pg = page(permissions=["camera"])
+    pg.evaluate("dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute',{alpha:270,beta:0,gamma:0,absolute:true}))")
+    pg.wait_for_function("Math.abs(gridwalkers.VIEW.th-90)<1")
+    east = pg.evaluate("gridwalkers.screenOf(gridwalkers.W.x+2,gridwalkers.W.y)"); me = pg.evaluate("gridwalkers.screenOf(gridwalkers.W.x,gridwalkers.W.y)")
+    assert east[1] < me[1] - 30 and abs(east[0] - me[0]) < 5        # facing east, east is straight ahead
+    pg.click("#bView"); pg.wait_for_function("document.body.classList.contains('cam')")
+    pg.wait_for_timeout(300); pg.click("#bView"); assert pg.evaluate("!document.body.classList.contains('cam')"); cx.close(); print("ok  compass and AR view")
+    # a Signal Post: walk up, spin, collect
+    cx, pg = page()
+    before = pg.evaluate("Object.values(gridwalkers.S.own).reduce((a,b)=>a+b,0)")
+    pg.evaluate("gridwalkers.walkTo(18,20,{kind:'kiosk',x:18,y:20,cd:0})"); pg.wait_for_selector("#stop.on", timeout=15000)
+    pg.click("#disc"); assert pg.evaluate("Object.values(gridwalkers.S.own).reduce((a,b)=>a+b,0)") > before
+    assert pg.is_disabled("#disc"); cx.close(); print("ok  signal post")
+    # a Workshop trades and forges; a Relay Vault is three battles in a row
+    cx, pg = page()
+    pg.evaluate("gridwalkers.S.bits.conelet=40; gridwalkers.walkTo(16,22,{kind:'shop',x:16,y:22})"); pg.wait_for_selector("#trade.on", timeout=15000)
+    assert pg.inner_text("#th") == "Workshop" and pg.is_hidden("#trare")
+    pg.click("#forge [data-k=conelet]"); assert pg.evaluate("gridwalkers.S.own.conelet") == 1; pg.click("#trade .back")
+    pg.evaluate("gridwalkers.walkTo(24,18,{kind:'vault',x:24,y:18,cd:0})"); pg.wait_for_selector("#vault.on", timeout=25000); pg.click("#venter")
+    for n in (1, 2, 3):
+        pg.wait_for_selector("#fight.on")
+        pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
+        pg.wait_for_selector("#res.on", timeout=30000); text = pg.inner_text("#rp"); pg.evaluate("gridwalkers.held.shot=0"); pg.click("#rb")
+    assert "Vault cleared" in text and pg.is_visible("#mc"); cx.close(); print("ok  workshop, relay vault")
     # Capture Chip tames a dazed Hexling and gives its chip; walking unlocks the Chip Trader
     cx, pg = page()
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
     pg.evaluate("()=>{const B=gridwalkers.B;B.p.ch=6;B.en[0].hp=1;B.en[0].st=9;B.p.c=B.en[0].c;gridwalkers.capture()}")
-    pg.wait_for_selector("#res.on"); assert "tamed" in pg.inner_text("#rt")
+    pg.wait_for_selector("#res.on"); assert "tamed" in pg.inner_text("#rt").lower()
     assert pg.evaluate("gridwalkers.S.own.conelet") == 1; pg.click("#rb")
     pg.evaluate("()=>{gridwalkers.walked(600);gridwalkers.S.own.dart=4}")
     pg.wait_for_timeout(300); assert pg.evaluate("gridwalkers.S.traderUntil>Date.now()&&gridwalkers.S.energy==100")
-    pg.click("#bBook"); assert pg.locator("#deck button").count() == 6; cx.close(); print("ok  capture, travel rewards")
+    menu(pg, "#bBook"); assert pg.locator("#deck button").count() == 6; cx.close(); print("ok  capture, travel rewards")
     # two players duel through the local server until one of them wins
     port = 8231
     srv = subprocess.Popen(["node", str(ROOT / "tools" / "serve.js"), str(port)], stdout=subprocess.PIPE, text=True)
@@ -89,13 +117,13 @@ with sync_playwright() as p:
         def player():
             cx = b.new_context(viewport={"width": 844, "height": 390}); cx.add_init_script(RETURNING); pg = cx.new_page()
             pg.on("pageerror", lambda e: errors.append(str(e)))
-            pg.goto(f"http://localhost:{port}"); pg.wait_for_selector("#bDuel:visible")
-            pg.click("#bDuel"); pg.fill("#room", "smoke"); pg.click("#join"); return pg
+            pg.goto(f"http://localhost:{port}"); pg.wait_for_selector("#bDuel:not([hidden])", state="attached")
+            menu(pg, "#bDuel"); pg.fill("#room", "smoke"); pg.click("#join"); return pg
         one, two = player(), player()
         for pg in (one, two): pg.wait_for_function("gridwalkers.B&&gridwalkers.B.duel")
         one.keyboard.down(" ")
         for pg in (one, two): pg.wait_for_selector("#res.on", timeout=45000)
-        assert "won" in one.inner_text("#rt") and "lost" in two.inner_text("#rt")
+        assert "won" in one.inner_text("#rt").lower() and "lost" in two.inner_text("#rt").lower()
         print("ok  duel")
     finally:
         srv.terminate()

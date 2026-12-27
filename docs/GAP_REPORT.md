@@ -33,3 +33,17 @@ Limits:
 - **A real phone, outdoors:** camera, motion, GPS and landscape battles.
 - **An online duel server:** duels are predicted and server-checked, but only run through a local server.
 - **Deck balancing:** The Bar leaves it open. The game uses a folder of 6, one of each.
+
+## Against the new Bar (with the pitch and naming rules)
+
+| The Bar | State |
+|---|---|
+| Real-world navigation | Built: live GPS, compass-turned map, AR view. Not tried outdoors. AR markers follow direction only, not the ground |
+| Gather resources at public landmarks | Built: Signal Posts, Workshops and Relay Vaults stand at mapped landmarks |
+| Trader at a waypoint | Built: it takes over the nearest Signal Post |
+| Dungeons and shops at special locations | Built: Relay Vaults and Workshops |
+| Naming rules | Followed in the game and documents |
+| Competitive PvP | Duels work through a local server only |
+| Cooperative group encounters | **Not built.** Needs an online server |
+| Territorial faction battles | **Not built.** Needs an online server and accounts |
+

@@ -9,7 +9,7 @@ Location-based AR creature game with real-time grid battles. Proof of concept: `
 - `core/` must stay free of screen, sound, clock and unseeded randomness; the screen reacts to the events `step()` returns
 
 ## Rules
-- This is an original game. Do not add names, characters, art, music or maps from Mega Man, Pokemon or any other franchise.
+- This is an original game. Do not add names, characters, art, music or maps from any existing franchise. Use the wording in the naming rules of `docs/BAR.md`.
 - Enemies are called **Hexlings**. Beating one is "debugging" it. They drop **Bits** of their own type.
 - Phone first: portrait, about 390 px wide, touch controls (battles are landscape). Everything must also work without camera, GPS or motion sensors.
 - The camera feed is never recorded or uploaded.
@@ -32,7 +32,7 @@ Walk -> reach a Hexling -> find it by turning the phone or dragging -> boot in -
 ## Code map (sections in app/main.js, in order)
 - `app/render/art.js`: `ART`, `spr()`, sprites as [fill, path] lists, baked and cached on first use; painted cut-outs in `app/art/cut/` replace the Hexling ones
 - `core/parts.js`: robot part sets and their numbers. `app/art/`: painted portraits. `app/render/bot.js`: the modular robot sprite.
-- `app/render/scene.js`: city map. `app/render/battle.js`: battle stage and effects, painted small and scaled up. `app/render/font.js`: pixel lettering. `app/render/poses.js`: animation poses. `app/render/effects.js`: one effect per chip. `app/render/stages.js`: the battle backgrounds, one for each kind of place. Screens and their logic are in `app/main.js`, styles in `app/styles.css`
+- `app/render/scene.js`: city map tiles. `app/render/overworld.js`: the tilted follow camera, sky and Signal Posts. `app/render/battle.js`: battle stage and effects, painted small and scaled up. `app/render/font.js`: pixel lettering. `app/render/poses.js`: animation poses. `app/render/effects.js`: one effect per chip. `app/render/stages.js`: the battle backgrounds, one for each kind of place. Screens and their logic are in `app/main.js`, styles in `app/styles.css`
 - `core/content.js`: `ST` chips, `CR` Hexlings, prices. `core/battle.js`: `createBattle()`, `step()`, `USE` chip effects, `attack()` enemy patterns
 - `core/streets.js`: OpenStreetMap ways to the tile grid. `core/world.js`: zones, spawns, travel rewards, trader, crafting. `core/netcode.js`: predicted PvP
 - Android app: `android-app/` wraps the web files with Capacitor; `.github/workflows/android.yml` builds and checks the APK. The APK loads `index.html`, `app/` and `core/` only

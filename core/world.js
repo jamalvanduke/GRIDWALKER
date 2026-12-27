@@ -7,10 +7,10 @@ export const DAILY_GOAL_M = 500, TRADER_MS = 15 * 60 * 1000, TRADE_SIZE = 3, RAR
 
 // Relative chance of each Hexling per zone.
 export const SPAWNS = {
-  water: { hydratoad: 7, postling: 2, conelet: 1 },
-  park: { postling: 5, conelet: 2, metermite: 1 },
-  crossing: { signalynx: 6, conelet: 2, metermite: 2 },
-  street: { conelet: 4, metermite: 4, postling: 2 }
+  water: { hydratoad: 7, driftshell: 4, postling: 2, conelet: 1 },
+  park: { postling: 5, glitchsprout: 4, sonarfinch: 2, conelet: 2, metermite: 1 },
+  crossing: { signalynx: 6, voidphantom: 2, sonarfinch: 2, conelet: 2, metermite: 2 },
+  street: { conelet: 4, metermite: 4, voltpug: 4, postling: 2, pyrocore: 1 }
 };
 // Chance that a free spot in a zone is filled.
 export const DENSITY = { water: .8, park: .5, crossing: 1, street: .9 };

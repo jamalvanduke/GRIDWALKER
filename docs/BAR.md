@@ -1,13 +1,24 @@
-# The Bar: core specification
+# The Bar: comprehensive wishlist and core specification
 
 The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs from this file, this file is the goal.
 
+## Pitch
+
+> A free-to-play, GPS-driven augmented reality (AR) creature-collecting game. Players explore the real world to discover and capture digital entities spawned at real-world locations, gather resources at public landmarks, and use those entities in cooperative group encounters, territorial faction battles, and competitive PvP.
+
+## Naming rules
+
+- Leave out other games' proper nouns, including: Pokémon, Pokémon GO, Niantic, Mega Man Battle Network, PokéStop, Poké Ball, Gym, Raid and Candy.
+- Use functional terms: entities or Hexlings, waypoints or landmarks, capture chips or devices, control nodes, co-op boss fights, bits or upgrade resources.
+- No look or sound borrowed from them: no red-and-white spheres, no copied creature silhouettes, no copied evolution or transition animations.
+
 ## 1. Overworld and exploration (AR / GPS)
 
-- **Real-world map:** a GPS-based overworld, like location-based creature games.
+- **Real-world map:** a GPS-based overworld using real-world navigation, moving and turning in real time, with an AR view.
 - **Biome spawns:** Hexling density and types depend on the real-world environment or zone.
 - **Travel rewards:** physical movement spawns encounters and charges terminal energy.
-- **Chip Trader:** hit a daily moving target to unlock a temporary, local Chip Trader. Trade duplicate chips for random or rare rolls.
+- **Chip Trader:** hit a daily moving target to unlock a temporary, local Chip Trader at a waypoint. Trade duplicate chips for random or rare rolls.
+- **Special locations:** landmarks spawn dungeons (Relay Vaults) and shops (Workshops) for chip trading and forging.
 
 ## 2. Encounter transition
 

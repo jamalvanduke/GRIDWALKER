@@ -1,6 +1,8 @@
-// The painted courier: front, side and back paintings, walked as cut-out puppets and recoloured
-// through a mask (red = jacket, green = skin, blue = hair). Left is the side view mirrored.
-const VIEWS = ['front', 'side', 'back'], PAINTED = ['bun', 'short'];
+// The painted courier: front, side and back paintings, walked as cut-out puppets. Each armour model has its own
+// three paintings. The older courier paintings are recoloured through a mask (red = jacket, green = skin,
+// blue = hair) and stand in for a model that has none. Left is the side view mirrored.
+export const MODELS = ['vanguard', 'sentinel', 'recon', 'specialist', 'strider'];
+const VIEWS = ['front', 'side', 'back'], PAINTED = ['bun', 'short', 'spikes'];
 const BASE = { coat: '#ffb52e', skin: '#c98a63', hair: '#33121f' }; // the colours as painted
 const art = {}, made = {};
 let ready = () => {};
@@ -10,12 +12,15 @@ const load = src => new Promise((ok, no) => { const im = new Image(); im.onload 
 for (const style of PAINTED) for (const view of VIEWS)
   Promise.all([load(`app/art/hero/${style}-${view}.webp`), load(`app/art/hero/${style}-${view}-mask.webp`)])
     .then(([im, mask]) => { art[`${style}-${view}`] = [im, mask]; ready(); }).catch(() => {});
+for (const model of MODELS) for (const view of VIEWS)
+  load(`app/art/model/${model}-${view}.webp`).then(im => { art[`${model}-${view}`] = [im]; ready(); }).catch(() => {});
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lum = ([r, g, b]) => .3 * r + .59 * g + .11 * b;
 
 // The painting in the chosen colours. Shading is kept by scaling the new colour with each pixel's brightness.
 function coloured(id, look) {
+  if (!art[id][1]) return art[id][0]; // the armour models keep their own colours
   const key = [id, look.coat, look.skin, look.hair].join();
   if (made[key]) return made[key];
   const [im, mask] = art[id], v = document.createElement('canvas');
@@ -41,14 +46,15 @@ function coloured(id, look) {
 }
 
 /** Whether there is a painting for this look. Other hairstyles and headwear are still drawn by code. */
-export const hasPainting = look => look.gear == 'band' && VIEWS.every(view => art[`${look.style}-${view}`]);
+const hasModel = look => VIEWS.every(view => art[`${look.model}-${view}`]);
+export const hasPainting = look => hasModel(look) || look.gear == 'band' && VIEWS.every(view => art[`${look.style}-${view}`]);
 
 /**
  * Draws the courier standing on (0, 0), `h` tall. view: 'front' | 'side' (facing right) | 'back'.
  * stride: 0 standing, 1 or 2 the two halves of a step.
  */
 export function paintedHero(c, look, view, stride, h) {
-  const im = coloured(`${look.style}-${view}`, look), W = im.width, H = im.height, k = h / H;
+  const im = coloured(`${hasModel(look) ? look.model : look.style}-${view}`, look), W = im.width, H = im.height, k = h / H;
   c.save(); c.scale(k, k); c.translate(-W / 2, -H);
   const slice = (x0, y0, x1, y1) => c.drawImage(im, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
   if (!stride) { c.drawImage(im, 0, 0); c.restore(); return; }

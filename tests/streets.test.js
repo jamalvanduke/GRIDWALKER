@@ -46,6 +46,13 @@ test('water, parks and crossings set the zone', () => {
   assert.equal(zoneAt(g, ...tile(-200, 0)), 'street');
 });
 
+test('public landmarks become waypoints, spaced apart, named ones first', () => {
+  const node = (name, east, north) => ({ type: 'node', tags: name ? { historic: 'memorial', name } : { historic: 'memorial' }, ...at(east, north) });
+  const marks = buildStreets([...town, node('', 100, 0), node('Old Pump', 110, 0), node('Far Arch', -300, 0), node('Outside', 900, 0)], centre, n).marks;
+  assert.deepEqual(marks.map(m => m[2]), ['Old Pump', 'Far Arch']);
+  assert.ok(query(centre, n).includes('node[historic]'));
+});
+
 test('too few streets gives no map', () => {
   assert.equal(buildStreets([], centre, n), null);
   assert.equal(buildStreets([way({ highway: 'path' }, [0, 0], [2 * TILE_M, 0])], centre, n), null);

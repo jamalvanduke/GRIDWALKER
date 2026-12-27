@@ -136,7 +136,13 @@ const USE = {
   hydratoad(s, u) { beam(s, column(1 - u.side, u.c), '#8fd3d6'); inCol(s, u.side, u.c).forEach(e => { e.r = u.side ? 5 : 0; hurt(s, e, pw(50, lv(u, 'hydratoad'))); }); },
   postling(s, u) { for (let i = 0; i < 5; i++) later(s, i * .13, 'letter', { id: u.id }); },
   signalynx(s, u) { beam(s, allCells(1 - u.side), '#ff5a4a'); foes(s, u.side).forEach(e => { e.st = 2; hurt(s, e, pw(50, lv(u, 'signalynx'))); }); },
-  tramipede(s, u) { beam(s, allCells(1 - u.side), '#ffd23f'); foes(s, u.side).forEach(e => hurt(s, e, pw(110, lv(u, 'tramipede')))); }
+  tramipede(s, u) { beam(s, allCells(1 - u.side), '#ffd23f'); foes(s, u.side).forEach(e => hurt(s, e, pw(110, lv(u, 'tramipede')))); },
+  voltpug(s, u) { const e = front(s, u.side); if (!e) return; e.st = Math.max(e.st, 1); beam(s, [[e.c, e.r]], '#ffe23f'); hurt(s, e, pw(25, lv(u, 'voltpug'))); },
+  glitchsprout(s, u) { u.hp = Math.min(u.max, u.hp + 20); emit(s, 'heal', { d: 20, side: u.side }); beam(s, column(1 - u.side, u.c), '#8effa0'); inCol(s, u.side, u.c).forEach(e => hurt(s, e, pw(30, lv(u, 'glitchsprout')))); },
+  driftshell(s, u) { s.blk = s.blk.filter(b => b.side != u.side).concat(lanes.map(c => ({ c, hp: pw(45, lv(u, 'driftshell')), side: u.side }))); },
+  voidphantom(s, u) { const e = foes(s, u.side).sort(nearest(u.side)).at(-1); if (!e) return; beam(s, [[e.c, e.r]], '#c99bff'); hurt(s, e, pw(65, lv(u, 'voidphantom'))); },
+  pyrocore(s, u) { beam(s, column(1 - u.side, u.c), '#ff7a2f'); inCol(s, u.side, u.c).forEach(e => { e.st = Math.max(e.st, 1); hurt(s, e, pw(75, lv(u, 'pyrocore'))); }); },
+  sonarfinch(s, u) { beam(s, allCells(1 - u.side), '#7ff5ff'); foes(s, u.side).forEach(e => hurt(s, e, pw(30, lv(u, 'sonarfinch')))); }
 };
 
 const LATE = {
@@ -154,6 +160,12 @@ function attack(s, e) {
   else if (e.k == 'postling') { shoot(s, e, e.c, 6, 9, 'letter'); later(s, .22, 'secondPost', { id: e.id }); }
   else if (e.k == 'hydratoad') warn(s, 1, lanes.map(c => [c, p.r]), .95, 16);
   else if (e.k == 'signalynx') warn(s, 1, mine(e.c), .8, 20);
+  else if (e.k == 'voltpug') shoot(s, e, e.c, 7.5, 11, 'dart');
+  else if (e.k == 'glitchsprout') warn(s, 1, lanes.filter(c => Math.abs(c - p.c) < 2).slice(0, 2).map(c => [c, p.r]), .9, 14);
+  else if (e.k == 'driftshell') shoot(s, e, e.c, 3, 18, 'conelet');
+  else if (e.k == 'voidphantom') { warn(s, 1, [[p.c, p.r]], .75, 13); later(s, .4, 'secondCoin', { cells: lanes.filter(c => Math.abs(c - p.c) == 1).map(c => [c, p.r]) }); }
+  else if (e.k == 'pyrocore') warn(s, 1, [...mine(p.c), ...lanes.filter(c => c != p.c).map(c => [c, p.r])], 1.2, 22);
+  else if (e.k == 'sonarfinch') warn(s, 1, [...mine(p.c), ...mine(p.c == 1 ? (rand(s) < .5 ? 0 : 2) : 1)], 1.1, 14);
   else if (e.n = !e.n) { // tramipede: one safe column
     const safe = (p.c + 1 + ri(s, LANES - 1)) % LANES;
     warn(s, 1, lanes.filter(c => c != safe).flatMap(mine), 1.25, 24);

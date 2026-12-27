@@ -137,3 +137,114 @@ img.painted{image-rendering:auto;object-fit:contain;background:#fff}
 #boot-face{image-rendering:auto;object-fit:contain;background:#fff;width:240px;height:min(320px,70vh)}
 #osm{position:fixed;right:4px;top:50%;writing-mode:vertical-rl;font-size:11px;color:#fff;background:#14081caa;padding:6px 2px;border-radius:4px;z-index:2}
 body:has(.scr.on:not(#map)) #osm{display:none}
+/* Overworld: the map fills the screen; one button opens everything else. */
+#bot .nav{display:none;margin-bottom:8px}
+#bot.open .nav{display:grid;max-height:60vh;overflow-y:auto}
+.dock{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px}
+#near{display:flex;gap:6px}
+#near button{width:52px;height:58px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px}
+#near img{width:36px;height:36px;object-fit:contain}
+#near small{font-size:11px;line-height:1}
+#disc{width:220px;height:220px;margin:24px auto;display:block;border-radius:50%!important;border:8px solid var(--ink);touch-action:none;
+  background:repeating-conic-gradient(#2fd3d6 0 30deg,#17697a 30deg 60deg)}
+#disc i{display:block;width:64px;height:64px;margin:auto;border-radius:50%;background:#fff;border:6px solid var(--ink)}
+#disc:disabled{filter:hue-rotate(90deg) saturate(.6)}
+#disc.spin{animation:spin 1s cubic-bezier(.1,.7,.2,1)}
+#got{text-align:center;font-weight:700}
+@keyframes spin{to{transform:rotate(1440deg)}}
+@media (prefers-reduced-motion:reduce){#disc.spin{animation:none}}
+#map{z-index:1}
+.side{display:flex;flex-direction:column;gap:6px;justify-self:end}
+.side button{width:52px;height:46px;border-radius:14px;padding:0}
+#bView[aria-pressed=true]{background:var(--sun)}
+body.arnav #osm{display:none}
+
+/* ===== Navy and cyan theme: sheets, cards, buttons and the battle. The overworld HUD styles itself. ===== */
+:root{--navy:#081326;--panel:#10233f;--panel2:#0b1a30;--cyan:#38e1ff;--ice:#dff7ff;--mist:#8fb6cc;--ember:#ff7a3c}
+.sheet,#turn{color:var(--ice);background:repeating-linear-gradient(0deg,#0000 0 27px,#38e1ff0d 27px 28px),repeating-linear-gradient(90deg,#0000 0 27px,#38e1ff0d 27px 28px),radial-gradient(120% 60% at 50% 0,#123a5e,#0000 70%),var(--navy)}
+.sheet h1{color:#fff;text-shadow:0 0 14px #38e1ff99;letter-spacing:.5px;font-size:28px}
+.sheet h2{color:#7fe6ff;letter-spacing:.8px;font-size:17px;border-bottom:1px solid #38e1ff55;padding-bottom:5px}
+.sheet button,#res button,#ar button,#turn button{color:var(--ice);background:linear-gradient(#173a5e,#0d2140);border:1.5px solid var(--cyan);border-radius:10px;outline:0;box-shadow:inset 0 0 14px #38e1ff33,0 0 10px #38e1ff33}
+.sheet button:not(:disabled),#res button:not(:disabled),#ar button:not(:disabled),#turn button:not(:disabled){box-shadow:inset 0 0 14px #38e1ff33,0 0 10px #38e1ff33}
+.sheet button:active,#res button:active,#ar button:active{transform:scale(.97)}
+.sheet button.go,#res button.go,#ar button.go,#turn button.go{color:#04121f;background:linear-gradient(#8ff0ff,#27bfe6);border-color:#c9f7ff;font-weight:800;box-shadow:0 0 16px #38e1ff77}
+.sheet button:focus-visible,#res button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.grid button,.beast,.sheet .grid button{color:var(--ice);background:linear-gradient(165deg,#163557,#0b1a30 70%);border:1.5px solid #2c6d94;border-radius:12px;outline:0;box-shadow:inset 0 1px 0 #ffffff22,0 4px 12px #0006}
+.grid small,.beast small{color:var(--mist)}
+.sheet .grid button[aria-pressed=true],#deck button{background:linear-gradient(165deg,#1b5c80,#0e2c4a);border-color:var(--cyan);box-shadow:inset 0 0 18px #38e1ff55,0 0 10px #38e1ff55}
+.sheet .picks button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
+.sheet .picks button[aria-pressed=true]:not([style]){color:#04121f;background:linear-gradient(#8ff0ff,#27bfe6)}
+.sheet .picks button[style]{box-shadow:inset 0 0 0 2px #ffffff44}
+.bar{border:1px solid #38e1ff88;background:#081a2e;height:10px}.bar i{background:linear-gradient(90deg,#38b6ff,#5ff2d8)}
+.nums .big{color:#7fe6ff}
+.preview,#hname,#room{border:1.5px solid var(--cyan);border-radius:12px;color:var(--ice);background:radial-gradient(70% 90% at 50% 100%,#1c5a80,#0b1a30 70%)}
+.preview{height:260px;box-shadow:inset 0 0 30px #38e1ff33}
+.grid img{width:72px;height:72px;border-radius:8px}
+#res{background:#040b17e0}
+#res>div{position:relative;overflow:hidden;background:linear-gradient(#14315a,#0a1830);border:1.5px solid var(--cyan);border-radius:16px;box-shadow:0 0 30px #38e1ff66,inset 0 0 40px #38e1ff22}
+#res>div>*{position:relative}
+#res h2{color:#fff;text-shadow:0 0 14px var(--cyan)}
+#res img,#res img.painted{border:2px solid var(--cyan);border-radius:12px;box-shadow:0 0 20px #38e1ff88}
+#res:not(.won) img{filter:saturate(.6)}
+/* A win gets turning rays behind the card and a shine across the portrait. */
+#res.won>div::before{content:"";position:absolute;left:50%;top:120px;width:640px;height:640px;margin:-320px 0 0 -320px;background:repeating-conic-gradient(#ffd23f33 0 8deg,#0000 8deg 22deg);mask:radial-gradient(#000 10%,#0000 62%);-webkit-mask:radial-gradient(#000 10%,#0000 62%);animation:turning 14s linear infinite}
+#res.won h2{color:#ffe27a;text-shadow:0 0 16px #ffb52e;animation:stamp .4s .1s backwards cubic-bezier(.2,1.6,.4,1)}
+#res.won img{animation:stamp .45s backwards cubic-bezier(.2,1.5,.4,1)}
+@keyframes turning{to{transform:rotate(1turn)}}
+@keyframes stamp{from{transform:scale(1.7);opacity:0}}
+/* Signal Post: rings run off the disc while it spins and what you got pops up. */
+#disc{border:6px solid var(--cyan);outline:0;background:repeating-conic-gradient(#1f8fc0 0 30deg,#0e3a5e 30deg 60deg);box-shadow:0 0 30px #38e1ff66}
+.sheet #disc{background:repeating-conic-gradient(#1f8fc0 0 30deg,#0e3a5e 30deg 60deg)}
+#disc i{background:radial-gradient(#fff 30%,#8ff0ff);border-color:#0b1a30;box-shadow:0 0 22px #38e1ff}
+.sheet #disc.spin{animation:spin 1s cubic-bezier(.1,.7,.2,1),burst 1.1s ease-out}
+@keyframes burst{0%{box-shadow:0 0 0 0 #8ff0ffee,0 0 0 0 #ffd23fee,0 0 30px #38e1ff}100%{box-shadow:0 0 0 46px #8ff0ff00,0 0 0 90px #ffd23f00,0 0 30px #38e1ff66}}
+#disc.spin~#got{animation:stamp .4s .55s backwards}
+/* Booting in: light races past the Hexling and it flickers into being. */
+#boot{color:#7fe6ff;background:repeating-linear-gradient(0deg,#0000 0 3px,#38e1ff0d 3px 4px),radial-gradient(60% 80% at 70% 50%,#12456a,#0000 70%),var(--navy)}
+#boot.on{overflow:hidden}#boot>*{position:relative}
+#boot.on::before{content:"";position:absolute;inset:-50%;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 50%,#8ff0ff55 0 .7deg,#0000 .7deg 9deg);mask:radial-gradient(#0000 16%,#000 45%);-webkit-mask:radial-gradient(#0000 16%,#000 45%);animation:rush 1.4s ease-out forwards;opacity:.25}
+@keyframes rush{from{transform:scale(.35) rotate(-8deg);opacity:1}}
+#boot-face{border:2px solid var(--cyan);border-radius:14px;box-shadow:0 0 34px #38e1ffaa;animation:materialise .55s steps(8)}
+@keyframes materialise{0%{clip-path:inset(48% 0 48% 0);filter:brightness(3) saturate(0)}35%{clip-path:inset(20% 0 30% 0);filter:hue-rotate(140deg) brightness(1.8)}65%{clip-path:inset(0 0 12% 0);filter:none}}
+#boot figure{color:#ff9a5c;letter-spacing:2px}
+
+/* ----- Battle ----- */
+#fight{background:#070f20}
+.cam #fight{background:none}
+.pad{background:linear-gradient(#0b1a30,#070f20);border-top:1.5px solid #38e1ff66}
+#msg{font-family:Figtree,system-ui,sans-serif;color:var(--ice)}
+#fight .card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:3px 2px 4px;min-height:74px;text-align:center;color:#fff;font-family:Figtree,system-ui,sans-serif;font-weight:800;font-size:11px;line-height:1.1;background:linear-gradient(#1a4a75,#0c1e38);border:1.5px solid var(--cyan);border-radius:8px;outline:0;box-shadow:inset 0 0 10px #38e1ff55,0 0 8px #38e1ff44;overflow:hidden}
+#fight .card:active{transform:translateY(-3px)}
+#fight .card img{flex:none;width:100%;max-width:60px;height:auto;aspect-ratio:1;object-fit:cover;border-radius:5px;background:radial-gradient(#2b7fae,#0b1a30);box-shadow:inset 0 0 0 1px #8ff0ff88}
+#fight .card span{max-width:100%;overflow:hidden}
+#fight .card small{display:block;font-size:10px;color:#7fe6ff}
+#fight .act button{color:var(--ice);font-family:Figtree,system-ui,sans-serif;font-weight:800;text-transform:uppercase;background:linear-gradient(#1a4a75,#0c1e38);border:1.5px solid var(--cyan);border-radius:10px;outline:0;box-shadow:inset 0 0 14px #38e1ff55,0 0 10px #38e1ff44}
+#fight .act button small{text-transform:none;color:#7fe6ff}
+#fight #shot{color:#fff;background:linear-gradient(#2a7fb4,#0e3a63)}
+#fight #shot::before,#fight #cat::before{content:"";display:block;width:22px;height:22px;margin:0 auto 2px;background:currentColor;position:relative}
+#fight #shot::before{clip-path:polygon(58% 0,16% 56%,45% 56%,34% 100%,86% 38%,55% 38%,70% 0)}
+#fight #cat{color:#b8ffc9;background:linear-gradient(#1d7a48,#0b3a26);border-color:#5dff94;box-shadow:inset 0 0 16px #5dff9466,0 0 12px #5dff9455}
+#fight #cat::before{clip-path:path("M5 10V7a6 6 0 0 1 12 0v3h2v12H3V10Zm3 0h6V7a3 3 0 0 0-6 0Z")}
+#fight #cat:not(:disabled){animation:ready .9s ease-in-out infinite alternate}
+@keyframes ready{to{box-shadow:inset 0 0 22px #5dff94aa,0 0 22px #5dff94}}
+#fight #cat i{background:#5dff94}
+#fight #pHead,#fight #pArm{background:linear-gradient(#3a2d63,#1a1438);border-color:#b79bff}
+#fight .dp button{color:var(--ice);background:linear-gradient(#1a4a75cc,#0c1e38cc);border:1.5px solid var(--cyan);border-radius:10px;outline:0;box-shadow:inset 0 0 12px #38e1ff55}
+#fight .dp button:active{background:var(--cyan);color:#04121f}
+#fight .dp svg{fill:currentColor}
+@media (orientation:portrait){#fight .act button{font-size:12px;line-height:1.1;padding:2px}#fight #shot::before,#fight #cat::before{transform:scale(.7);margin:-5px auto -3px}}
+@media (orientation:landscape) and (max-height:600px){
+ #fight.on{grid-template-columns:minmax(134px,20%) minmax(0,1fr) minmax(134px,20%);grid-template-rows:minmax(0,1fr) auto;column-gap:4px;row-gap:3px;padding:0 0 5px;background:#070f20}
+ #bc{grid-area:1/1/2/4;width:100%;height:100%;border-radius:0}
+ #msg{grid-area:1/2;align-self:end;justify-self:center;margin:0;min-height:0;font-size:12px;z-index:1;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
+ .dp{grid-area:1/1/3/2;align-self:end;justify-self:start;margin:0 0 0 6px!important;grid-template:repeat(3,clamp(40px,11.5vh,50px))/repeat(3,clamp(42px,5.6vw,50px));gap:2px;z-index:1}
+ #fight .hand{grid-area:2/2;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:0;width:100%;max-width:none;padding:2px;overflow:visible;align-content:end}
+ #fight .card{min-height:76px;grid-template-columns:none;font-size:10px}
+ #fight .card img{width:100%;height:auto;max-width:46px}
+ #fight .card small{font-size:9px}
+ .act{grid-area:1/3/3/4;align-self:end;justify-self:end;margin:0 6px 0 0!important;width:100%;max-width:150px!important;grid-template-columns:1fr 1fr;gap:5px;z-index:1}
+ #fight .act button{height:clamp(52px,17vh,68px);font-size:10px;line-height:1.05;padding:2px}
+ #fight .act button small{font-size:9px}
+ #fight #shot::before,#fight #cat::before{width:22px;height:22px;transform:scale(.85);margin-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){#res.won>div::before,#boot.on::before{display:none}}

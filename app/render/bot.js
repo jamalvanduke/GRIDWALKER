@@ -10,8 +10,13 @@ const R = (x, y, w, h, r = 4) => `M${x + r} ${y}h${w - 2 * r}q${r} 0 ${r} ${r}v$
 const LOOK = {
   stock: ['#2391a0', '#fff3ea', '#ffd23f'], conelet: ['#ff8a3d', '#fff3ea', '#e8503a'], metermite: ['#8fa3b5', '#ffd23f', '#8effa0'],
   hydratoad: ['#dd3f4e', '#ffd23f', '#8fd3d6'], postling: ['#fff3ea', '#2391a0', '#ff5a4a'], signalynx: ['#4b4a63', '#ff5a4a', '#ffb52e'],
-  tramipede: ['#b52f55', '#fff3ea', '#8fd3d6']
+  tramipede: ['#b52f55', '#fff3ea', '#8fd3d6'],
+  voltpug: ['#5b6270', '#ffd23f', '#38e1ff'], glitchsprout: ['#6fae72', '#f7a8d0', '#8effa0'], driftshell: ['#8fa3b5', '#cfeff5', '#38e1ff'],
+  voidphantom: ['#4b2e74', '#b56cff', '#f0a8ff'], pyrocore: ['#5a3a34', '#ff7a2f', '#ffd23f'], sonarfinch: ['#eef6f8', '#2fb3c0', '#7ff5ff']
 };
+// Sets without shapes of their own are drawn like another set, in their own colours.
+const LIKE = { voltpug: 'signalynx', glitchsprout: 'postling', driftshell: 'hydratoad', voidphantom: 'metermite', pyrocore: 'tramipede', sonarfinch: 'conelet' };
+const PAINTED = ['stock', 'conelet', 'metermite', 'hydratoad', 'postling', 'signalynx', 'tramipede'];
 
 const HEAD = {
   stock: (a, b, g) => [[b, O(0, -88, 4)], [0, 'M0 -84V-78'], [a, R(-19, -80, 38, 27, 11)], [INK, R(-11, -73, 30, 11, 5)], [g, O(2, -67.5, 3.5) + O(13, -67.5, 3.5)]],
@@ -36,7 +41,7 @@ function arm(set, x, out) {
     signalynx: [[a, O(hx, hy, 10)], [g, `M${hx + 6} ${hy - 9}l13 4l-11 3ZM${hx + 8} ${hy}l13 3l-12 3ZM${hx + 5} ${hy + 8}l12 5l-14 0Z`]],
     tramipede: [[b, R(hx - 11, hy - 11, 26, 22, 5)], [a, R(hx - 11, hy + 1, 26, 10, 3)], [g, R(hx - 5, hy - 8, 16, 7, 2)]]
   };
-  return [[a, upper], ...hands[set]];
+  return [[a, upper], ...hands[LIKE[set] || set]];
 }
 
 const LEGS = {
@@ -59,12 +64,76 @@ const crack = { head: 'M-6 -82L2 -72L-4 -66L5 -56', rarm: 'M20 -46L26 -38L19 -32
 export function botShapes(parts, broken = [], frame = '') {
   const [a, b, g] = LOOK.stock, out = {};
   const [la, lb, lg] = LOOK[parts.legs];
-  out.legs = LEGS[parts.legs](la, lb, lg);
-  out.head = HEAD[parts.head](...LOOK[parts.head]);
+  out.legs = LEGS[LIKE[parts.legs] || parts.legs](la, lb, lg);
+  out.head = HEAD[LIKE[parts.head] || parts.head](...LOOK[parts.head]);
   const far = arm(parts.larm, -26, frame == 'skill'), near = arm(parts.rarm, 25, frame == 'cast');
   out.larm = far; out.rarm = near;
   for (const slot of SLOTS) if (broken.includes(slot)) out[slot] = [...dead(out[slot]), [0, crack[slot]]];
   const lift = (shapes, up) => up ? shapes.map(([f, d], i) => [f, d, -26]) : shapes;
   const core = [[a, 'M-19 -52Q0 -60 19 -52L14 -23H-14Z'], [b, 'M-13 -48H13L10 -36H-10Z'], [INK, O(0, -42, 7)], [g, O(0, -42, 4)], [INK, R(-12, -26, 24, 6, 2)]];
   return [...lift(out.larm, frame == 'win'), ...out.legs, ...core, ...out.head, ...lift(out.rarm, frame == 'win')];
+}
+
+// ---------- The painted robot
+// app/art/bot/<set>.webp holds five cells side by side: legs, torso, head, left arm, right arm, all cut to one
+// skeleton, so any mix lines up. A set with no painting (or a bad one) leaves the drawn robot in its place.
+const CELL = { legs: 0, torso: 1, head: 2, larm: 3, rarm: 4 };
+const CW = 300, CH = 411, PAD = 90, TOP = 100;
+const SHEETS = {}, MADE = new Map();
+let loaded = () => {};
+export const onBotPainted = f => { loaded = f; };
+if (typeof Image != 'undefined') for (const set of PAINTED) {
+  const im = new Image();
+  im.onload = () => { if (im.naturalWidth != CW * 5 || im.naturalHeight != CH) return; SHEETS[set] = im; MADE.clear(); loaded(); };
+  im.src = `app/art/bot/${set}.webp`;
+}
+// where the cracks run on a broken part, in cell pixels
+const SPLIT = {
+  head: 'M135 46L157 62L145 70L165 88', rarm: 'M193 112L215 130L203 142L229 166L219 180L241 214',
+  larm: 'M107 112L85 130L97 142L71 166L81 180L59 214', legs: 'M123 240L105 270L121 282L99 318L111 330L95 372M181 260L199 292L185 304L205 346'
+};
+const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
+
+// One part, lifted out of its sheet. Broken ones are greyed, darkened and split.
+function piece(set, slot, dead) {
+  const v = canvas(CW, CH), c = v.getContext('2d', { willReadFrequently: dead });
+  c.drawImage(SHEETS[set], CELL[slot] * CW, 0, CW, CH, 0, 0, CW, CH);
+  if (!dead) return v;
+  const data = c.getImageData(0, 0, CW, CH), q = data.data;
+  for (let i = 0; i < q.length; i += 4) { const grey = (.3 * q[i] + .59 * q[i + 1] + .11 * q[i + 2]) * .55 + 14; q[i] = q[i + 1] = grey; q[i + 2] = grey + 8; }
+  c.putImageData(data, 0, 0);
+  c.globalCompositeOperation = 'source-atop'; c.lineJoin = c.lineCap = 'round';
+  const split = new Path2D(SPLIT[slot]);
+  c.strokeStyle = INK; c.lineWidth = 5.5; c.stroke(split);
+  c.strokeStyle = '#ffb52e'; c.lineWidth = 1.5; c.stroke(split);
+  return v;
+}
+
+/**
+ * The robot painted, or null while a painting it needs is not there. Same arguments as botShapes().
+ * Draw `image` so that (x, y) is at the feet; 100 units are `unit` pixels of it.
+ */
+export function paintedBot(parts, broken = [], frame = '') {
+  const id = [...SLOTS.map(s => parts[s]), broken.join(), frame].join('|');
+  if (MADE.has(id)) return MADE.get(id);
+  // the chassis belongs to the set most of the parts come from, or to the Runner when no set has the most
+  const count = {};
+  for (const s of SLOTS) count[parts[s]] = (count[parts[s]] || 0) + 1;
+  const [first, second] = Object.entries(count).sort((a, b) => b[1] - a[1]);
+  const chassis = second && second[1] == first[1] ? 'stock' : first[0];
+  if (![chassis, ...SLOTS.map(s => parts[s])].every(set => SHEETS[set])) return null;
+  const v = canvas(CW + 2 * PAD, CH + TOP), c = v.getContext('2d');
+  c.translate(PAD, TOP);
+  const draw = (slot, turn = 0) => {
+    const im = piece(slot == 'torso' ? chassis : parts[slot], slot, broken.includes(slot));
+    if (!turn) return c.drawImage(im, 0, 0);
+    const x = slot == 'rarm' ? 200 : 100, y = 103; // the shoulder
+    c.save(); c.translate(x, y); c.rotate(turn * Math.PI / 180); c.translate(-x, -y); c.drawImage(im, 0, 0); c.restore();
+  };
+  draw('legs'); draw('torso'); draw('head');
+  draw('larm', frame == 'skill' || frame == 'win' ? 128 : 0);
+  draw('rarm', frame == 'win' ? -128 : frame == 'cast' ? -60 : 0);
+  const out = { image: v, x: PAD + 150, y: TOP + 402, unit: 335 };
+  MADE.set(id, out);
+  return out;
 }

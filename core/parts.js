@@ -13,7 +13,13 @@ export const SETS = {
   hydratoad: { n: 'Hydrant', head: { use: 'espresso', uses: 2 }, rarm: { dmg: 9, cd: .6 }, larm: { use: 'hydratoad', cd: 8 }, legs: { hp: 45, mv: .28 } },
   postling: { n: 'Post', head: { use: 'lamp', uses: 2 }, rarm: { dmg: 5, cd: .32 }, larm: { use: 'postling', cd: 7 }, legs: { hp: -5, mv: .15 } },
   signalynx: { n: 'Signal', head: { use: 'gust', uses: 2 }, rarm: { dmg: 7, cd: .45 }, larm: { use: 'signalynx', cd: 11 }, legs: { hp: 15, mv: .18 } },
-  tramipede: { n: 'Tram', head: { use: 'roadworks', uses: 3 }, rarm: { dmg: 11, cd: .6 }, larm: { use: 'tramipede', cd: 14 }, legs: { hp: 60, mv: .26 } }
+  tramipede: { n: 'Tram', head: { use: 'roadworks', uses: 3 }, rarm: { dmg: 11, cd: .6 }, larm: { use: 'tramipede', cd: 14 }, legs: { hp: 60, mv: .26 } },
+  voltpug: { n: 'Volt', head: { use: 'dart', uses: 4 }, rarm: { dmg: 3, cd: .2 }, larm: { use: 'voltpug', cd: 5 }, legs: { hp: -5, mv: .13 } },
+  glitchsprout: { n: 'Sprout', head: { use: 'espresso', uses: 2 }, rarm: { dmg: 4, cd: .3 }, larm: { use: 'glitchsprout', cd: 8 }, legs: { hp: 15, mv: .22 } },
+  driftshell: { n: 'Shell', head: { use: 'bollard', uses: 4 }, rarm: { dmg: 8, cd: .55 }, larm: { use: 'driftshell', cd: 9 }, legs: { hp: 50, mv: .27 } },
+  voidphantom: { n: 'Void', head: { use: 'sweep', uses: 2 }, rarm: { dmg: 5, cd: .3 }, larm: { use: 'voidphantom', cd: 7 }, legs: { hp: -15, mv: .12 } },
+  pyrocore: { n: 'Core', head: { use: 'roadworks', uses: 2 }, rarm: { dmg: 10, cd: .62 }, larm: { use: 'pyrocore', cd: 10 }, legs: { hp: 40, mv: .27 } },
+  sonarfinch: { n: 'Sonar', head: { use: 'gust', uses: 2 }, rarm: { dmg: 4, cd: .25 }, larm: { use: 'sonarfinch', cd: 7 }, legs: { hp: -10, mv: .14 } }
 };
 
 export const STOCK = Object.fromEntries(SLOTS.map(slot => [slot, 'stock']));

@@ -17,15 +17,21 @@ export function query(centre, n) {
   const half = n * TILE_M / 2, dLat = half / M_PER_DEG, dLon = half / (M_PER_DEG * Math.cos(centre[0] * RAD));
   const box = [centre[0] - dLat, centre[1] - dLon, centre[0] + dLat, centre[1] + dLon].map(v => v.toFixed(5)).join(',');
   return `[out:json][timeout:25];(way[highway](${box});way[leisure~"^(park|garden|playground|pitch)$"](${box});` +
-    `way[landuse~"^(grass|forest|meadow|recreation_ground)$"](${box});way[natural~"^(water|wood)$"](${box});way[waterway~"^(river|stream|canal)$"](${box}););out geom;`;
+    `way[landuse~"^(grass|forest|meadow|recreation_ground)$"](${box});way[natural~"^(water|wood)$"](${box});way[waterway~"^(river|stream|canal)$"](${box});` +
+    `node[historic](${box});node[tourism~"^(artwork|attraction|viewpoint|museum)$"](${box});node[amenity~"^(library|fountain|community_centre|townhall|marketplace)$"](${box}););out geom;`;
 }
 
 /** elements: Overpass ways with `geometry`. Returns {n, road, park, water, cross}, or null with too few streets. */
 export function buildStreets(elements, centre, n) {
   const g = { n, road: new Uint8Array(n * n), park: new Uint8Array(n * n), water: new Uint8Array(n * n), cross: new Uint8Array(n * n) };
   const inside = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
-  const nodes = new Map();
+  const nodes = new Map(), found = [];
   for (const el of elements || []) {
+    if (el.type == 'node') {
+      const [x, y] = toTile([el.lat, el.lon], centre, n).map(Math.round);
+      if (inside(x, y)) found.push([x, y, (el.tags?.name || '').slice(0, 24)]);
+      continue;
+    }
     const t = el.tags || {}, pts = (el.geometry || []).filter(Boolean).map(p => toTile([p.lat, p.lon], centre, n));
     if (pts.length < 2) continue;
     if (t.highway) {
@@ -40,6 +46,10 @@ export function buildStreets(elements, centre, n) {
   }
   for (const [i, arms] of nodes) if (arms >= 3 && g.road[i]) g.cross[i] = 1;
   largestPiece(g.road, n);
+  // public landmarks become waypoints: named ones first, no two on top of each other
+  g.marks = [];
+  for (const m of found.sort((a, b) => !a[2] - !b[2]))
+    if (g.marks.length < 16 && g.marks.every(o => Math.hypot(o[0] - m[0], o[1] - m[1]) >= 4)) g.marks.push(m);
   return g.road.reduce((a, b) => a + b, 0) >= 30 ? g : null;
 }
 

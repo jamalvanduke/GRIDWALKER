@@ -30,6 +30,25 @@ Chosen: **painted anime**. Crisp linework, cel shading with soft painted highlig
 | Painted map | M | Buildings, trees and the Kiosk match the paintings |
 | Painted chip icons | S | Every chip card has a painted icon |
 
+## Overworld
+
+The overworld is real-time AR map navigation, like the best location-based creature games, with our own art and names.
+
+| Wish | Size | Done when |
+|---|---|---|
+| Live map: your real streets, moving and turning with you | L | Built: walk outdoors with a phone and it keeps up, facing the way you face |
+| AR navigation: the camera with Hexlings and posts in their real directions | L | Built: outdoors, a marker stays put as you turn and grows as you approach |
+| Markers stuck to the ground in AR (surface tracking) | L | A Hexling stays on one spot of pavement as you walk round it (needs ARCore in the Android app) |
+| Tilted map that follows you, with a horizon and time-of-day sky | M | Built: check it on a phone |
+| Range ring, radar pulse and a nearby-Hexling tracker | S | Built: check it on a phone |
+| Data Nodes you spin for chips | S | Built: check it on a phone |
+| Pinch to zoom | S | Pinch zooms the map (drag to turn is built) |
+| Hexlings that wander and fade in and out | S | Spawns move about and leave after a while |
+| Co-op boss fights | L | Two or more players fight one boss together (needs the online server) |
+| Faction control nodes | L | Players join a faction and hold nodes at landmarks (needs the online server and accounts) |
+| Relay Vaults and Workshops | M | Built: check they appear at sensible landmarks near you |
+| Buddy rewards for distance | S | The robot finds Bits as you walk |
+
 ## Now
 
 | Wish | Size | Done when |

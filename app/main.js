@@ -5,7 +5,8 @@ import { snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
 import { joinDuel, view } from './duel.js';
-import { ground, scenery, traffic, lamp, vignette } from './render/scene.js';
+import { ground, scenery } from './render/scene.js';
+import { camera, sky, haze, post, turned, radar, tower, dataNode, cubes, dial } from './render/overworld.js';
 import { paintBattle } from './render/battle.js';
 {
 const $=i=>document.getElementById(i),TAU=Math.PI*2,rnd=n=>Math.random()*n,ri=n=>Math.floor(rnd(n)),pick=a=>a[ri(a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -24,15 +25,15 @@ let AC;function beep(f,t=.08,ty='square',v=.04){if(!S.snd)return;try{AC=AC||new 
 // In the Android app battles turn the screen sideways; a browser tab cannot, and asks the player instead.
 function orientation(s){window.Capacitor?.Plugins?.ScreenOrientation?.lock({orientation:s=='boot'||s=='fight'?'landscape':'portrait'}).catch(()=>{})}
 orientation('map');
-let scr='map';function show(s){scr=s;orientation(s);for(const i of['map','ar','boot','fight','book','alb','trade','duel','hero','garage'])$(i).classList.toggle('on',i==s);if(s=='map'){hud();camOff()}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
+let scr='map';function show(s){scr=s;orientation(s);$('bot').classList.remove('open');for(const i of['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage'])$(i).classList.toggle('on',i==s);if(s=='map'){VAULT=null;hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
 function fit(cv){const r=devicePixelRatio>2?2:devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);return[c,w,h]}
 // ---------- City
 // REAL holds a grid built from OpenStreetMap; without it the invented city is used.
 let REAL=null;
 const N=41,T=78,road=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&(REAL?REAL.road[y*N+x]==1:x%4==0||y%4==0),hsh=(x,y)=>{let n=Math.imul(x*374761+y*668265+1013,1274126177);n^=n>>>15;return(n>>>0)/4294967296};
-const W={x:20,y:20,path:[],goal:null,mobs:[],flip:1,t:0};
+const W={x:20,y:20,path:[],goal:null,mobs:[],flip:1,face:'b',t:0};
 const KI=[];for(let y=4;y<N;y+=8)for(let x=4;x<N;x+=8)KI.push({kind:'kiosk',x,y:y+2,cd:0});
-KI.push({kind:'kiosk',x:18,y:20,cd:0});const DEP={kind:'depot',x:28,y:20};
+KI.push({kind:'kiosk',x:18,y:20,cd:0},{kind:'shop',x:16,y:22,cd:0},{kind:'vault',x:24,y:18,cd:0});const DEP={kind:'depot',x:28,y:20};
 const blockAt=(x,y)=>REAL?(REAL.water[y*N+x]?.95:REAL.park[y*N+x]?.1:.5):hsh(Math.floor(x/4)+50,Math.floor(y/4)+50);
 function zone(x,y){if(REAL)return zoneAt(REAL,x,y);const near=[-2,2].flatMap(i=>[-2,2].map(j=>blockAt(x+i,y+j)));return near.some(b=>b>.88)?'water':near.some(b=>b<.18)?'park':x%4==0&&y%4==0?'crossing':'street'}
 function spawn(x,y,k=hexlingFor(zone(x,y),Math.random())){W.mobs.push({kind:'mob',k,x,y,ph:rnd(6)})}
@@ -45,36 +46,118 @@ function route(tx,ty){const sx=Math.round(W.x),sy=Math.round(W.y),k=(x,y)=>y*N+x
 // A free road tile a few steps from the walker.
 function spot(){for(let i=0;i<60;i++){const x=clamp(Math.round(W.x)+ri(9)-4,0,N-1),y=clamp(Math.round(W.y)+ri(9)-4,0,N-1);if(road(x,y)&&near({x,y})>1.5&&free(x,y))return{x,y}}}
 let TR=null;const today=()=>new Date().toLocaleDateString('en-CA');
-function trader(){if(Date.now()>=S.traderUntil)TR=null;else if(!TR){const p=spot();if(p)TR={kind:'trader',...p}}return TR}
+function trader(){if(Date.now()>=S.traderUntil)TR=null;else if(!TR){const p=KI.filter(o=>o.kind=='kiosk').sort((a,b)=>near(a)-near(b))[0];if(p)TR={kind:'trader',x:p.x,y:p.y,at:p}}return TR}
 // Every metre walked, by GPS or by tapping, passes through here.
 function walked(d){const r=travel(S,d,today(),Date.now());for(let i=0;i<r.spawns;i++){const p=spot();if(p)spawn(p.x,p.y)}
- if(r.trader){TR=null;trader();save();tip(`Daily target reached: a Chip Trader is nearby for 15 minutes.`);beep(880,.4,'triangle',.08)}}
-const targets=()=>[...W.mobs,...KI,DEP,trader()].filter(Boolean);
+ if(r.trader){TR=null;trader();save();tip(`Daily target reached: a Chip Trader has set up at a nearby Data Node for 15 minutes.`);beep(880,.4,'triangle',.08)}}
+const targets=()=>{const tr=trader();return[...W.mobs,...KI.filter(o=>o!=tr?.at),DEP,tr].filter(Boolean)};
 // One place decides where the walker goes, so a GPS feed can replace taps later.
 function walkTo(tx,ty,goal=null){tx=clamp(Math.round(tx),0,N-1);ty=clamp(Math.round(ty),0,N-1);if(!road(tx,ty)&&REAL)[tx,ty]=nearestRoad(REAL,tx,ty);if(!road(tx,ty)){let b=9;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)if(road(tx+i,ty+j)&&Math.hypot(i,j)<b){b=Math.hypot(i,j);W.g=[tx+i,ty+j]}[tx,ty]=W.g}W.path=route(tx,ty);W.goal=goal}
 const tip=t=>$('tip').textContent=t;
-const distText=()=>`${Math.round(S.m)} m walked\nEnergy ${Math.round(S.energy)}%\nToday ${Math.min(DAILY_GOAL_M,Math.round(S.day==today()?S.today:0))}/${DAILY_GOAL_M} m`;
-function hud(){$('lv').textContent=`${S.hero?S.hero.name+', level':'Level'} ${level()}`;$('dist').textContent=distText();$('bSnd').textContent='Sound: '+(S.snd?'on':'off');$('bAR').textContent='AR camera: '+(S.ar?'on':'off');$('bAR').setAttribute('aria-pressed',!!S.ar)}
-function arrive(g){if(g.kind=='trader')return show('trade');if(g.kind!='kiosk')return meet(g);
- if(g.cd>W.t)return tip(`This kiosk restocks in ${Math.ceil(g.cd-W.t)} s.`);g.cd=W.t+60;const k=pick(['dart','bollard','puddle','espresso','lamp','sweep','roadworks','gust']);S.own[k]=(S.own[k]||0)+1;S.boost=1;save();beep(700,.2,'triangle');tip(`Kiosk: you got ${ST[k].n}. Your next battle starts with extra charge.`)}
-function stepMap(dt){W.t+=dt;let go=dt*3.2;W.mv=W.path.length>0;while(go>0&&W.path.length){const[x,y]=W.path[0],d=Math.hypot(x-W.x,y-W.y);if(Math.abs(x-W.x)>.01){W.flip=x>W.x?1:-1;W.face='s'}else if(Math.abs(y-W.y)>.01){W.flip=1;W.face=y>W.y?'':'b'}if(d<=go){W.x=x;W.y=y;go-=d;if(!gps)walked(d*20);W.path.shift()}else{W.x+=(x-W.x)/d*go;W.y+=(y-W.y)/d*go;if(!gps)walked(go*20);go=0}}
+const distText=()=>`${Math.round(S.m)} m walked\nToday ${Math.min(DAILY_GOAL_M,Math.round(S.day==today()?S.today:0))}/${DAILY_GOAL_M} m`;
+function hud(){const n=Math.round(S.energy);$('lv').textContent=level();$('dist').textContent=distText();$('en').textContent=`Terminal Energy: ${n}%`;$('enbar').style.width=n+'%';$('bits').textContent=Object.values(S.bits).reduce((a,b)=>a+b,0).toLocaleString('en-US');$('bSnd').textContent='Sound: '+(S.snd?'on':'off');$('bAR').textContent='AR camera: '+(S.ar?'on':'off');$('bAR').setAttribute('aria-pressed',!!S.ar);avatar()}
+// The courier's face, cut from the standing sprite.
+function avatar(){const c=$('face').getContext('2d');c.clearRect(0,0,96,96);spr(c,'wren',48,250,270,{flat:1})}
+// The banner that appears when a Hexling is within reach.
+let found=null;
+function detect(){const m=W.mobs.filter(o=>near(o)<=REACH).sort((a,b)=>near(a)-near(b))[0]||null;if(m==found)return;found=m;$('detect').hidden=!m;$('tip').hidden=!!m;if(m)$('detect').textContent=`${CR[m.k].n} Detected - Tap to Boot Terminal`}
+$('detect').onclick=()=>{if(found)arrive(found)};
+$('ava').onclick=()=>show('hero');
+$('bTrader').onclick=()=>{if(trader()){SHOP=false;return show('trade')}tip(`No Chip Trader yet. Walk ${DAILY_GOAL_M} m in a day and one sets up at a Data Node.`)};
+function arrive(g){if(g.kind=='trader'||g.kind=='shop'){SHOP=g.kind=='shop';return show('trade')}if(g.kind=='vault')return openVault(g);if(g.kind!='kiosk')return meet(g);openPost(g)}
+const SPOT={kiosk:'Data Node',shop:'Workshop',vault:'Relay Vault',trader:'Chip Trader',depot:'Tram depot'};
+const spotName=m=>m.kind=='mob'?CR[m.k].n:m.name?`${m.name}: ${SPOT[m.kind]}`:SPOT[m.kind];
+// Draws whatever stands at a spot, feet on (0, 0).
+function drawSpot(c,m,t,tall,lift){if(m.kind=='kiosk')return dataNode(c,t+m.y,!(m.cd>W.t));if(m.kind=='vault')return tower(c,t,!(m.cd>W.t));if(m.kind=='shop')return cubes(c,t);spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),0,lift,tall,{px:tall/2})}
+// ---------- Relay Vaults: three battles in a row, health carried over, a rare chip at the end
+let VAULT=null,SHOP=false;
+function openVault(v){VAULT={post:v,stage:0,hp:null,next:false};show('vault');const wait=v.cd>W.t;$('vt').textContent=spotName(v);$('vd').textContent=wait?`Sealed. It opens again in ${Math.ceil((v.cd-W.t)/60)} min.`:'Three chambers, each harder than the last. Your health carries over. Clear all three for a rare chip.';$('venter').disabled=wait}
+function chamber(){const v=VAULT.post;VAULT.next=false;startFight({kind:'mob',k:hexlingFor(zone(v.x,v.y),Math.random()),x:v.x,y:v.y,vault:true});msg(`Chamber ${VAULT.stage+1} of 3.`)}
+$('venter').onclick=chamber;
+// Called after a battle inside a vault; returns the line to add to the result.
+function vaultResult(b){if(b.lost){VAULT=null;return ' The vault threw you out.'}if(VAULT.stage<2){VAULT.stage++;VAULT.hp=b.p.hp;VAULT.next=true;$('rb').textContent=`Chamber ${VAULT.stage+1}`;return ''}
+ const k=rareRoll(Math.random());S.own[k]=(S.own[k]||0)+1;VAULT.post.cd=W.t+600;VAULT=null;return ` Vault cleared! Rare chip: ${ST[k].n}.`}
+function stepMap(dt){W.t+=dt;let go=dt*3.2;W.mv=W.path.length>0;
+ VIEW.th+=ang((VIEW.compass??0)+VIEW.turn-VIEW.th)*Math.min(1,dt*8);
+ if(REAL&&gps?.t){const dx=gps.t[0]-W.x,dy=gps.t[1]-W.y,d=Math.hypot(dx,dy);if(d>.02){const k=Math.min(1,dt*2.5+dt*.4/d);W.x+=dx*k;W.y+=dy*k;W.mv=true;heading(dx,dy)}else{W.x=gps.t[0];W.y=gps.t[1]}W.path=[]}
+ while(go>0&&W.path.length){const[x,y]=W.path[0],d=Math.hypot(x-W.x,y-W.y);heading(x-W.x,y-W.y);if(d<=go){W.x=x;W.y=y;go-=d;if(!gps)walked(d*20);W.path.shift()}else{W.x+=(x-W.x)/d*go;W.y+=(y-W.y)/d*go;if(!gps)walked(go*20);go=0}}
  if(W.goal&&near(W.goal)<.8){const g=W.goal;W.goal=null;W.path=[[Math.round(W.x),Math.round(W.y)]];arrive(g);if(scr!='map')return}
  if(W.mv&&!W.path.length){save();refill()}if(W.mv)$('dist').textContent=distText()}
-let cam={};const street=document.createElement('canvas');
-function drawMap(){const[screen,w,h]=fit($('mc'));const dpr=screen.getTransform().a,bw=Math.ceil(w*dpr),bh=Math.ceil(h*dpr);if(street.width!=bw||street.height!=bh){street.width=bw;street.height=bh}const c=street.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);const ox=w/2-W.x*T,oy=h*.47-W.y*T;cam={ox,oy};c.fillStyle='#17697a';c.fillRect(0,0,w,h);
- const x0=Math.floor(-ox/T-.5),x1=Math.ceil((w-ox)/T+.5),y0=Math.floor(-oy/T-.5),y1=Math.ceil((h-oy)/T+1);const at=(x,y)=>[ox+x*T,oy+y*T],t=calm?0:W.t;
- const inside=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inside(x,y))ground(c,...at(x,y),T,x,y,road(x,y),blockAt(x,y),hsh(x,y),t,{l:road(x-1,y),r:road(x+1,y),u:road(x,y-1),d:road(x,y+1),x:REAL?REAL.cross[y*N+x]:x%4==0&&y%4==0});
- if(W.path.length){c.strokeStyle='#ffd23f';c.lineWidth=6;c.lineCap='round';c.setLineDash([2,14]);c.lineDashOffset=-t*30;c.beginPath();c.moveTo(...at(W.x,W.y));for(const p of W.path)c.lineTo(...at(...p));c.stroke();c.setLineDash([])}
- if(!REAL)traffic(c,at,T,x0,x1,y0,y1,t,N);
- const tags=[],things=[...targets(),{kind:'me',x:W.x,y:W.y}].filter(m=>m.x>x0-1&&m.x<x1+1&&m.y>y0-1&&m.y<y1+1);
- for(let y=y0;y<=y1;y++){for(let x=x0;x<=x1;x++)if(inside(x,y)&&!road(x,y)){scenery(c,...at(x,y),T,blockAt(x,y),hsh(x,y),t);if(!REAL&&x%4==1&&y%4==1){const[a,b]=at(x,y);lamp(c,a-T/2+6,b-T/2+6,t)}}
-  for(const m of things)if(Math.round(m.y)==y){const[a,b]=at(m.x,m.y),bob=calm?1:1+Math.sin(W.t*4+(m.ph||0))*.04;
-   if(m.kind=='me'){const walk=W.mv&&!calm,step=Math.floor(W.t*10)%4,side=walk?W.face||'':'',stride=walk&&step%2==0?step/2+1:'';c.strokeStyle='#ffd23f';c.lineWidth=4;c.beginPath();c.ellipse(a,b+18,30+(calm?0:Math.sin(W.t*3)*2),12,0,0,TAU);c.stroke();c.save();c.translate(a,0);c.scale(W.flip,1);spr(c,botKey(S.parts),-46,b+12-(walk&&step%2?0:2),50,{px:25});spr(c,'wren'+side+stride,0,b+18-(walk&&step%2?3:0),84,{px:42});c.restore()}
-   else{const tall=m.kind=='depot'?96:76;spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),a,b+14-(m.kind=='mob'&&bob>1?2:0),tall,{px:tall/2});tags.push(c=>{const n=m.kind=='mob'?CR[m.k].n:m.kind=='kiosk'?(m.cd>W.t?'Restocking':'Kiosk'):m.kind=='trader'?'Chip Trader':'Tram depot';c.font='800 13px Figtree,sans-serif';c.textAlign='center';const tw=c.measureText(n).width+16;c.fillStyle=m.kind=='mob'?INK:'#17697a';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.roundRect(a-tw/2,b+21,tw,21,10);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,a,b+36)})}}}
- screen.drawImage(street,0,0,bw/dpr,bh/dpr);c.setTransform(1,0,0,1,0,0);
- {const c=screen;for(const f of tags)f.call(null,c);vignette(c,w,h)}}
-$('mc').addEventListener('pointerdown',e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left-cam.ox)/T,y=(e.clientY-r.top-cam.oy)/T;let hit=null,b=.75;for(const m of targets()){const d=Math.hypot(m.x-x,m.y-y);if(d<b){b=d;hit=m}}if(gps){if(!hit)return tip('GPS is moving you. Walk towards a Hexling, then tap it.');if(near(hit)>2.5)return tip(`${Math.round(near(hit)*20)} m away. Walk closer, then tap it.`);return arrive(hit)}if(hit){tip(hit.kind=='mob'?`Walking to ${CR[hit.k].n}.`:hit.kind=='depot'?'The Tramipede is here. It is tough: bring a good folder.':hit.kind=='trader'?'Walking to the Chip Trader.':'Walking to the kiosk.');walkTo(hit.x,hit.y,hit)}else{tip('Tap a Hexling to battle, or a kiosk for chips. The tram depot is east of the start.');walkTo(x,y)}});
+// The camera's facing (degrees clockwise from north): from the compass when there is one, plus any dragging.
+const VIEW={th:0,turn:0,compass:null,ar:false};
+// Which way the courier looks, as seen on screen.
+function heading(dx,dy){if(Math.hypot(dx,dy)<.01)return;const[u,v]=turned(dx,dy,VIEW.th*DEG_);if(Math.abs(u)>Math.abs(v)){W.flip=u>0?1:-1;W.face='s'}else{W.flip=1;W.face=v>0?'':'b'}}
+const DEG_=Math.PI/180;
+let cam=null,shown=[];const street=document.createElement('canvas'),REACH=2.5;
+function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.transform=`rotate(${-VIEW.th}deg)`;const t=calm?0:W.t,hour=new Date().getHours(),th=VIEW.th*DEG_;if(VIEW.ar)return drawNav(c,w,h,t,th);cam=camera(w,h);
+ // ---- the ground, painted flat
+ const res=1,gw=Math.ceil(cam.uMax*2*res),gh=Math.ceil((cam.vNear-cam.vFar)*res);if(street.width!=gw||street.height!=gh){street.width=gw;street.height=gh}
+ const g=street.getContext('2d');g.setTransform(res,0,0,res,0,0);g.fillStyle='#17697a';g.fillRect(0,0,gw,gh);
+ g.translate(cam.uMax,-cam.vFar);g.rotate(-th);g.translate(-W.x*T,-W.y*T);const at=(x,y)=>[x*T,y*T],inside=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+ const corners=[[-cam.uMax,cam.vFar],[cam.uMax,cam.vFar],[-cam.uMax,cam.vNear],[cam.uMax,cam.vNear]].map(([u,v])=>turned(u/T,v/T,-th)),xs=corners.map(p=>p[0]+W.x),ys=corners.map(p=>p[1]+W.y),x0=Math.floor(Math.min(...xs)-.5),x1=Math.ceil(Math.max(...xs)+.5),y0=Math.floor(Math.min(...ys)-.5),y1=Math.ceil(Math.max(...ys)+.5);
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inside(x,y))ground(g,...at(x,y),T,x,y,road(x,y),blockAt(x,y),hsh(x,y),t,{l:road(x-1,y),r:road(x+1,y),u:road(x,y-1),d:road(x,y+1),x:REAL?REAL.cross[y*N+x]:x%4==0&&y%4==0});
+ if(W.path.length){g.strokeStyle='#ffd23f';g.lineWidth=8;g.lineCap='round';g.setLineDash([2,16]);g.lineDashOffset=-t*30;g.beginPath();g.moveTo(...at(W.x,W.y));for(const p of W.path)g.lineTo(...at(...p));g.stroke();g.setLineDash([])}
+ // the range you can reach, with a radar pulse running out to it
+ {const[a,b]=at(W.x,W.y),pulse=calm?1:t*.6%1;const ring=(r,col,width,alpha)=>{g.strokeStyle=col;g.lineWidth=width;g.globalAlpha=alpha;g.beginPath();g.arc(a,b,r*T,0,TAU);g.stroke()};g.fillStyle='#5ff0ff';g.globalAlpha=.1;g.beginPath();g.arc(a,b,REACH*T,0,TAU);g.fill();ring(REACH,'#8ffaf2',6,.9);ring(REACH*1.28,'#7fb6ff',3,.6);ring(REACH*1.5,'#c99bff',3,.45);ring(.45,'#8ffaf2',5,.9);dial(g,a,b,REACH*T);g.strokeStyle='#8ffaf2';g.globalAlpha=(1-pulse)*.6;g.lineWidth=10;g.beginPath();g.arc(a,b,pulse*REACH*T,0,TAU);g.stroke();g.globalAlpha=1}
+ sky(c,cam,hour,t);cam.lay(c,street,res);haze(c,cam,hour);
+ // ---- everything that stands up, far things first
+ const up=[],put=(x,y,draw,front)=>{const[u,v]=turned((x-W.x)*T,(y-W.y)*T,th);if(v<cam.vFar||v>cam.vNear+T)return;const[X,Y,s]=cam.project(u,v);if(X<-T*s||X>w+T*s)return;up.push({v,draw(){c.save();c.translate(X,Y);c.scale(s,s);if(front&&v>T*.2&&Math.abs(u)<T*1.2)c.globalAlpha=.45;draw(c);c.restore()}})};
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inside(x,y)&&!road(x,y)){put(x,y+.3,c=>scenery(c,0,-T*.3,T,blockAt(x,y),hsh(x,y),t),1)}
+ shown=[];
+ for(const m of [...targets(),{kind:'me',x:W.x,y:W.y}]){const bob=calm?0:Math.sin(W.t*4+(m.ph||0));
+  if(m.kind=='me'){const walk=W.mv&&!calm,step=Math.floor(W.t*10)%4,side=W.face??'b',stride=walk&&step%2==0?step/2+1:'';put(m.x,m.y,c=>{c.scale(W.flip,1);spr(c,botKey(S.parts),-58,walk&&step%2?-4:-6,62,{px:31});spr(c,'wren'+side+stride,0,walk&&step%2?-3:0,112,{px:56})})}
+  else{const[u,v]=turned((m.x-W.x)*T,(m.y-W.y)*T,th);if(v<cam.vFar||v>cam.vNear)continue;const[X,Y,s]=cam.project(u,v),tall=m.kind=='depot'?96:76;shown.push({m,X,Y,s,v});
+   put(m.x,m.y,c=>drawSpot(c,m,t,tall,m.kind=='mob'&&bob>.4?-3:0),m.kind!='mob')}}
+ up.sort((a,b)=>a.v-b.v);for(const o of up)o.draw();
+ for(const{m,X,Y,s}of shown){if(s<.6||X<0||X>w)continue;const n=spotName(m).toUpperCase();c.font='800 11px Figtree,sans-serif';c.textAlign='center';const tw=c.measureText(n).width+14,y=Y+6*s;c.fillStyle='#1d3a52e0';c.strokeStyle='#8fe9ff';c.lineWidth=1;c.beginPath();c.roundRect(X-tw/2,y,tw,19,5);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,X,y+14)}
+ tracker();detect()}
+// The three Hexlings closest to you, tappable.
+let trackerKey='';
+function tracker(){const list=W.mobs.slice().sort((a,b)=>near(a)-near(b)).slice(0,3),key=list.map(m=>m.k+m.x+','+m.y+':'+Math.round(near(m))).join();if(key==trackerKey)return;trackerKey=key;
+ $('near').innerHTML=list.map((m,i)=>`<button data-i="${i}" aria-label="${CR[m.k].n}, ${Math.round(near(m))*20} metres"><img src="${icon(m.k)}" alt=""><small>${Math.round(near(m))*20} m</small></button>`).join('');$('near').list=list}
+$('near').onclick=e=>{const b=e.target.closest('button');if(b){const m=$('near').list[+b.dataset.i];choose(m,m.x,m.y)}};
+function choose(hit,x,y){if(gps){if(!hit)return tip('GPS is moving you. Walk towards a Hexling, then tap it.');if(near(hit)>REACH)return tip(`${Math.round(near(hit)*20)} m away. Walk closer, then tap it.`);return arrive(hit)}
+ if(!hit){tip('Tap a Hexling to battle, a Data Node for chips, a Workshop to trade and forge, or a Relay Vault.');return walkTo(x,y)}
+ tip(hit.kind=='mob'?`Walking to ${CR[hit.k].n}.`:hit.kind=='depot'?'The Tramipede is here. It is tough: bring a good folder.':`Walking to the ${SPOT[hit.kind]}.`);walkTo(hit.x,hit.y,hit)}
+// a drag turns the map; a tap chooses
+let touch=null;
+$('mc').addEventListener('pointerdown',e=>{$('bot').classList.remove('open');touch={x:e.clientX,y:e.clientY,last:e.clientX,drag:false};try{e.target.setPointerCapture(e.pointerId)}catch{}});
+$('mc').addEventListener('pointermove',e=>{if(!touch)return;if(Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10)touch.drag=true;if(touch.drag)VIEW.turn=ang(VIEW.turn-(e.clientX-touch.last)*.4);touch.last=e.clientX});
+$('mc').addEventListener('pointercancel',()=>touch=null);
+$('mc').addEventListener('pointerup',e=>{const was=touch;touch=null;if(!was||was.drag||!cam&&!VIEW.ar)return;const r=e.target.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;
+ // the nearest standing thing under the finger wins; otherwise walk to that spot on the ground
+ const hit=shown.filter(o=>Math.abs(X-o.X)<40*o.s&&Y>o.Y-105*o.s&&Y<o.Y+26*o.s).sort((a,b)=>b.v-a.v)[0];
+ if(VIEW.ar){if(hit)choose(hit.m,hit.m.x,hit.m.y);return}const[u,v]=turned(...cam.unproject(X,Y),-VIEW.th*DEG_);choose(hit?.m,W.x+u/T,W.y+v/T)});
+// ---------- Compass
+function compass(e){let h=e.webkitCompassHeading;if(h==null){if(!e.absolute||e.alpha==null)return;h=360-e.alpha;
+  // held upright, the direction the back of the phone faces matters, not the top edge
+  if(Math.abs(e.beta||0)>45){const a=e.alpha*DEG,b=e.beta*DEG,g=(e.gamma||0)*DEG;h=Math.atan2(-(Math.cos(a)*Math.sin(g)+Math.cos(g)*Math.sin(a)*Math.sin(b)),-(Math.sin(a)*Math.sin(g)-Math.cos(a)*Math.cos(g)*Math.sin(b)))/DEG}}
+ VIEW.compass=(h+360)%360}
+addEventListener('deviceorientationabsolute',compass);addEventListener('deviceorientation',e=>{if(e.webkitCompassHeading!=null||e.absolute)compass(e)});
+const askCompass=()=>{try{window.DeviceOrientationEvent?.requestPermission?.().catch(()=>{})}catch{}};
+$('bNorth').onclick=()=>{VIEW.turn=0;beep(600)};
+// ---------- AR navigation: the camera, with everything nearby in its real direction
+function setView(ar){VIEW.ar=ar;$('bView').querySelector('span').textContent=ar?'Map':'Scanner';$('bView').setAttribute('aria-pressed',ar);document.body.classList.toggle('arnav',ar)}
+$('bView').onclick=async()=>{if(VIEW.ar){setView(false);camOff();return}askCompass();setView(true);
+ try{await camOn();tip('AR view. Turn to look around. Stay aware of traffic.')}catch{tip('No camera, so showing directions on a plain background. Drag to look around.')}};
+function drawNav(c,w,h,t,th){c.clearRect(0,0,w,h);const FOV=35;
+ if(!document.body.classList.contains('cam')){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3a2a55');g.addColorStop(.52,'#f2a65a');g.addColorStop(.53,'#6b4659');g.addColorStop(1,'#33121f');c.fillStyle=g;c.fillRect(0,0,w,h)}
+ const list=targets().map(m=>{const dx=m.x-W.x,dy=m.y-W.y,d=Math.hypot(dx,dy);return{m,d,rel:ang(Math.atan2(dx,-dy)/DEG-VIEW.th)}}).filter(o=>o.d<=12).sort((a,b)=>b.d-a.d);
+ shown=[];for(const{m,d,rel}of list){if(Math.abs(rel)>FOV+8)continue;const X=w/2+rel/FOV*w/2,s=clamp(2.4/(1+d*.4),.5,1.5),Y=h*(.5+.22/(1+d*.35));shown.push({m,X,Y,s,v:-d});
+  c.save();c.translate(X,Y);c.scale(s,s);drawSpot(c,m,t,m.kind=='depot'?110:90,calm?0:Math.sin(W.t*3+(m.ph||0))*4);c.restore();
+  const n=`${spotName(m)}  ${Math.round(d*20)} m`;c.font='800 12px Figtree,sans-serif';c.textAlign='center';const tw=c.measureText(n).width+14;c.fillStyle=d<=REACH?'#17697a':INK;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.roundRect(X-tw/2,Y+6,tw,19,9);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,X,Y+20)}
+ // nothing in sight: point to the closest Hexling
+ const next=list.filter(o=>o.m.kind=='mob').at(-1);if(next&&Math.abs(next.rel)>FOV+8){const right=next.rel>0,X=right?w-26:26;c.fillStyle='#ffd23f';c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(X+(right?14:-14),h*.5);c.lineTo(X-(right?10:-10),h*.5-18);c.lineTo(X-(right?10:-10),h*.5+18);c.closePath();c.fill();c.stroke()}
+ radar(c,58,150,42,list.map(o=>[o.m.x-W.x,o.m.y-W.y,o.m.kind=='mob'?'#ff6a8a':o.m.kind=='kiosk'?'#8ffaf2':'#ffd23f']),th);tracker()}
+const screenOf=(x,y)=>cam.project(...turned((x-W.x)*T,(y-W.y)*T,VIEW.th*DEG_));
+$('bMenu').onclick=()=>{const o=$('bot').classList.toggle('open');$('bMenu').setAttribute('aria-expanded',o);beep(600)};
+// ---------- Data Nodes: swipe or tap the disc to collect
+let atPost=null;
+function openPost(p){atPost=p;show('stop');const wait=p.cd>W.t;$('disc').classList.remove('spin');$('disc').disabled=wait;$('got').textContent=wait?`Recharging. Ready in ${Math.ceil(p.cd-W.t)} s.`:'Swipe or tap the disc to spin it.'}
+function spin(){const p=atPost;if(!p||p.cd>W.t)return;p.cd=W.t+60;$('disc').disabled=true;void $('disc').offsetWidth;$('disc').classList.add('spin');
+ const got=Array.from({length:Math.random()<.25?2:1},()=>pick(['dart','bollard','puddle','espresso','lamp','sweep','roadworks','gust']));for(const k of got)S.own[k]=(S.own[k]||0)+1;S.boost=1;save();beep(700,.2,'triangle');setTimeout(()=>beep(1040,.25,'triangle'),260);
+ $('got').textContent=`You got ${got.map(k=>ST[k].n).join(' and ')}. Your next battle starts with extra charge.`;tip($('got').textContent)}
+$('disc').onclick=spin;$('disc').addEventListener('pointerup',e=>{if(e.pointerType!='mouse')spin()});
 // ---------- AR: camera, phone orientation, look-around search
 const DEG=Math.PI/180,ang=d=>((d+540)%360+360)%360-180;
 const L={yaw:0,pitch:0,sy:null,sp:0,p0:0,on:0};           // drag offset + smoothed sensor heading
@@ -87,7 +170,7 @@ let stream=null,camN=0;
 function camOff(){camN++;document.body.classList.remove('cam');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('vid').srcObject=null}
 async function camOn(){const n=++camN;if(!navigator.mediaDevices?.getUserMedia)throw Error('none');const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280}}});if(n!=camN){st.getTracks().forEach(t=>t.stop());return}
  stream=st;$('vid').srcObject=st;$('vid').play().catch(()=>{});document.body.classList.add('cam')}
-$('bAR').onclick=async()=>{if(S.ar){S.ar=0;save();hud();return tip('AR camera off. Hexlings appear in the painted city.')}
+$('bAR').onclick=async()=>{$('bot').classList.remove('open');if(S.ar){S.ar=0;save();hud();return tip('AR camera off. Hexlings appear in the painted city.')}
  tip('Asking for your camera. Nothing is recorded or sent anywhere.');
  for(const E of[window.DeviceOrientationEvent,window.DeviceMotionEvent])try{E?.requestPermission?.().catch(()=>{})}catch{}
  S.ar=1;save();                                             // allowing the camera may reload the page, so remember the wish first
@@ -95,7 +178,7 @@ $('bAR').onclick=async()=>{if(S.ar){S.ar=0;save();hud();return tip('AR camera of
  try{await camOn();if(scr=='map')camOff();S.ar=1;tip('AR camera on. Walk to a Hexling, then look around to find it.')}
  catch(e){S.ar=0;tip(e.name=='NotFoundError'?'No camera found on this device. You can still drag to look around.':'Camera access is blocked. Allow the camera for this site in your browser settings. You can still drag to look around.')}save();hud()};
 let E=null;
-function meet(m){const k=m.k||'tramipede',v=look();E={m,k,yaw:v.yaw+(Math.random()<.5?-1:1)*(45+rnd(50)),pitch:v.pitch-9,lock:0,t:0};L.vx=0;S.seen[k]=1;show('ar');$('at').textContent=`${CR[k].n} is close. Look around to find it.`;beep(420,.2,'triangle');
+function meet(m){camOff();const k=m.k||'tramipede',v=look();E={m,k,yaw:v.yaw+(Math.random()<.5?-1:1)*(45+rnd(50)),pitch:v.pitch-9,lock:0,t:0};L.vx=0;S.seen[k]=1;show('ar');$('at').textContent=`${CR[k].n} is close. Look around to find it.`;beep(420,.2,'triangle');
  if(S.ar)camOn().catch(()=>{if(E)$('at').textContent='The camera didn’t start. Drag to look around instead.'})}
 // Selecting a Hexling boots into a terminal, then battle leaves AR for a flat grid.
 function engage(){const{m,k}=E;E=null;camOff();show('boot');const lines=['> link established',`> target: ${CR[k].n.toLowerCase()}.hex`,`> terminal energy ${Math.round(S.energy)}%`,'> jack in'];const el=$('boot-log');el.textContent='';$('boot-face').src=painted(k);$('boot-name').textContent=CR[k].n;
@@ -114,33 +197,37 @@ function drawAR(){const[c,w,h]=fit($('ac'));if(!w)return;c.clearRect(0,0,w,h);co
 let dr=null;$('ac').addEventListener('pointerdown',e=>{dr=[e.clientX,e.clientY];try{e.target.setPointerCapture(e.pointerId)}catch{}});
 $('ac').addEventListener('pointermove',e=>{if(!dr)return;const pp=e.target.clientWidth/48;L.yaw-=(e.clientX-dr[0])/pp;L.pitch=clamp(L.pitch+(e.clientY-dr[1])/pp*.5,-14,14);dr=[e.clientX,e.clientY]});
 addEventListener('pointerup',()=>dr=null);addEventListener('pointercancel',()=>dr=null);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)camOff();else if(S.ar&&scr=='ar')camOn().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)camOff();else if(S.ar&&scr=='ar'||VIEW.ar&&scr=='map')camOn().catch(()=>{})});
 // ---------- GPS: only offered when the game runs on its own secure site
 if(window===top&&isSecureContext&&navigator.geolocation)$('bGPS').hidden=$('bStreets').hidden=false;
 const setGps=on=>{$('bGPS').textContent='Walk with GPS: '+(on?'on':'off');$('bGPS').setAttribute('aria-pressed',!!on)};
 function setStreets(){$('bStreets').textContent='Real streets: '+(S.streets?'on':'off');$('bStreets').setAttribute('aria-pressed',!!S.streets);$('osm').hidden=!REAL}
 // Kiosks and the depot sit on fixed tiles of the invented city, so they move to the nearest real street.
-const FIXED=[...KI,DEP].map(o=>[o,o.x,o.y]);
-function useMap(grid,x,y){REAL=grid;for(const[o,hx,hy]of FIXED)[o.x,o.y]=grid?nearestRoad(grid,hx,hy):[hx,hy];
+// On real streets the Data Nodes stand at public landmarks, when enough are mapped.
+const HOME=KI.map(o=>[o.x,o.y,'',o.kind]),DHOME=[DEP.x,DEP.y];
+function useMap(grid,x,y){REAL=grid;const marks=grid?.marks?.length>=3?grid.marks:null;
+ // a landmark becomes a Relay Vault, a Workshop or a Data Node, in that order of turn
+ KI.length=0;(marks||HOME).forEach(([hx,hy,name,kind],i)=>{const[a,b]=grid?nearestRoad(grid,hx,hy):[hx,hy];KI.push({kind:kind||['vault','shop','kiosk','kiosk'][i%4],x:a,y:b,cd:0,name})});
+ [DEP.x,DEP.y]=grid?nearestRoad(grid,...DHOME):DHOME;
  [W.x,W.y]=grid?nearestRoad(grid,x,y):[20,20];W.path=[];W.goal=null;W.mobs=[];TR=null;for(let i=0;i<3;i++){const p=spot();if(p)spawn(p.x,p.y)}refill();setStreets();hud()}
 const MAPS={};
 // Only the rounded centre of your area leaves the phone, and only while both GPS and real streets are on.
 async function loadStreets(here){const c=snap(...here),key=c.join();if(gps.asking||gps.key==key)return;gps.asking=1;
  try{if(!MAPS[key]){const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query(c,N)}),signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error(r.status);MAPS[key]=buildStreets((await r.json()).elements,c,N)}
   if(!gps||!S.streets)return;if(!MAPS[key])return tip('Too few mapped streets here. Keeping the invented city.');
-  gps.key=key;gps.c=c;useMap(MAPS[key],...toTile(gps.here,c,N));tip('Your streets are on the map. Stay aware of traffic.')}
+  gps.key=key;gps.c=c;const here=toTile(gps.here,c,N);useMap(MAPS[key],...here);gps.t=here;[W.x,W.y]=here;tip('Your streets are on the map. Stay aware of traffic.')}
  catch{if(gps)tip('Couldn’t fetch the map. Keeping what you have; it will try again.')}
  finally{if(gps){gps.asking=0;gps.tried=Date.now()}}}
 function gpsOff(){navigator.geolocation.clearWatch(gps.id);gps=null;setGps(0);if(REAL)useMap(null)}
 $('bGPS').onclick=()=>{if(gps){gpsOff();return tip('GPS off. Tap a street to walk.')}
- gps={};setGps(1);tip('Finding you. Stay aware of traffic and look up while you walk.');
+ $('bot').classList.remove('open');askCompass();gps={};setGps(1);tip('Finding you. Stay aware of traffic and look up while you walk.');
  gps.id=navigator.geolocation.watchPosition(({coords:q})=>{if(!gps||q.accuracy>45)return;gps.here=[q.latitude,q.longitude];
   if(!gps.a){gps.a=[q.latitude,q.longitude];gps.o=[Math.round(W.x),Math.round(W.y)];gps.l=[0,0];if(S.streets)loadStreets(gps.here);return tip('GPS ready. 20 m on foot is one tile.')}
   const ex=(q.longitude-gps.a[1])*111320*Math.cos(q.latitude*DEG),no=(q.latitude-gps.a[0])*110574,d=Math.hypot(ex-gps.l[0],no-gps.l[1]);if(d<6)return;gps.l=[ex,no];if(d<=200)walked(d);
   let x,y;
-  if(REAL){[x,y]=toTile(gps.here,gps.c,N);if(Math.max(Math.abs(x-20),Math.abs(y-20))>12&&Date.now()-gps.tried>20000)loadStreets(gps.here);[x,y]=nearestRoad(REAL,x,y)}
+  if(REAL){[x,y]=toTile(gps.here,gps.c,N);gps.t=[x,y];if(Math.max(Math.abs(x-20),Math.abs(y-20))>12&&Date.now()-gps.tried>20000)loadStreets(gps.here);if(Math.hypot(x-W.x,y-W.y)>12){W.x=x;W.y=y;refill()}return hud()}
   else{const wr=v=>((v%40)+40)%40;x=wr(gps.o[0]+ex/20);y=wr(gps.o[1]-no/20);if(S.streets&&Date.now()-gps.tried>20000)loadStreets(gps.here)}
-  if(Math.hypot(x-W.x,y-W.y)>12){[W.x,W.y]=REAL?[x,y]:[Math.round(x/4)*4,Math.round(y)];W.path=[];refill()}else walkTo(x,y);hud()},
+  if(Math.hypot(x-W.x,y-W.y)>12){[W.x,W.y]=[Math.round(x/4)*4,Math.round(y)];W.path=[];refill()}else walkTo(x,y);hud()},
   e=>{if(e.code==1){gpsOff();tip('Location is blocked. Allow it in your browser to walk with GPS.')}else tip('No GPS signal yet. Try outdoors.')},{enableHighAccuracy:true,maximumAge:2000})};
 let asked=0;
 $('bStreets').onclick=()=>{
@@ -151,7 +238,8 @@ setStreets();
 // ---------- Battle
 let B=null,queue=[],acc=0;const held={};
 function startFight(m){const boss=m.kind=='depot';camOff();
- B=createBattle({seed:crypto.getRandomValues(new Uint32Array(1))[0],kind:boss?'tramipede':m.k,level:level(),deck:S.deck,levels:S.lv,parts:S.parts,charge:S.boost?Math.max(5,startCharge(S.energy)):startCharge(S.energy)});
+ B=createBattle({seed:crypto.getRandomValues(new Uint32Array(1))[0],kind:boss?'tramipede':m.k,level:level()+(m.vault?VAULT.stage:0),deck:S.deck,levels:S.lv,parts:S.parts,charge:S.boost?Math.max(5,startCharge(S.energy)):startCharge(S.energy)});
+ if(m.vault&&VAULT.hp!=null)B.p.hp=VAULT.hp;
  Object.assign(B,{m,fx:[],sh:0,zone:boss?'depot':zone(Math.round(m.x),Math.round(m.y))});queue=[];acc=0;for(const o of[B.p,...B.en]){o.x=o.c;o.y=o.r;o.fl=0}
  for(const e of B.en)S.seen[e.k]=1;S.boost=0;S.energy=0;save();for(const k in held)held[k]=0;show('fight');hand();msg(boss?'The Tramipede! Find the one safe lane.':`${CR[m.k].n}! ${CR[m.k].d.split('. ').pop()}`);beep(300,.25,'sawtooth')}
 const msg=t=>$('msg').textContent=t;
@@ -184,9 +272,10 @@ function stepFight(dt){for(const f of B.fx)f.t+=dt;B.fx=B.fx.filter(f=>f.t<(f.ce
  const ease=1-Math.exp(-dt*26);for(const o of[B.p,...B.en]){o.x+=(o.c-o.x)*ease;o.y+=(o.r-o.y)*ease;o.fl=Math.max(0,o.fl-dt)}
  if(B.done)finish()}
 function finish(){const b=B;B=null;S.fights++;S.secs+=b.t;let t,x,k=b.m.k||'tramipede';if(b.lost){t='Signal lost';x='You were knocked back to the street. The Hexling is still there.'}else{S.wins++;const L=level(),had={...S.bits};let xp=0;for(const[q,c,n]of b.won){xp+=(q=='tramipede'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;if(S.deck.length<FOLDER&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1}S.xp+=xp;const cg=b.won.filter(w=>w[1]),ks=[...new Set(b.won.map(w=>w[0]))];
-  t=b.won.map(w=>`${CR[w[0]].n} ${w[1]?'tamed':'debugged'}`).join(', ')+'!';x=ks.map(q=>{const n=S.bits[q],c=cost(q);return `+${n-(had[q]||0)} ${CR[q].n} Bits (${n} of ${c}). `+(n>=c?`You can forge ${ST[q].n} in the Hexlings screen. `:'')}).join('')+(cg.length?cg.map(w=>`You got the ${ST[w[0]].n} chip. `).join(''):'Use the Capture Chip on a dazed Hexling to tame it and get its chip. ')+`${xp} XP in ${Math.round(b.t)} seconds.`+(level()>L?` You reached level ${level()}.`:'');const got=[];for(const[q]of b.won){const slot=nextPart(S.ownP,q,Math.random());if(slot){(S.ownP[q]??=[]).push(slot);got.push(partName(q,slot))}}if(got.length)x+=` New robot part: ${got.join(' and ')}. Fit it in the Garage.`;W.mobs=W.mobs.filter(m=>m!=b.m);refill()}
+  t=b.won.map(w=>`${CR[w[0]].n} ${w[1]?'tamed':'debugged'}`).join(', ')+'!';x=ks.map(q=>{const n=S.bits[q],c=cost(q);return `+${n-(had[q]||0)} ${CR[q].n} Bits (${n} of ${c}). `+(n>=c?`You can forge ${ST[q].n} under Crafting. `:'')}).join('')+(cg.length?cg.map(w=>`You got the ${ST[w[0]].n} chip. `).join(''):'Use the Capture Chip on a dazed Hexling to tame it and get its chip. ')+`${xp} XP in ${Math.round(b.t)} seconds.`+(level()>L?` You reached level ${level()}.`:'');const got=[];for(const[q]of b.won){const slot=nextPart(S.ownP,q,Math.random());if(slot){(S.ownP[q]??=[]).push(slot);got.push(partName(q,slot))}}if(got.length)x+=` New robot part: ${got.join(' and ')}. Fit it in the Garage.`;W.mobs=W.mobs.filter(m=>m!=b.m);refill()}
+ $('rb').textContent='Back to map';if(b.m.vault&&VAULT)x+=vaultResult(b);
  save();$('ri').src=painted(k);$('ri').className='painted';$('rt').textContent=t;$('rp').textContent=x;$('res').classList.add('on');$('rb').focus()}
-$('rb').onclick=()=>{$('res').classList.remove('on');tip('Tap a street to walk. Tap a Hexling to meet it.');show('map')};
+$('rb').onclick=()=>{$('res').classList.remove('on');if(VAULT?.next)return chamber();tip('Tap a street to walk. Tap a Hexling to meet it.');show('map')};
 // The battle is laid out on a small grid of units and painted at the screen's full resolution.
 const stage=document.createElement('canvas');
 function drawFight(){const[c,w,h]=fit($('bc'));if(!w)return;const dpr=c.getTransform().a,px=Math.max(1,Math.floor(Math.min(w/248,h/130)*dpr))/dpr,sw=Math.ceil(w/px),sh=Math.ceil(h/px);
@@ -255,7 +344,10 @@ $('deck').onclick=e=>{const b=e.target.closest('button');if(b&&S.deck.length>1){
 $('own').onclick=e=>{const b=e.target.closest('button');if(b&&S.deck.length<FOLDER&&!S.deck.includes(b.dataset.k)){S.deck.push(b.dataset.k);save();book()}};
 $('craft').onclick=e=>{const b=e.target.closest('button');if(!b||!spendBits(S.bits,CRAFT_COST))return;const k=b.dataset.k;S.own[k]=(S.own[k]||0)+1;save();book();beep(1040,.3,'triangle',.08)};
 const names=give=>give.map(k=>ST[k].n).join(', ');
-function tradeSheet(){const give=tradeOffer(S.own,S.deck),rare=tradeOffer(S.own,S.deck,RARE_SIZE);$('tg').textContent=give?`Give ${names(give)} for one random chip.`:`You need ${TRADE_SIZE} spare chips. Spares are copies beyond the one in your folder.`;$('tgo').disabled=!give;
+// A Workshop trades and forges. The daily Chip Trader also offers the rare trade.
+function forgeList(){const total=Object.values(S.bits).reduce((a,b)=>a+b,0);$('forge').innerHTML=Object.keys(ST).map(k=>{const mine=CR[k],price=mine?cost(k):CRAFT_COST,have=mine?S.bits[k]||0:total;return`<button data-k="${k}" ${have<price?'disabled':''}>${face(k,`. Forge for ${price} ${mine?CR[k].n+' ':''}Bits (you have ${have})`)}</button>`}).join('')}
+$('forge').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(CR[k]){if((S.bits[k]||0)<cost(k))return;S.bits[k]-=cost(k)}else if(!spendBits(S.bits,CRAFT_COST))return;S.own[k]=(S.own[k]||0)+1;save();tradeSheet();$('tr').textContent=`Forged ${ST[k].n}.`;beep(1040,.3,'triangle',.08)};
+function tradeSheet(){$('th').textContent=SHOP?'Workshop':'Chip Trader';$('trg').hidden=$('trare').hidden=SHOP;$('fh').hidden=$('forge').hidden=!SHOP;if(SHOP)forgeList();const give=tradeOffer(S.own,S.deck),rare=tradeOffer(S.own,S.deck,RARE_SIZE);$('tg').textContent=give?`Give ${names(give)} for one random chip.`:`You need ${TRADE_SIZE} spare chips. Spares are copies beyond the one in your folder.`;$('tgo').disabled=!give;
  $('trg').textContent=rare?`Or give ${names(rare)} for a rare Hexling chip.`:`A rare Hexling chip costs ${RARE_SIZE} spares.`;$('trare').disabled=!rare}
 function trade(size,draw){const give=tradeOffer(S.own,S.deck,size);if(!give)return;for(const k of give)S.own[k]--;const k=draw(Math.random());S.own[k]=(S.own[k]||0)+1;save();tradeSheet();$('tr').textContent=`You rolled: ${ST[k].n}.`;beep(880,.35,'triangle',.08)}
 $('tgo').onclick=()=>trade(TRADE_SIZE,roll);$('trare').onclick=()=>trade(RARE_SIZE,rareRoll);
@@ -273,5 +365,7 @@ $('upright').onclick=()=>upright=1;
 // ---------- Loop
 let last=0;function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(scr=='map'){stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait;if(B.duel)stepDuel(dt);else if(wait){held.shot=0;queue=[]}else stepFight(dt);if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n);requestAnimationFrame(frame)}
 refill();hud();if(!S.hero)show('hero');requestAnimationFrame(frame);
-window.gridwalkers={get B(){return B},get S(){return S},W,held,play,move,capture,walkTo,walked,startFight,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
+window.gridwalkers={VIEW,get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
 }
+// A Hexling without a portrait yet shows its drawn figure instead of a broken picture.
+addEventListener('error',e=>{const i=e.target,k=i.tagName=='IMG'&&i.getAttribute('src').match(/^app\/art\/(\w+)\.webp$/)?.[1];if(k){i.className='';i.src=icon(k)}},true);
