@@ -4,6 +4,8 @@ Everyone is welcome to contribute: code, art, balance, bug reports and ideas.
 
 Ask questions, share ideas and find playtesters in [Discussions](https://github.com/jamalvanduke/GRIDWALKER/discussions). Report bugs in [Issues](https://github.com/jamalvanduke/GRIDWALKER/issues).
 
+Looking for something to work on? Pick an item from [the wishlist](docs/WISHLIST.md).
+
 ## Using AI
 
 AI tools are allowed for any part of a contribution. You are responsible for what you submit, so read it, run it and be ready to answer questions about it.
