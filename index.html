@@ -16,7 +16,7 @@
     <div class="cell">BITS<b id="bits"></b></div>
     <button id="bNorth" aria-label="Face north"><i id="needle"></i><span>N</span></button></div>
   <div id="dist"></div>
-  <div class="bot" id="bot"><div class="nav"><button id="bGarage" class="go" style="grid-column:1/-1">Robot garage</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" style="grid-column:1/-1" hidden>Walk with GPS: off</button><button id="bStreets" aria-pressed="false" style="grid-column:1/-1" hidden>Real streets: off</button><button id="bDuel" style="grid-column:1/-1" hidden>Duel a friend</button></div>
+  <div class="bot" id="bot"><div class="nav"><button id="bGarage" class="go" style="grid-column:1/-1">Digitar garage</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" style="grid-column:1/-1" hidden>Walk with GPS: off</button><button id="bStreets" aria-pressed="false" style="grid-column:1/-1" hidden>Real streets: off</button><button id="bDuel" style="grid-column:1/-1" hidden>Duel a friend</button></div>
   <p id="tip" role="status">Tap a street to walk. Tap a Hexling to meet it.</p>
   <button id="detect" hidden></button>
   <div class="dock"><button id="bBook" class="dk"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h9v3"/><path d="M3 19l3-8h16l-3 8z" fill="#8fe9ff66"/></svg></i><span>FOLDER</span></button>
@@ -45,7 +45,7 @@
 <section id="book" class="scr sheet"><div><header><h1>Chips</h1><button class="back go">Back to map</button></header>
   <h2 id="dh"></h2><div class="grid" id="deck"></div><h2>Tap to add from your collection</h2><div class="grid" id="own"></div><h2 id="ch"></h2><div class="grid" id="craft"></div></div></section>
 <section id="alb" class="scr sheet"><div><header><h1>Hexlings</h1><button class="back go">Back to map</button></header>
-  <h2>Your playtest numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Debug a Hexling to collect its Bits. Capturing one also gives you its chip. Forge a chip first, then upgrade it: the chip gets 25% stronger per level.</p><div class="grid" id="beasts"></div>
+  <h2>Your playtest numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Delete a Hexling to collect its Bits. Debugging one with the Capture Chip also gives you its chip. Forge a chip first, then upgrade it: the chip gets 25% stronger per level.</p><div class="grid" id="beasts"></div>
   <h2>Start over</h2><p>This clears your chips, catches and distance on this device.</p><button id="reset">Reset progress</button></div></section>
 <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
 <section id="stop" class="scr sheet"><div><header><h1>Data Node</h1><button class="back go">Back to map</button></header>
@@ -59,8 +59,8 @@
 <section id="hero" class="scr sheet" aria-label="Create your courier"><div><header><h1>Your courier</h1></header>
   <canvas id="heroView" class="preview"></canvas><input id="hname" maxlength="12" autocomplete="off" aria-label="Name">
   <div id="heroOpts"></div><button id="heroDone" class="go wide">Start walking</button></div></section>
-<section id="garage" class="scr sheet" aria-label="Robot garage"><div><header><h1>Garage</h1><button class="back go">Back to map</button></header>
-  <canvas id="botView" class="preview"></canvas><p>Your robot fights beside your chips. Beat a Hexling to win one of its parts.</p>
+<section id="garage" class="scr sheet" aria-label="Digitar garage"><div><header><h1>Your Digitar</h1><button class="back go">Back to map</button></header>
+  <canvas id="botView" class="preview"></canvas><p>Your Courier walks the streets. Your Digitar is the digital avatar you fight with in the terminal. Delete a Hexling to win one of its parts.</p>
   <div id="slots"></div><button id="editHero" class="wide">Change your courier</button></div></section>
 <section id="res" class="scr" role="dialog" aria-modal="true"><div><img id="ri" alt=""><h2 id="rt"></h2><p id="rp"></p><button id="rb" class="go">Back to map</button></div></section>
 

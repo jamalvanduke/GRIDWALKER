@@ -18,6 +18,7 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 - **Biome spawns:** Hexling density and types depend on the real-world environment or zone.
 - **Travel rewards:** physical movement spawns encounters and charges terminal energy.
 - **Chip Trader:** hit a daily moving target to unlock a temporary, local Chip Trader at a waypoint. Trade duplicate chips for random or rare rolls.
+- **Wi-Fi Terminals:** each Wi-Fi connection you make in the real world becomes the location of a Terminal.
 - **Special locations:** landmarks spawn dungeons (Relay Vaults) and shops (Workshops) for chip trading and forging.
 
 ## 2. Encounter transition
@@ -47,10 +48,13 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 
 See [GAP_REPORT.md](GAP_REPORT.md).
 
-## Robot and courier (added after the first spec)
+## Courier and Digitar
+
+- **Courier:** your player character, the one you walk with in the overworld.
+- **Digitar:** your digital avatar, the one you play with in the terminal when you delete and debug viruses.
 
 - A new player creates their courier: name, skin, hair, hair colour, jacket and headwear.
-- The courier's robot fights on the grid. It has four parts: head (special, limited uses), right arm (blaster), left arm (skill that recharges) and legs (health and step speed). Chips and the Capture Chip stay.
+- The Digitar fights on the grid. It has four parts: head (special, limited uses), right arm (blaster), left arm (skill that recharges) and legs (health and step speed). Chips and the Capture Chip stay.
 - Damage also wears down one part's armour. A broken part stops working until the battle ends; a broken right arm still fires weakly.
-- Beating a Hexling earns one of its parts, fitted in the Garage.
+- Beating a Hexling earns one of its parts, fitted to the Digitar in the garage.
 - All names and designs are our own.

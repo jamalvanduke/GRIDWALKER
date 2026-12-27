@@ -6,8 +6,8 @@ import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
 import { onPainted } from './render/hero.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
 import { joinDuel, view } from './duel.js';
-import { ground, scenery } from './render/scene.js';
-import { camera, sky, haze, post, turned, radar, tower, dataNode, cubes, dial } from './render/overworld.js';
+import { ground, scenery, setNight } from './render/scene.js';
+import { camera, sky, haze, post, turned, radar, tower, dataNode, cubes, dial, terminal } from './render/overworld.js';
 import { paintBattle } from './render/battle.js';
 {
 const $=i=>document.getElementById(i),TAU=Math.PI*2,rnd=n=>Math.random()*n,ri=n=>Math.floor(rnd(n)),pick=a=>a[ri(a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -51,7 +51,20 @@ function trader(){if(Date.now()>=S.traderUntil)TR=null;else if(!TR){const p=KI.f
 // Every metre walked, by GPS or by tapping, passes through here.
 function walked(d){const r=travel(S,d,today(),Date.now());for(let i=0;i<r.spawns;i++){const p=spot();if(p)spawn(p.x,p.y)}
  if(r.trader){TR=null;trader();save();tip(`Daily target reached: a Chip Trader has set up at a nearby Data Node for 15 minutes.`);beep(880,.4,'triangle',.08)}}
-const targets=()=>{const tr=trader();return[...W.mobs,...KI.filter(o=>o!=tr?.at),DEP,tr].filter(Boolean)};
+const targets=()=>{const tr=trader();return[...W.mobs,...KI.filter(o=>o!=tr?.at),...terminals(),DEP,tr].filter(Boolean)};
+// ---------- Wi-Fi Terminals: joining a Wi-Fi network while walking with GPS leaves a Terminal at that spot.
+// Only the fact of being on Wi-Fi is read, never the network's name. The list stays on this device.
+const TERM_GAP_M=100,TERM_MAX=50,TERM_REST=30*60*1000,onWifi=()=>navigator.connection?.type=='wifi';
+const offset=([la,lo],[fa,fo])=>[(lo-fo)*111320*Math.cos(fa*DEG),(la-fa)*110574]; // metres east and north
+function markWifi(){if(!gps?.here)return;if(!onWifi())return void(gps.wifi=false);if(gps.wifi)return;gps.wifi=true;
+ if((S.terms||[]).some(o=>Math.hypot(...offset([o.la,o.lo],gps.here))<TERM_GAP_M))return;
+ S.terms=[...(S.terms||[]),{la:+gps.here[0].toFixed(4),lo:+gps.here[1].toFixed(4),cd:0}].slice(-TERM_MAX);save();tip('Wi-Fi found. A Terminal is now marked here.');beep(880,.3,'triangle',.08)}
+navigator.connection?.addEventListener?.('change',markWifi);
+// Terminals close enough to draw. They only show while GPS says where you are.
+function terminals(){if(!gps?.here)return[];return(S.terms||[]).map(o=>{let x,y;if(REAL)[x,y]=toTile([o.la,o.lo],gps.c,N);else{const[e,n]=offset([o.la,o.lo],gps.here);x=W.x+e/20;y=W.y-n/20}return{kind:'term',x,y,ref:o,cd:o.cd>Date.now()?W.t+1:0}}).filter(o=>near(o)<14)}
+// Jacking in: terminal energy back to full and a Hexling answers, once per half hour.
+function jackIn(g){const o=g.ref,wait=o.cd-Date.now();if(wait>0)return tip(`This Terminal is cooling down for ${Math.ceil(wait/60000)} min.`);
+ o.cd=Date.now()+TERM_REST;S.energy=100;const p=spot();if(p)spawn(p.x,p.y);save();hud();tip('Jacked in. Terminal energy is full, and something answered.');beep(1040,.3,'triangle',.08)}
 // One place decides where the walker goes, so a GPS feed can replace taps later.
 function walkTo(tx,ty,goal=null){tx=clamp(Math.round(tx),0,N-1);ty=clamp(Math.round(ty),0,N-1);if(!road(tx,ty)&&REAL)[tx,ty]=nearestRoad(REAL,tx,ty);if(!road(tx,ty)){let b=9;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)if(road(tx+i,ty+j)&&Math.hypot(i,j)<b){b=Math.hypot(i,j);W.g=[tx+i,ty+j]}[tx,ty]=W.g}W.path=route(tx,ty);W.goal=goal}
 const tip=t=>$('tip').textContent=t;
@@ -66,11 +79,11 @@ function detect(){const m=W.mobs.filter(o=>near(o)<=REACH).sort((a,b)=>near(a)-n
 $('detect').onclick=()=>{if(found)arrive(found)};
 $('ava').onclick=()=>show('hero');
 $('bTrader').onclick=()=>{if(trader()){SHOP=false;return show('trade')}tip(`No Chip Trader yet. Walk ${DAILY_GOAL_M} m in a day and one sets up at a Data Node.`)};
-function arrive(g){if(g.kind=='trader'||g.kind=='shop'){SHOP=g.kind=='shop';return show('trade')}if(g.kind=='vault')return openVault(g);if(g.kind!='kiosk')return meet(g);openPost(g)}
-const SPOT={kiosk:'Data Node',shop:'Workshop',vault:'Relay Vault',trader:'Chip Trader',depot:'Tram depot'};
+function arrive(g){if(g.kind=='trader'||g.kind=='shop'){SHOP=g.kind=='shop';return show('trade')}if(g.kind=='vault')return openVault(g);if(g.kind=='term')return jackIn(g);if(g.kind!='kiosk')return meet(g);openPost(g)}
+const SPOT={kiosk:'Data Node',shop:'Workshop',term:'Terminal',vault:'Relay Vault',trader:'Chip Trader',depot:'Tram depot'};
 const spotName=m=>m.kind=='mob'?CR[m.k].n:m.name?`${m.name}: ${SPOT[m.kind]}`:SPOT[m.kind];
 // Draws whatever stands at a spot, feet on (0, 0).
-function drawSpot(c,m,t,tall,lift){if(m.kind=='kiosk')return dataNode(c,t+m.y,!(m.cd>W.t));if(m.kind=='vault')return tower(c,t,!(m.cd>W.t));if(m.kind=='shop')return cubes(c,t);spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),0,lift,tall,{px:tall/2})}
+function drawSpot(c,m,t,tall,lift){if(m.kind=='kiosk')return dataNode(c,t+m.y,!(m.cd>W.t));if(m.kind=='vault')return tower(c,t,!(m.cd>W.t));if(m.kind=='shop')return cubes(c,t);if(m.kind=='term')return terminal(c,t,!(m.cd>W.t));spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),0,lift,tall,{px:tall/2})}
 // ---------- Relay Vaults: three battles in a row, health carried over, a rare chip at the end
 let VAULT=null,SHOP=false;
 function openVault(v){VAULT={post:v,stage:0,hp:null,next:false};show('vault');const wait=v.cd>W.t;$('vt').textContent=spotName(v);$('vd').textContent=wait?`Sealed. It opens again in ${Math.ceil((v.cd-W.t)/60)} min.`:'Three chambers, each harder than the last. Your health carries over. Clear all three for a rare chip.';$('venter').disabled=wait}
@@ -91,7 +104,7 @@ const VIEW={th:0,turn:0,compass:null,ar:false};
 function heading(dx,dy){if(Math.hypot(dx,dy)<.01)return;const[u,v]=turned(dx,dy,VIEW.th*DEG_);if(Math.abs(u)>Math.abs(v)){W.flip=u>0?1:-1;W.face='s'}else{W.flip=1;W.face=v>0?'':'b'}}
 const DEG_=Math.PI/180;
 let cam=null,shown=[];const street=document.createElement('canvas'),REACH=2.5;
-function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.transform=`rotate(${-VIEW.th}deg)`;const t=calm?0:W.t,hour=new Date().getHours(),th=VIEW.th*DEG_;if(VIEW.ar)return drawNav(c,w,h,t,th);cam=camera(w,h);
+function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.transform=`rotate(${-VIEW.th}deg)`;const t=calm?0:W.t,hour=new Date().getHours(),th=VIEW.th*DEG_;setNight(hour>=19||hour<6);if(VIEW.ar)return drawNav(c,w,h,t,th);cam=camera(w,h);
  // ---- the ground, painted flat
  const res=1,gw=Math.ceil(cam.uMax*2*res),gh=Math.ceil((cam.vNear-cam.vFar)*res);if(street.width!=gw||street.height!=gh){street.width=gw;street.height=gh}
  const g=street.getContext('2d');g.setTransform(res,0,0,res,0,0);g.fillStyle='#17697a';g.fillRect(0,0,gw,gh);
@@ -107,7 +120,7 @@ function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.tran
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inside(x,y)&&!road(x,y)){put(x,y+.3,c=>scenery(c,0,-T*.3,T,blockAt(x,y),hsh(x,y),t),1)}
  shown=[];
  for(const m of [...targets(),{kind:'me',x:W.x,y:W.y}]){const bob=calm?0:Math.sin(W.t*4+(m.ph||0));
-  if(m.kind=='me'){const walk=W.mv&&!calm,step=Math.floor(W.t*10)%4,side=W.face??'b',stride=walk&&step%2==0?step/2+1:'';put(m.x,m.y,c=>{c.scale(W.flip,1);spr(c,botKey(S.parts),-58,walk&&step%2?-4:-6,62,{px:31});spr(c,'wren'+side+stride,0,walk&&step%2?-3:0,112,{px:56})})}
+  if(m.kind=='me'){const walk=W.mv&&!calm,step=Math.floor(W.t*10)%4,side=W.face??'b',stride=walk&&step%2==0?step/2+1:'';put(m.x,m.y,c=>{c.scale(W.flip,1);spr(c,'wren'+side+stride,0,walk&&step%2?-3:0,112,{px:56})})}
   else{const[u,v]=turned((m.x-W.x)*T,(m.y-W.y)*T,th);if(v<cam.vFar||v>cam.vNear)continue;const[X,Y,s]=cam.project(u,v),tall=m.kind=='depot'?96:76;shown.push({m,X,Y,s,v});
    put(m.x,m.y,c=>drawSpot(c,m,t,tall,m.kind=='mob'&&bob>.4?-3:0),m.kind!='mob')}}
  up.sort((a,b)=>a.v-b.v);for(const o of up)o.draw();
@@ -223,7 +236,7 @@ async function loadStreets(here){const c=snap(...here),key=c.join();if(gps.askin
 function gpsOff(){navigator.geolocation.clearWatch(gps.id);gps=null;setGps(0);if(REAL)useMap(null)}
 $('bGPS').onclick=()=>{if(gps){gpsOff();return tip('GPS off. Tap a street to walk.')}
  $('bot').classList.remove('open');askCompass();gps={};setGps(1);tip('Finding you. Stay aware of traffic and look up while you walk.');
- gps.id=navigator.geolocation.watchPosition(({coords:q})=>{if(!gps||q.accuracy>45)return;gps.here=[q.latitude,q.longitude];
+ gps.id=navigator.geolocation.watchPosition(({coords:q})=>{if(!gps||q.accuracy>45)return;gps.here=[q.latitude,q.longitude];markWifi();
   if(!gps.a){gps.a=[q.latitude,q.longitude];gps.o=[Math.round(W.x),Math.round(W.y)];gps.l=[0,0];if(S.streets)loadStreets(gps.here);return tip('GPS ready. 20 m on foot is one tile.')}
   const ex=(q.longitude-gps.a[1])*111320*Math.cos(q.latitude*DEG),no=(q.latitude-gps.a[0])*110574,d=Math.hypot(ex-gps.l[0],no-gps.l[1]);if(d<6)return;gps.l=[ex,no];if(d<=200)walked(d);
   let x,y;
@@ -274,7 +287,7 @@ function stepFight(dt){for(const f of B.fx)f.t+=dt;B.fx=B.fx.filter(f=>f.t<(f.ce
  const ease=1-Math.exp(-dt*26);for(const o of[B.p,...B.en]){o.x+=(o.c-o.x)*ease;o.y+=(o.r-o.y)*ease;o.fl=Math.max(0,o.fl-dt)}
  if(B.done)finish()}
 function finish(){const b=B;B=null;S.fights++;S.secs+=b.t;let t,x,k=b.m.k||'tramipede';if(b.lost){t='Signal lost';x='You were knocked back to the street. The Hexling is still there.'}else{S.wins++;const L=level(),had={...S.bits};let xp=0;for(const[q,c,n]of b.won){xp+=(q=='tramipede'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;if(S.deck.length<FOLDER&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1}S.xp+=xp;const cg=b.won.filter(w=>w[1]),ks=[...new Set(b.won.map(w=>w[0]))];
-  t=b.won.map(w=>`${CR[w[0]].n} ${w[1]?'tamed':'debugged'}`).join(', ')+'!';x=ks.map(q=>{const n=S.bits[q],c=cost(q);return `+${n-(had[q]||0)} ${CR[q].n} Bits (${n} of ${c}). `+(n>=c?`You can forge ${ST[q].n} under Crafting. `:'')}).join('')+(cg.length?cg.map(w=>`You got the ${ST[w[0]].n} chip. `).join(''):'Use the Capture Chip on a dazed Hexling to tame it and get its chip. ')+`${xp} XP in ${Math.round(b.t)} seconds.`+(level()>L?` You reached level ${level()}.`:'');const got=[];for(const[q]of b.won){const slot=nextPart(S.ownP,q,Math.random());if(slot){(S.ownP[q]??=[]).push(slot);got.push(partName(q,slot))}}if(got.length)x+=` New robot part: ${got.join(' and ')}. Fit it in the Garage.`;W.mobs=W.mobs.filter(m=>m!=b.m);refill()}
+  t=b.won.map(w=>`${CR[w[0]].n} ${w[1]?'debugged':'deleted'}`).join(', ')+'!';x=ks.map(q=>{const n=S.bits[q],c=cost(q);return `+${n-(had[q]||0)} ${CR[q].n} Bits (${n} of ${c}). `+(n>=c?`You can forge ${ST[q].n} under Crafting. `:'')}).join('')+(cg.length?cg.map(w=>`You got the ${ST[w[0]].n} chip. `).join(''):'Use the Capture Chip on a dazed Hexling to tame it and get its chip. ')+`${xp} XP in ${Math.round(b.t)} seconds.`+(level()>L?` You reached level ${level()}.`:'');const got=[];for(const[q]of b.won){const slot=nextPart(S.ownP,q,Math.random());if(slot){(S.ownP[q]??=[]).push(slot);got.push(partName(q,slot))}}if(got.length)x+=` New Digitar part: ${got.join(' and ')}. Fit it in the Garage.`;W.mobs=W.mobs.filter(m=>m!=b.m);refill()}
  $('rb').textContent='Back to map';if(b.m.vault&&VAULT)x+=vaultResult(b);
  save();$('ri').src=painted(k);$('ri').className='painted';$('rt').textContent=t;$('rp').textContent=x;$('res').classList.add('on');$('rb').focus()}
 $('rb').onclick=()=>{$('res').classList.remove('on');if(VAULT?.next)return chamber();tip('Tap a street to walk. Tap a Hexling to meet it.');show('map')};
@@ -325,7 +338,7 @@ const DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 addEventListener('keydown',e=>{const d=DIR[e.key];if($('res').classList.contains('on'))return;if(scr=='fight'){if(d&&!e.repeat)move(...d);if(e.key==' ')held.shot=1;if(e.key=='c'&&!e.repeat)capture();if(e.key=='q'&&!e.repeat)queue.push({part:'head'});if(e.key=='e'&&!e.repeat)queue.push({part:'larm'});if('123456'.includes(e.key))play(e.key-1);if(d||e.key==' ')e.preventDefault()}else if(scr=='ar'&&d){e.preventDefault();L.yaw+=d[0]*5;L.pitch=clamp(L.pitch-d[1]*4,-14,14)}else if(scr=='map'&&d&&!gps&&!W.path.length){e.preventDefault();const x=Math.round(W.x)+d[0],y=Math.round(W.y)+d[1];if(road(x,y))walkTo(x,y,targets().find(m=>m.x==x&&m.y==y)||null)}});
 addEventListener('keyup',e=>{if(e.key==' ')held.shot=0});
 addEventListener('blur',()=>held.shot=0);
-// ---------- Hero creator and robot garage
+// ---------- Courier creator and Digitar garage
 // The courier's look is one of five painted suits.
 const LABELS={model:'Model'},WORDS={vanguard:'Vanguard',sentinel:'Sentinel',recon:'Recon',specialist:'Specialist',strider:'Strider'};
 let draft=null;

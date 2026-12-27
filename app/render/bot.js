@@ -109,6 +109,16 @@ function piece(set, slot, dead) {
   return v;
 }
 
+// Frames by name. Arms and legs turn clockwise in degrees; a right arm at -90 points at the Hexling.
+const POSES = {
+  i1: { up: 3, larm: 3, rarm: -3 }, i2: { up: 6, larm: 6, rarm: -6, head: 1 }, i3: { up: 3, larm: 3, rarm: -3 },
+  cast: { rarm: -60 }, skill: { larm: 128 }, win: { larm: 128, rarm: -128 },
+  shoot: { rarm: -82, larm: 9, stride: [13, -13], up: 7, lean: 3 },
+  recoil: { rarm: -104, larm: 18, stride: [15, -13], up: 9, lean: -5, shift: -10, head: -5 },
+  dash: { rarm: 20, larm: 42, stride: [30, -28], up: 12, lean: 17, head: -8 },
+  hurt: { rarm: -38, larm: 46, stride: [9, -4], up: 10, lean: -15, shift: -16, head: -16 }
+};
+
 /**
  * The robot painted, or null while a painting it needs is not there. Same arguments as botShapes().
  * Draw `image` so that (x, y) is at the feet; 100 units are `unit` pixels of it.
@@ -124,15 +134,29 @@ export function paintedBot(parts, broken = [], frame = '') {
   if (![chassis, ...SLOTS.map(s => parts[s])].every(set => SHEETS[set])) return null;
   const v = canvas(CW + 2 * PAD, CH + TOP), c = v.getContext('2d');
   c.translate(PAD, TOP);
-  const draw = (slot, turn = 0) => {
+  const pose = POSES[frame] || {};
+  const about = (x, y, turn, dx = 0, dy = 0) => { c.translate(x + dx, y + dy); c.rotate(turn * Math.PI / 180); c.translate(-x, -y); };
+  // the whole figure leans from the feet; everything above the hips also rides on `up`
+  about(150, 402, pose.lean || 0, pose.shift || 0);
+  const draw = (slot, turn = 0, up = pose.up || 0) => {
     const im = piece(slot == 'torso' ? chassis : parts[slot], slot, broken.includes(slot));
-    if (!turn) return c.drawImage(im, 0, 0);
-    const x = slot == 'rarm' ? 200 : 100, y = 103; // the shoulder
-    c.save(); c.translate(x, y); c.rotate(turn * Math.PI / 180); c.translate(-x, -y); c.drawImage(im, 0, 0); c.restore();
+    c.save();
+    if (slot == 'head') about(150, 100, pose.head || 0, 0, up);
+    else if (slot == 'torso') about(150, 230, 0, 0, up);
+    else about(slot == 'rarm' ? 200 : 100, 103, turn, 0, up); // the shoulder
+    c.drawImage(im, 0, 0); c.restore();
   };
-  draw('legs'); draw('torso'); draw('head');
-  draw('larm', frame == 'skill' || frame == 'win' ? 128 : 0);
-  draw('rarm', frame == 'win' ? -128 : frame == 'cast' ? -60 : 0);
+  if (pose.stride) {
+    // the two legs are the two halves of the leg painting, swung from the hips
+    const im = piece(parts.legs, 'legs', broken.includes('legs'));
+    pose.stride.forEach((turn, i) => {
+      c.save(); about(i ? 166 : 134, 238, turn, 0, (pose.up || 0) * .5);
+      c.drawImage(im, i ? 150 : 0, 0, 150, CH, i ? 150 : 0, 0, 150, CH); c.restore();
+    });
+  } else draw('legs', 0, 0);
+  draw('torso'); draw('head');
+  draw('larm', pose.larm || 0);
+  draw('rarm', pose.rarm || 0);
   const out = { image: v, x: PAD + 150, y: TOP + 402, unit: 335 };
   MADE.set(id, out);
   return out;

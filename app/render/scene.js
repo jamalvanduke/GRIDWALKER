@@ -7,9 +7,48 @@ const disc = (c, col, x, y, r, q = r) => { c.fillStyle = col; c.beginPath(); c.e
 const some = (a, b) => { let n = Math.imul(a * 374761 + b * 668265 + 7, 1274126177); n ^= n >>> 15; n = Math.imul(n, -2048144777); return ((n ^ (n >>> 13)) >>> 0) / 4294967296; };
 
 // ---------- City map. (a, b) is the middle of tile (x, y).
+// After dark the streets turn into a neon grid: black gloss, glowing lines, gold here and there.
+let night = false;
+export const setNight = on => { night = on; };
+/** A glowing line: a soft wide stroke under a bright thin one. */
+function glow(c, rgb, x, y, w, h) {
+  const tall = h > w;
+  box(c, `rgba(${rgb},.22)`, tall ? x - 3 : x, tall ? y : y - 3, tall ? w + 6 : w, tall ? h : h + 6);
+  box(c, `rgb(${rgb})`, x, y, w, h);
+}
+const TEAL = '64,240,226', GOLD = '255,200,64';
+function nightGround(c, l, u, T, x, y, road, bl, t, near) {
+  if (road) {
+    box(c, '#0b1622', l, u, T + 1, T + 1);
+    box(c, '#40f0e212', l, u + T * .3, T + 1, T * .18);                              // wet shine
+    if (!near.l) glow(c, TEAL, l, u, 3, T + 1);
+    if (!near.r) glow(c, TEAL, l + T - 3, u, 3, T + 1);
+    if (!near.u) glow(c, TEAL, l, u, T + 1, 3);
+    if (!near.d) glow(c, TEAL, l, u + T - 3, T + 1, 3);
+    const v = near.u || near.d, col = some(x * 3, y * 7) > .78 ? GOLD : TEAL, q = T * (some(x, y * 9) > .5 ? .33 : .66);
+    if (v) glow(c, col, l + q, u, 2, T + 1); else glow(c, col, l, u + q, T + 1, 2);
+    if (some(x * 11, y * 5) > .6) glow(c, col, v ? l : l + q, v ? u + q : u, v ? T + 1 : 2, v ? 2 : T + 1);  // cross bar
+    return;
+  }
+  const park = bl < .18, water = bl > .88;
+  box(c, park ? '#0d2a22' : water ? '#0a2540' : (x + y) % 2 ? '#101c2c' : '#0e1928', l, u, T + 1, T + 1);
+  box(c, '#40f0e21c', l, u, T + 1, 1); box(c, '#40f0e21c', l, u, 1, T + 1);
+  if (water) for (let i = 0; i < 3; i++) box(c, '#40f0e266', l + ((some(x, y * 5 + i) * T + t * (8 + i * 4)) % (T - 18)), u + 12 + i * 24, 16, 2);
+  else if (some(x * 5, y * 11) > .72) { const px = l + 8 + some(x, y * 13) * (T - 34), py = u + 8 + some(x * 13, y) * (T - 34); glow(c, TEAL, px, py, 20, 2); glow(c, TEAL, px, py, 2, 20); disc(c, '#ffd86a', px + 20, py + 1, 3); }
+}
+// A dark block with lit windows and a bright roof edge.
+function nightBlock(c, a, T, base, s, H, d, r, t) {
+  const top = base - H;
+  box(c, '#0d1829', a - s, top, 2 * s, H);
+  c.fillStyle = '#1b2c47'; c.beginPath(); c.moveTo(a - s, top); c.lineTo(a - s + 9, top - d); c.lineTo(a + s + 9, top - d); c.lineTo(a + s, top); c.fill();
+  c.fillStyle = '#081120'; c.beginPath(); c.moveTo(a + s, top); c.lineTo(a + s + 9, top - d); c.lineTo(a + s + 9, base - d); c.lineTo(a + s, base); c.fill();
+  for (let row = 0; row * 13 + 14 < H; row++) for (let k = 0; k < 4; k++) if (some(k + row * 4, r * 1e4 | 0) > .55) box(c, some(row, k + (r * 1e3 | 0)) > .4 ? '#ffd98a' : '#8fdcff', a - s + 5 + k * (2 * s - 15) / 3, top + 6 + row * 13, 5, 6);
+  box(c, `rgb(${some(r * 1e4 | 0, 2) > .7 ? GOLD : TEAL})`, a - s, top, 2 * s, 2);
+}
 // near: which neighbours are streets {l, r, u, d}, and whether this street tile is a crossing {x}
 export function ground(c, a, b, T, x, y, road, bl, r, t, near) {
   const l = a - T / 2, u = b - T / 2;
+  if (night) return nightGround(c, l, u, T, x, y, road, bl, t, near);
   if (road) {
     box(c, '#4d6b80', l, u, T + 1, T + 1);
     const edge = '#c9ecdf';
@@ -39,15 +78,17 @@ export function scenery(c, a, b, T, bl, r, t) {
   if (bl < .18) {
     if (r > .72) return;
     disc(c, '#0f3a2a30', a, b + 18, 22, 8);
-    if (r > .45) { disc(c, '#3f9a52', a - 8, b + 10, 13, 11); disc(c, '#52b262', a + 9, b + 9, 14, 12); return; }
+    if (r > .45) { disc(c, night ? '#14503f' : '#3f9a52', a - 8, b + 10, 13, 11); disc(c, night ? '#1a6350' : '#52b262', a + 9, b + 9, 14, 12); return; }
     const sway = Math.sin(t * 1.4 + r * 40) * 1.5;
     box(c, '#8a5a3c', a - 3, b - 8, 7, 26);
     for (const [dx, dy, q, col] of [[-12, -14, 16, '#3f9a52'], [13, -16, 16, '#48a85a'], [0, -30, 21, '#5cbd68']]) disc(c, col, a + dx + sway, b + dy, q);
-    disc(c, '#8ddc86', a - 7 + sway, b - 37, 9, 7);
+    if (!night) disc(c, '#8ddc86', a - 7 + sway, b - 37, 9, 7);
+    else { c.globalAlpha = .55; disc(c, '#08202a', a + sway, b - 20, 30, 34); c.globalAlpha = 1; for (let i = 0; i < 14; i++) disc(c, '#ffd86a', a - 24 + some(i, r * 1e4 | 0) * 48 + sway, b - 46 + some(r * 1e4 | 0, i) * 44, 1.8); } // festive lights
     return;
   }
   if (r > .7) return; // open ground
   const s = T * (.26 + r * .18), H = 14 + some(r * 1e5 | 0, 5) * 34, base = b + T * .3, top = base - H, d = T * .26;
+  if (night) return nightBlock(c, a, T, base, s, H, d, r, t);
   box(c, '#0f3a4a24', a - s + 7, base - 4, 2 * s, 9);
   box(c, '#bfeee4b8', a - s, top, 2 * s, H);                                        // front
   c.fillStyle = '#e4fbf5d0'; c.beginPath(); c.moveTo(a - s, top); c.lineTo(a - s + 9, top - d); c.lineTo(a + s + 9, top - d); c.lineTo(a + s, top); c.fill(); // roof

@@ -24,12 +24,12 @@ export function camera(w, h) {
 }
 
 // Sky colours by the hour on the phone: night, dawn, day, dusk.
-const SKIES = [[0, '#14244a', '#3d6a8a'], [6, '#7cc4f2', '#e4f6fb'], [20, '#14244a', '#3d6a8a']];
+const SKIES = [[0, '#050a18', '#123048'], [6, '#7cc4f2', '#e4f6fb'], [19, '#050a18', '#123048']];
 export function sky(c, cam, hour, t) {
   const [, up, low] = SKIES.reduce((a, s) => hour >= s[0] ? s : a), H = Math.max(40, cam.top + 2);
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, up); g.addColorStop(1, low);
   c.fillStyle = g; c.fillRect(0, 0, cam.w, H);
-  const night = hour >= 20 || hour < 6;
+  const night = hour >= 19 || hour < 6;
   c.fillStyle = night ? '#fff' : '#ffffffd0';
   if (night) for (let i = 0; i < 40; i++) c.fillRect((i * 97.3) % cam.w, (i * 53.9) % (H * .8), 2, 2);
   else for (let i = 0; i < 4; i++) {
@@ -108,6 +108,16 @@ export function cubes(c, t) {
   const col = ['#d6c4ff', '#8a6cff', '#4d7fe0'], lift = Math.sin(t * 2) * 3 - 68;
   for (const [x, y, s] of [[-14, 6, 13], [14, 6, 13], [0, -8, 15], [0, 14, 13]]) cube(c, x, lift + y, s, col);
   for (let i = 0; i < 5; i++) { const a = t * .7 + i * TAU / 5; cube(c, Math.cos(a) * 38, lift + Math.sin(a) * 18, 6); }
+}
+/** A Terminal: a lit screen on a stand, marking a place you found Wi-Fi. Dark while it cools down. */
+export function terminal(c, t, ready) {
+  const col = ready ? '#8effc0' : '#9aa9b8';
+  base(c, t, col);
+  c.fillStyle = '#dbe9f4'; c.fillRect(-4, -38, 8, 38);
+  c.fillStyle = '#14304a'; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.roundRect(-30, -84, 60, 46, 6); c.fill(); c.stroke();
+  c.fillStyle = col; for (let i = 0; i < 3; i++) c.fillRect(-21, -75 + i * 11, ready ? 14 + ((t * 2 + i) % 3) * 11 : 14, 4);
+  c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.globalAlpha = ready ? .4 + .6 * ((t * 2 - i + 9) % 3 < 1) : .4; c.beginPath(); c.arc(0, -92, 7 + i * 9, Math.PI * 1.25, Math.PI * 1.75); c.stroke(); }
+  c.globalAlpha = 1;
 }
 /** Tick marks round the range ring, like a dial. */
 export function dial(c, x, y, r) {

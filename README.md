@@ -10,7 +10,7 @@ An original AR walking game with real-time grid battles. This is an early proof 
 2. Open the downloaded file. If Android asks, allow your browser to install apps.
 3. Tap **Install**. Play Protect may warn that it does not know the developer.
 
-The game asks for the camera and your location only when you turn those features on, and works without them. Real streets, if you agree to it, sends your position rounded to about 200 m to OpenStreetMap to fetch the map.
+The game asks for the camera and your location only when you turn those features on, and works without them. Real streets, if you agree to it, sends your position rounded to about 200 m to OpenStreetMap to fetch the map. Joining Wi-Fi while walking with GPS marks a Terminal there; the game reads only that you are on Wi-Fi, not the network's name, and the list of places stays on your device.
 
 To move to a newer test build, remove the old app first. This erases your progress.
 

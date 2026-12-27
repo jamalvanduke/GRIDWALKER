@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.hero.model]") == ["Ada", "strider"]
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
     pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
-    pg.wait_for_selector("#res.on"); assert "New robot part" in pg.inner_text("#rp"); pg.click("#rb")
+    pg.wait_for_selector("#res.on"); assert "New Digitar part" in pg.inner_text("#rp"); pg.click("#rb")
     menu(pg, "#bAlb"); pg.wait_for_function("document.querySelector('#beasts img.painted')?.naturalWidth>0"); pg.click("#alb .back")
     menu(pg, "#bGarage"); pg.click("#slots [data-set=conelet]")
     assert "conelet" in pg.evaluate("Object.values(gridwalkers.S.parts)"); cx.close(); print("ok  courier, part drop, garage")
@@ -38,7 +38,7 @@ with sync_playwright() as p:
     cx, pg = page()
     pg.wait_for_timeout(200); pg.mouse.click(*pg.evaluate("gridwalkers.screenOf(22,20).slice(0,2)")); pg.wait_for_selector("#ar.on"); pg.click("#aSkip"); pg.wait_for_function("gridwalkers.B")
     pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
-    pg.wait_for_selector("#res.on"); assert "debugged" in pg.inner_text("#rt").lower()
+    pg.wait_for_selector("#res.on"); assert "deleted" in pg.inner_text("#rt").lower()
     assert pg.evaluate("gridwalkers.S.bits.conelet") >= 9
     pg.click("#rb"); print("ok  walk, battle, Bits")
 
@@ -75,6 +75,12 @@ with sync_playwright() as p:
     menu(pg, "#bStreets"); menu(pg, "#bGPS"); pg.wait_for_selector("#osm:not([hidden])")
     assert len(sent) == 1 and "33.90087" not in sent[0] and "18.50093" not in sent[0]
     menu(pg, "#bStreets"); assert pg.is_hidden("#osm"); cx.close(); print("ok  real streets")
+    # joining Wi-Fi while GPS is on leaves a Terminal there; jacking in fills the energy
+    cx, pg = page(permissions=["geolocation"], geolocation={"latitude": -33.90087, "longitude": 18.50093, "accuracy": 5})
+    pg.evaluate("Object.defineProperty(navigator,'connection',{configurable:true,value:{type:'wifi'}})")
+    menu(pg, "#bGPS"); pg.wait_for_function("gridwalkers.S.terms?.length==1")
+    pg.evaluate("(()=>{const W=gridwalkers.W;gridwalkers.walkTo(W.x,W.y,{kind:'term',x:W.x,y:W.y,ref:gridwalkers.S.terms[0]})})()")
+    pg.wait_for_function("gridwalkers.S.energy==100&&gridwalkers.S.terms[0].cd>Date.now()"); cx.close(); print("ok  wi-fi terminal")
     # live map: the compass turns it, and the AR view shows things in their real directions
     cx, pg = page(permissions=["camera"])
     pg.evaluate("dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute',{alpha:270,beta:0,gamma:0,absolute:true}))")
@@ -104,7 +110,7 @@ with sync_playwright() as p:
     cx, pg = page()
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
     pg.evaluate("()=>{const B=gridwalkers.B;B.p.ch=6;B.en[0].hp=1;B.en[0].st=9;B.p.c=B.en[0].c;gridwalkers.capture()}")
-    pg.wait_for_selector("#res.on"); assert "tamed" in pg.inner_text("#rt").lower()
+    pg.wait_for_selector("#res.on"); assert "debugged" in pg.inner_text("#rt").lower()
     assert pg.evaluate("gridwalkers.S.own.conelet") == 1; pg.click("#rb")
     pg.evaluate("()=>{gridwalkers.walked(600);gridwalkers.S.own.dart=4}")
     pg.wait_for_timeout(300); assert pg.evaluate("gridwalkers.S.traderUntil>Date.now()&&gridwalkers.S.energy==100")

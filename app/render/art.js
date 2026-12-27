@@ -112,9 +112,9 @@ export function botKey(parts,broken=[],frame=''){const k=`bot|${SLOTS.map(s=>par
 // The painted robot replaces the drawn one as soon as every painting it needs is in.
 onBotPainted(()=>{for(const k in IC)if(k.startsWith('bot|'))delete IC[k]});
 const FLASH=new WeakMap();
-const flash=im=>{let v=FLASH.get(im);if(v)return v;v=document.createElement('canvas');v.width=im.width;v.height=im.height;const c=v.getContext('2d');c.drawImage(im,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff';c.fillRect(0,0,v.width,v.height);FLASH.set(im,v);return v};
+const flash=(im,col='#fff')=>{let m=FLASH.get(im);if(!m)FLASH.set(im,m={});let v=m[col];if(v)return v;v=m[col]=document.createElement('canvas');v.width=im.width;v.height=im.height;const c=v.getContext('2d');c.drawImage(im,0,0);c.globalCompositeOperation='source-in';c.fillStyle=col;c.fillRect(0,0,v.width,v.height);return v};
 function robot(c,bot,u,o){const[act,amount=1]=(o.pose||'').split('*'),[sx,sy,lean]=POSE.bot[act]?.all||[1,1,0],n=+amount,k=100*u/bot.unit;
- c.transform(1+(sx-1)*n,0,-lean*n,(1+(sy-1)*n)*(o.sq||1),0,0);c.drawImage(o.white?flash(bot.image):bot.image,-bot.x*k,-bot.y*k,bot.image.width*k,bot.image.height*k)}
+ c.transform(1+(sx-1)*n,0,-lean*n,(1+(sy-1)*n)*(o.sq||1),0,0);c.drawImage(o.white?flash(bot.image):o.ghost?flash(bot.image,o.ghost):bot.image,-bot.x*k,-bot.y*k,bot.image.width*k,bot.image.height*k)}
 const IC={};
 const PC={},p2=d=>PC[d]||(PC[d]=new Path2D(d));
 // A pose taken part of the way, or a little past it.
@@ -144,6 +144,13 @@ function painting(c,k,u,o){const im=PAINT[k],h=TALL[k]*u,w=h*im.width/im.height,
  c.transform(1+(sx-1)*n,0,lean*n,(1+(sy-1)*n)*q,0,0);c.drawImage(o.white?silhouette(k):im,-w/2,-h+4*u,w,h)}
 
 // The courier is painted too, when there is a painting for the chosen look.
+// One painting cannot move its arms, so each pose leans, bobs and stretches the whole body:
+// [width, height, lean, step back, lift]. The courier is only ever on the map and in the creator: it breathes and leans
+// into a walk. Fighting is the Digitar's job (see bot.js).
+const STANCE={wind:[1.09,.9,-.09,0,0],strike:[.93,1.08,.16,4,0],b:[1.015,.975,0,0,0]};
+function courier(c,o,stride,u,q){const[act,amount=1]=(o.pose||'').split('*'),n=+amount,[sx,sy,lean,back,lift]=STANCE[act]||(stride?[1,1,.07,0,stride==1?3:0]:[1,1,0,0,0]),
+ breath=o.flat||act||stride||typeof performance=='undefined'?0:Math.sin(performance.now()/420)*.014;
+ c.translate(back*n*u,-lift*n*u);c.transform(1+(sx-1)*n-breath*.5,0,-lean*n,(1+(sy-1)*n+breath)*q,0,0)}
 const HEIGHT=112;onPainted(()=>delete IC.wren);
 
 // A scanned-in Hexling: light rings on the ground, a cyan edge and tint, and thin scan lines.
@@ -162,7 +169,7 @@ function spr(c,k,x,y,s,o={}){const u=s/100,q=o.sq||1;let bot;c.save();c.translat
  if(o.holo!==undefined&&o.holo!==false){hologram(c,k,s,+o.holo||0);c.restore();return}
  if(!o.flat){c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,0,s*.36,s*.1,0,0,TAU);c.fill()}
  if(o.flip)c.scale(-1,1);
- if(/^wren[bs]?[12]?$/.test(k)&&hasPainting(H)){const[,view,stride]=k.match(/^wren([bs]?)([12]?)$/),[act,amount=1]=(o.pose||'').split('*'),n=+amount,[sx,sy]=SWAY[act]||[1,1];c.scale(1+(sx-1)*n,(1+(sy-1)*n)*q);paintedHero(c,H,view=='b'?'back':view=='s'?'side':'front',+stride||0,HEIGHT*u)}
+ if(/^wren[bs]?[12]?$/.test(k)&&hasPainting(H)){const[,view,stride]=k.match(/^wren([bs]?)([12]?)$/);courier(c,o,+stride||0,u,q);paintedHero(c,H,view=='b'?'back':view=='s'?'side':'front',+stride||0,HEIGHT*u)}
  else if(BOTS[k]&&(bot=paintedBot(...BOTS[k])))robot(c,bot,u,o);
  else if(PAINT[k])painting(c,k,u,o);else c.drawImage(bake(k,o.white,o.pose),-OX*u,-OY*u*q,BW*u,BH*u*q);c.restore()}
 // Chip art, where there is a painting for the chip.
