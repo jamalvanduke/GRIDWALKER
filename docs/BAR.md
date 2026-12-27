@@ -13,6 +13,7 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 
 - **Boot-in hook:** selecting a Hexling in the AR overworld boots into a terminal, a seamless cyberpunk transition.
 - **Combat view:** leaves AR completely for a classic 2D grid battle screen.
+- **Landscape battles:** the battle sequence is played with the phone sideways. Movement is on the left; chips and the blaster are on the right.
 
 ## 3. Combat
 
@@ -33,12 +34,4 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 
 ## Where the game differs today
 
-| The Bar | Today |
-|---|---|
-| Any chip, any time, if there is energy | A hand of 3 cards drawn from a deck of 4 to 8 |
-| Movement has its own cooldown | Movement has no cooldown |
-| Capture Chip on a weakened Hexling | Hold the Catch button |
-| Battle leaves AR | The grid is drawn over the camera picture |
-| Walking charges energy | Battle charge refills on a timer |
-| Daily target unlocks a Chip Trader | Kiosks give a free card |
-| Spawns depend on real places | Spawns are random in an invented city |
+See [GAP_REPORT.md](GAP_REPORT.md).

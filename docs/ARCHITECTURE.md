@@ -1,6 +1,6 @@
 # Gridwalkers architecture
 
-Status: proposed. Build step 1 is partly done, in plain JavaScript: rules and card data are in `core/`, screen code is in `app/`, and `createDuel()` runs a two-player battle with tests. Still to do: TypeScript and a build (needs package downloads), splitting `app/main.js` into screens, device and link, and checking determinism on a real phone. No duel screen or server exists yet, and duel health (300) has not been playtested.
+Status: proposed. Build step 1 is partly done, in plain JavaScript: rules and card data are in `core/`, screen code is in `app/`, and `createDuel()` runs a two-player battle with tests. Still to do: TypeScript and a build (needs package downloads), splitting `app/main.js` into screens, device and link, and checking determinism on a real phone. `core/netcode.js` has prediction and server correction, tested with simulated lag. A duel screen and a local duel server (`tools/duel.js`) work on one network. No online server exists yet, and duel health (300) has not been playtested.
 
 Gridwalkers is played in a phone app that connects to a demo server. The phone draws the game and reads the sensors. The server decides what is where, who won and who owns what. Both run the same battle rules from one shared folder.
 
@@ -57,7 +57,7 @@ This is the most important part to get right, because fair rewards and duels bot
 
 - `createBattle(seed, sides, rulesVersion)` returns plain data. `step(state, inputs)` moves it on by one tick, at 30 ticks a second, and returns events such as `hit`, `blocked`, `dazed`, `won`.
 - Deterministic: the same seed and inputs always give the same battle. All randomness comes from the seed, and every tie has a fixed order.
-- Inputs are only: move, play card 1-3, throw on or off, catch on or off.
+- Inputs are only: move, play a chip from the folder, use the Capture Chip, throw on or off.
 - The screen, sound and messages react to events. They never change the battle.
 - Both sides are the same kind of object, facing opposite ways. A Hexling is a side controlled by rules, a player is a side controlled by inputs. That is what makes duels possible without a second battle system.
 - Cards are data built from a few effects: `shot`, `area`, `heal`, `block`, `stun`, `push`, `delay`, `repeat`. All 14 current cards fit these. An unknown card is skipped, never a crash.
@@ -145,17 +145,6 @@ The battle section currently mixes rules with 13 random calls, 9 sounds and 6 sc
 
 Not in the demo: chat, trading, payments, iPhone, background location.
 
-## Pacing problem to fix in step 3
+## Pacing
 
-A simple bot with the starter deck, 27 December 2026:
-
-| Hexling | Cards and throwing | Throwing only |
-|---|---|---|
-| Conelet | 4 s | 9 s |
-| Metermite | 6 s | 11 s |
-| Postling | 6 s | 10 s |
-| Hydratoad | 9 s | 15 s |
-| Signalynx | 11 s | 24 s |
-| Tramipede (boss) | 23 s | 37 s |
-
-The bot aims better than a person, and each figure comes from only one or two battles. Even so, it won every one, including the boss, by holding Throw. Cards and catching need to matter more than holding a button.
+See the table in [GAP_REPORT.md](GAP_REPORT.md).

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Gridwalkers demo</title>
-<meta name="claude:search" content="A playable proof-of-concept augmented reality phone game. Walk a courier through an invented toy city, look around to find Hexlings made from street furniture, and fight them on a tile grid laid over the camera view, using a deck of abilities. Debugged Hexlings drop Bits, used to forge or upgrade ability cards. Bright pink, teal and yellow illustrated look. Also: location game, monster collecting, deck-building action RPG prototype.">
+<meta name="claude:search" content="A playable proof-of-concept augmented reality phone game. Walk a courier through an invented toy city, look around to find Hexlings made from street furniture, and fight them on a flat tile grid using a folder of chips. Debugged Hexlings drop Bits, used to forge or upgrade chips. Bright pink, teal and yellow illustrated look. Also: location game, monster collecting, chip-folder action RPG prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="app/styles.css">
@@ -11,7 +11,7 @@
   <canvas id="mc" aria-label="Map of the city. Tap a street to walk there, or use the arrow keys."></canvas>
   <div class="top"><h1>Gridwalkers</h1><div class="stat"><div id="lv"></div><div id="dist"></div></div></div>
   <div class="bot"><p id="tip" role="status">Tap a street to walk. Tap a Hexling to meet it.</p>
-  <div class="nav"><button id="bBook">Abilities</button><button id="bAlb">Hexlings</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" style="grid-column:1/-1" hidden>Walk with GPS: off</button></div></div>
+  <div class="nav"><button id="bBook">Chips</button><button id="bAlb">Hexlings</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" style="grid-column:1/-1" hidden>Walk with GPS: off</button><button id="bDuel" style="grid-column:1/-1" hidden>Duel a friend</button></div></div>
 </section>
 
 <video id="vid" playsinline muted autoplay aria-hidden="true"></video>
@@ -21,17 +21,24 @@
   <div class="bot"><p id="at" role="status"></p><div class="nav" style="grid-template-columns:minmax(0,1fr)"><button id="aSkip" class="go">Skip the search</button></div></div>
 </section>
 
+<section id="boot" class="scr" aria-label="Booting into the terminal"><pre id="boot-log" role="status"></pre></section>
+
 <section id="fight" class="scr" aria-label="Battle">
   <canvas id="bc"></canvas>
   <div class="pad"><div id="msg" role="status"></div><div class="charge" id="chg"></div><div class="hand" id="hand"></div>
-  <div class="ctl"><div class="dp" id="dp"></div><div class="act"><button id="cat"><i></i><span>Hold to catch</span></button><button id="shot" class="go">Throw</button></div></div></div>
+  <div class="ctl"><div class="dp" id="dp"></div><div class="act"><button id="cat" disabled><span>Capture Chip<br>2 energy</span></button><button id="shot" class="go">Blaster</button></div></div></div>
+  <div id="turn" role="alert" hidden><p>Turn your phone sideways to battle.</p><button id="upright" class="go">Play upright instead</button></div>
 </section>
 
-<section id="book" class="scr sheet"><div><header><h1>Abilities</h1><button class="back go">Back to map</button></header>
-  <h2 id="dh"></h2><div class="grid" id="deck"></div><h2>Tap to add from your collection</h2><div class="grid" id="own"></div></div></section>
+<section id="book" class="scr sheet"><div><header><h1>Chips</h1><button class="back go">Back to map</button></header>
+  <h2 id="dh"></h2><div class="grid" id="deck"></div><h2>Tap to add from your collection</h2><div class="grid" id="own"></div><h2 id="ch"></h2><div class="grid" id="craft"></div></div></section>
 <section id="alb" class="scr sheet"><div><header><h1>Hexlings</h1><button class="back go">Back to map</button></header>
-  <h2>Your playtest numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Debug a Hexling to collect its Bits. Catching one gives double. Forge a card first, then upgrade it: every copy gets 25% stronger per level.</p><div class="grid" id="beasts"></div>
-  <h2>Start over</h2><p>This clears your abilities, catches and distance on this device.</p><button id="reset">Reset progress</button></div></section>
+  <h2>Your playtest numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Debug a Hexling to collect its Bits. Capturing one also gives you its chip. Forge a chip first, then upgrade it: the chip gets 25% stronger per level.</p><div class="grid" id="beasts"></div>
+  <h2>Start over</h2><p>This clears your chips, catches and distance on this device.</p><button id="reset">Reset progress</button></div></section>
+<section id="trade" class="scr sheet"><div><header><h1>Chip Trader</h1><button class="back go">Back to map</button></header>
+  <h2 id="tg"></h2><p id="tr" role="status"></p><button id="tgo" class="go">Trade</button></div></section>
+<section id="duel" class="scr sheet"><div><header><h1>Duel</h1><button class="back go">Back to map</button></header>
+  <h2>Both players type the same room code</h2><input id="room" maxlength="12" autocomplete="off" autocapitalize="off" aria-label="Room code"><button id="join" class="go">Join</button><p id="ds" role="status"></p></div></section>
 <section id="res" class="scr" role="dialog" aria-modal="true"><div><img id="ri" alt=""><h2 id="rt"></h2><p id="rp"></p><button id="rb" class="go">Back to map</button></div></section>
 
 <script type="module" src="app/main.js"></script></body></html>

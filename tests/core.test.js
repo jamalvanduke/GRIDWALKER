@@ -5,7 +5,7 @@ import { createBattle, createDuel, step, DUEL_HP } from '../core/battle.js';
 import { CR, ST } from '../core/content.js';
 
 const deck = ['dart', 'dart', 'dart', 'bollard', 'puddle', 'espresso', 'lamp', 'sweep'];
-const inputsAt = i => ({ actions: i % 40 == 0 ? [{ play: i % 3 }] : i % 17 == 0 ? [{ move: [i % 2 ? 1 : -1, 0] }] : [], shot: true, catch: i % 300 > 250 });
+const inputsAt = i => ({ actions: i % 40 == 0 ? [{ play: i % 3 }] : i % 17 == 0 ? [{ move: [i % 2 ? 1 : -1, 0] }] : i % 301 == 0 ? [{ capture: true }] : [], shot: true });
 function run(opts, limit = 6000) {
   const s = createBattle({ deck, ...opts });
   const events = [];
@@ -31,7 +31,7 @@ test('every card can be played, and an unknown card is skipped', () => {
   }
 });
 test('core uses no screen, clock or unseeded randomness', () => {
-  for (const f of ['battle.js', 'content.js']) {
+  for (const f of ['battle.js', 'content.js', 'world.js', 'netcode.js']) {
     const src = readFileSync(new URL(`../core/${f}`, import.meta.url), 'utf8');
     for (const banned of [/\bdocument\b/, /\bwindow\b/, /\bfetch\(/, /Math\.random/, /\bDate\b/]) assert.doesNotMatch(src, banned, `${f} ${banned}`);
   }
@@ -65,4 +65,43 @@ test('a bollard blocks the other player, not its owner', () => {
   for (let i = 0; i < 30; i++) step(s);
   assert.equal(s.en[0].hp, DUEL_HP);
   assert.equal(s.blk[0].hp, 30);
+});
+
+test('steps wait for their own cooldown and cost no energy', () => {
+  const s = createBattle({ seed: 1, kind: 'conelet', deck });
+  const energy = s.p.ch;
+  step(s, { actions: [{ move: [1, 0] }] });
+  step(s, { actions: [{ move: [-1, 0] }] });
+  assert.equal(s.p.c, 2);
+  for (let i = 0; i < 8; i++) step(s);
+  assert.equal(s.p.c, 1);
+  assert.ok(s.p.ch >= energy);
+});
+test('a chip can be used again as soon as there is energy', () => {
+  const s = createBattle({ seed: 1, kind: 'tramipede', deck: ['dart'] });
+  s.p.ch = 6;
+  const played = [];
+  for (let i = 0; i < 3; i++) played.push(...step(s, { actions: [{ play: 0 }] }).filter(e => e.type == 'played'));
+  assert.equal(played.length, 3);
+});
+test('the Capture Chip tames only a weakened Hexling in your lane', () => {
+  const s = createBattle({ seed: 1, kind: 'conelet', deck });
+  s.p.ch = 6;
+  step(s, { actions: [{ capture: true }] });
+  assert.equal(s.en.length, 1);
+  assert.ok(s.p.ch >= 6 - .1, 'nothing spent');
+  s.en[0].hp = 1; s.en[0].st = 9; s.p.c = s.en[0].c;
+  step(s, { actions: [{ capture: true }] });
+  assert.equal(s.en.length, 0);
+  assert.equal(s.won[0][1], 1);
+});
+
+test('blaster hits never shield a rival from chips', () => {
+  const s = createDuel({ seed: 1, decks: [['dart'], ['dart']] });
+  while (s.en[0].hp == s.en[0].max) step(s, { shot: true });
+  const hp = s.en[0].hp;
+  s.p.ch = 6;
+  step(s, { actions: [{ play: 0 }] });
+  for (let i = 0; i < 20; i++) step(s);
+  assert.ok(hp - s.en[0].hp >= 30, 'the dart landed');
 });

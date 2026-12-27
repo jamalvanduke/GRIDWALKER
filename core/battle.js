@@ -7,6 +7,12 @@ import { ST, CR, pw, low } from './content.js';
 
 export const TICK = 1 / 30;
 export const DUEL_HP = 300; // not playtested yet
+export const LANES = 3;
+export const FOLDER = 6; // chips a folder holds, one of each (provisional)
+export const MOVE_CD = .2; // seconds between steps
+export const CAPTURE_COST = 2;
+const CHARGE_RATE = .75, THROW_DAMAGE = 4;
+const HP_SCALE = 10, HEXLING_DAMAGE = .4; // tuned with a scripted player, not people
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function rand(s) { // mulberry32, state kept in the battle
@@ -23,26 +29,25 @@ const dir = side => side ? 1 : -1; // which way this side's shots travel
 const empty = seed => ({ rng: seed >>> 0, t: 0, pr: [], tel: [], blk: [], late: [], won: [], told: false, over: false, lost: false, done: false, end: 0, ev: [] });
 
 function makePlayer(s, { id, side, hp, deck, levels = {}, charge = 2.5 }) {
-  const cards = deck.filter(k => ST[k]);
-  while (cards.length < 4) cards.push('dart');
-  for (let i = cards.length - 1; i > 0; i--) { const j = ri(s, i + 1); [cards[i], cards[j]] = [cards[j], cards[i]]; }
-  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, ch: charge, cd: 0, cat: 0, tg: null, hand: cards.slice(0, 3), q: cards.slice(3), levels: { ...levels } };
+  const folder = [...new Set(deck.filter(k => Object.hasOwn(ST, k)))].slice(0, FOLDER);
+  if (!folder.length) folder.push('dart');
+  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, ch: charge, cd: 0, mcd: 0, want: null, folder, levels: { ...levels } };
 }
 
 /** A Hexling battle. */
-export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost = false }) {
+export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost = false, charge }) {
   const s = empty(seed);
   const kinds = [kind];
   if (kind != 'tramipede' && level > 2 && rand(s) < .45) kinds.push(pick(s, ['conelet', 'postling', 'metermite']));
   s.en = kinds.map((k, i) => {
-    const hp = Math.round(CR[k].hp * 2.1 * (1 + (level - 1) * .06));
-    return { id: i + 1, side: 1, k, c: i ? 0 : 2, r: i ? 0 : 1, hp, max: hp, mt: 1, at: 1.6 + i, st: 0, n: false };
+    const hp = Math.round(CR[k].hp * HP_SCALE * (1 + (level - 1) * .06));
+    return { id: i + 1, side: 1, k, c: i ? 0 : 1, r: i ? 0 : 1, hp, max: hp, mt: 1, at: 1.6 + i, st: 0, n: false };
   });
-  s.p = makePlayer(s, { id: 0, side: 0, hp: 100 + (level - 1) * 8, deck, levels, charge: boost ? 5 : 2.5 });
+  s.p = makePlayer(s, { id: 0, side: 0, hp: 100 + (level - 1) * 8, deck, levels, charge: charge ?? (boost ? 5 : 2.5) });
   return s;
 }
 
-/** Player against player. Card levels are always 1, so deck and skill decide it. */
+/** Player against player. Chip levels are always 1, so folder and skill decide it. */
 export function createDuel({ seed, decks }) {
   const s = empty(seed);
   s.p = makePlayer(s, { id: 0, side: 0, hp: DUEL_HP, deck: decks[0] });
@@ -62,7 +67,8 @@ const nearest = side => (a, b) => (b.r - a.r) * (side ? -1 : 1) || a.hp - b.hp;
 const inCol = (s, side, c) => foes(s, side).filter(e => e.c == c).sort(nearest(side));
 const front = (s, side) => foes(s, side).sort(nearest(side))[0];
 const column = (side, c) => rows(side).map(r => [c, r]);
-const allCells = side => [0, 1, 2, 3].flatMap(c => column(side, c));
+const lanes = [...Array(LANES).keys()];
+const allCells = side => lanes.flatMap(c => column(side, c));
 
 function remove(s, e, caught) {
   s.en = s.en.filter(o => o != e);
@@ -71,7 +77,6 @@ function remove(s, e, caught) {
     s.won.push([e.k, caught ? 1 : 0, bits]);
     emit(s, 'down', { k: e.k, caught, bits, c: e.c, r: e.r });
   }
-  if (s.p.tg === e.id) s.p.tg = null;
   if (!s.en.length && !s.over) { s.over = true; s.end = 1; }
 }
 /** All damage goes through here. */
@@ -83,7 +88,6 @@ function hurt(s, u, d) {
     if (u.hp <= 0) remove(s, u, false);
     return;
   }
-  if (u.cat > 0) { u.cat = 0; emit(s, 'catchBroken'); }
   emit(s, 'hurt', { d });
   if (u.hp <= 0) { u.hp = 0; s.over = true; s.lost = true; s.end = .7; }
 }
@@ -92,6 +96,7 @@ function strike(s, u, d) {
   if (u.k === undefined) {
     if (u.inv > 0) return;
     u.inv = .6;
+    if (s.en[0]?.k) d = Math.round(d * HEXLING_DAMAGE); // Hexling battles only, not duels
   }
   hurt(s, u, d);
 }
@@ -99,17 +104,17 @@ function strike(s, u, d) {
 const shoot = (s, u, c, speed, d, k) => s.pr.push({ c, y: u.r + dir(u.side) * .4, v: dir(u.side) * speed, d, k, side: u.side });
 const warn = (s, side, cells, t, d) => s.tel.push({ side, cells, t, m: t, d });
 
-// What each card does, for whichever side plays it.
+// What each chip does, for whichever side plays it.
 const USE = {
   dart(s, u) { shoot(s, u, u.c, 11, 30, 'dart'); },
   bollard(s, u) { s.blk = s.blk.filter(b => b.c != u.c || b.side != u.side); s.blk.push({ c: u.c, hp: 60, side: u.side }); },
   puddle(s, u) { foes(s, u.side).forEach(e => e.st = 1.5); beam(s, allCells(1 - u.side), '#8fd3d6'); },
   espresso(s, u) { u.hp = Math.min(u.max, u.hp + 35); emit(s, 'heal', { d: 35, side: u.side }); },
   lamp(s, u) { beam(s, column(1 - u.side, u.c), '#ffd23f'); inCol(s, u.side, u.c).forEach(e => hurt(s, e, 60)); },
-  sweep(s, u) { const f = front(s, u.side); if (!f) return; beam(s, [0, 1, 2, 3].map(c => [c, f.r]), '#ffb52e'); foes(s, u.side).filter(e => e.r == f.r).forEach(e => hurt(s, e, 40)); },
+  sweep(s, u) { const f = front(s, u.side); if (!f) return; beam(s, lanes.map(c => [c, f.r]), '#ffb52e'); foes(s, u.side).filter(e => e.r == f.r).forEach(e => hurt(s, e, 40)); },
   roadworks(s, u) { const e = front(s, u.side); if (!e) return; e.st = Math.max(e.st, .5); beam(s, [[e.c, e.r]], '#ffb52e'); later(s, .45, 'roadworks', { side: u.side, c: e.c, r: e.r }); },
   gust(s, u) { beam(s, allCells(1 - u.side), '#fff'); foes(s, u.side).forEach(e => hurt(s, e, 45)); },
-  conelet(s, u) { for (const c of [u.c - 1, u.c, u.c + 1]) if (c >= 0 && c < 4) shoot(s, u, c, 9, pw(20, lv(u, 'conelet')), 'conelet'); },
+  conelet(s, u) { for (const c of [u.c - 1, u.c, u.c + 1]) if (c >= 0 && c < LANES) shoot(s, u, c, 9, pw(20, lv(u, 'conelet')), 'conelet'); },
   metermite(s, u) { const e = front(s, u.side); if (!e) return; e.st = 2.5; beam(s, [[e.c, e.r]], '#ffd23f'); hurt(s, e, pw(25, lv(u, 'metermite'))); },
   hydratoad(s, u) { beam(s, column(1 - u.side, u.c), '#8fd3d6'); inCol(s, u.side, u.c).forEach(e => { e.r = u.side ? 5 : 0; hurt(s, e, pw(50, lv(u, 'hydratoad'))); }); },
   postling(s, u) { for (let i = 0; i < 5; i++) later(s, i * .13, 'letter', { id: u.id }); },
@@ -130,11 +135,11 @@ function attack(s, e) {
   if (e.k == 'conelet') shoot(s, e, e.c, 4.2, 12, 'conelet');
   else if (e.k == 'metermite') warn(s, 1, [[p.c, p.r]], .85, 15);
   else if (e.k == 'postling') { shoot(s, e, e.c, 6, 9, 'letter'); later(s, .22, 'secondPost', { id: e.id }); }
-  else if (e.k == 'hydratoad') warn(s, 1, [0, 1, 2, 3].map(c => [c, p.r]), .95, 16);
+  else if (e.k == 'hydratoad') warn(s, 1, lanes.map(c => [c, p.r]), .95, 16);
   else if (e.k == 'signalynx') warn(s, 1, mine(e.c), .8, 20);
   else if (e.n = !e.n) { // tramipede: one safe column
-    const safe = (p.c + 1 + ri(s, 3)) % 4, keep = Math.abs(safe - p.c) > 2 ? p.c : safe;
-    warn(s, 1, [0, 1, 2, 3].filter(c => c != keep).flatMap(mine), 1.25, 24);
+    const safe = (p.c + 1 + ri(s, LANES - 1)) % LANES;
+    warn(s, 1, lanes.filter(c => c != safe).flatMap(mine), 1.25, 24);
   } else { warn(s, 1, [[p.c, p.r]], .8, 15); later(s, .45, 'secondCoin', { cells: [[p.c, p.r]] }); }
   emit(s, 'attack');
 }
@@ -143,35 +148,42 @@ function wander(s, e) {
   e.mt = CR[e.k].mv * (.75 + rnd(s, .5));
   let c = e.c, r = e.r;
   if (rand(s) < .45) c += Math.sign(p.c - c); else if (rand(s) < .5) c += pick(s, [-1, 1]); else r += pick(s, [-1, 1]);
-  c = clamp(c, 0, 3); r = clamp(r, 0, 2);
+  c = clamp(c, 0, LANES - 1); r = clamp(r, 0, 2);
   if (!s.en.some(o => o != e && o.c == c && o.r == r)) { e.c = c; e.r = r; }
 }
 
+function walk(s, u) {
+  // one square along one axis, whatever the input claims
+  const dc = Math.sign(u.want[0]) || 0, dr = dc ? 0 : Math.sign(u.want[1]) || 0;
+  const c = clamp(u.c + dc, 0, LANES - 1), r = clamp(u.r + dr, rows(u.side)[0], rows(u.side)[2]);
+  u.want = null;
+  if (c != u.c || r != u.r) { u.c = c; u.r = r; u.mcd = MOVE_CD; emit(s, 'moved', { side: u.side }); }
+}
+function spend(s, u, card, cost) {
+  if (u.ch < cost) { emit(s, 'noCharge', { card, side: u.side }); return false; }
+  u.ch -= cost;
+  return true;
+}
 function act(s, u, a) {
   if (s.over || u.st > 0) return;
-  if (a.move) {
-    const c = clamp(u.c + a.move[0], 0, 3), r = clamp(u.r + a.move[1], rows(u.side)[0], rows(u.side)[2]);
-    if (c != u.c || r != u.r) { u.c = c; u.r = r; emit(s, 'moved', { side: u.side }); }
-  } else if (a.play != null) {
-    const k = u.hand[a.play];
-    if (!k) return;
-    if (u.ch < ST[k].c) return emit(s, 'noCharge', { card: k, side: u.side });
-    u.ch -= ST[k].c; u.q.push(k); u.hand[a.play] = u.q.shift();
-    emit(s, 'played', { card: k, side: u.side });
-    USE[k](s, u);
+  if (a.move) { // one step may wait for the cooldown; a newer one replaces it
+    u.want = a.move;
+    if (u.mcd <= 0) walk(s, u);
+  } else if (a.capture) {
+    const e = inCol(s, u.side, u.c).find(e => e.k && low(e));
+    if (!e) return emit(s, 'noTarget', { side: u.side });
+    if (spend(s, u, 'capture', CAPTURE_COST)) remove(s, e, true);
+  } else if (Number.isInteger(a.play)) {
+    const k = u.folder[a.play];
+    if (k && spend(s, u, k, ST[k].c)) { emit(s, 'played', { card: k, side: u.side }); USE[k](s, u); }
   }
 }
-// A player's charge, catching and throwing for one tick.
+// A player's energy, movement cooldown and throwing for one tick.
 function play(s, u, input, dt) {
-  u.ch = Math.min(6, u.ch + dt * .75); u.inv -= dt; u.cd -= dt;
-  if (u.st > 0) { u.st -= dt; u.cat = 0; u.tg = null; return; }
-  const can = inCol(s, u.side, u.c).find(e => e.k && low(e));
-  if (input.catch && can) {
-    if (!u.cat) emit(s, 'catchStart');
-    u.tg = can.id; u.cat += dt / 1.15;
-    if (u.cat >= 1) { remove(s, can, true); u.cat = 0; u.tg = null; }
-  } else { u.cat = 0; u.tg = null; }
-  if (input.shot && !u.cat && u.cd <= 0) { u.cd = .27; shoot(s, u, u.c, 12, 6, 'ball'); emit(s, 'thrown', { side: u.side }); }
+  u.ch = Math.min(6, u.ch + dt * CHARGE_RATE); u.inv -= dt; u.cd -= dt; u.mcd -= dt;
+  if (u.st > 0) { u.st -= dt; u.want = null; return; }
+  if (u.want && u.mcd <= 0) walk(s, u);
+  if (input.shot && u.cd <= 0) { u.cd = .27; shoot(s, u, u.c, 12, THROW_DAMAGE, 'ball'); emit(s, 'thrown', { side: u.side }); }
 }
 
 function fly(s, b, dt) {
@@ -181,14 +193,15 @@ function fly(s, b, dt) {
   if (block) { block.hp -= b.d; b.x = 1; emit(s, 'blocked'); if (block.hp <= 0) s.blk.splice(s.blk.indexOf(block), 1); }
   else {
     const e = inCol(s, b.side, b.c).find(e => down ? y0 <= e.r + .3 && b.y >= e.r - .3 : b.y <= e.r + .25 && y0 >= e.r - .3);
-    if (e) { b.x = 1; strike(s, e, b.d); }
+    // the blaster gives no safety: otherwise it would shield a rival from your own chips
+    if (e) { b.x = 1; (b.k == 'ball' ? hurt : strike)(s, e, b.d); }
   }
   if (b.y < -1 || b.y > 6) b.x = 1;
 }
 
 /**
  * Moves the battle on by one tick and returns what happened.
- * inputs: { actions: [{move:[dx,dy]} | {play:0-2}], shot: bool, catch: bool }
+ * inputs: { actions: [{move:[lanes,rows]} | {play:folderIndex} | {capture:true}], shot: bool }
  * `other` is the second player's inputs in a duel. Moves are in board directions.
  */
 export function step(s, inputs = {}, other = {}) {
@@ -211,7 +224,7 @@ export function step(s, inputs = {}, other = {}) {
     if (!e.k) continue;
     if (e.st > 0) { e.st -= dt; continue; }
     e.mt -= dt; e.at -= dt;
-    if (e.mt <= 0 && s.p.tg !== e.id) wander(s, e);
+    if (e.mt <= 0) wander(s, e);
     if (e.at <= 0) { e.at = CR[e.k].at * (.85 + rnd(s, .4)); attack(s, e); }
   }
   for (const t of s.tel) t.t -= dt;

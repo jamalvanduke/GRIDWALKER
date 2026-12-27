@@ -22,7 +22,7 @@ AI tools are allowed for any part of a contribution. You are responsible for wha
 
        pip install playwright && playwright install chromium
        python3 tests/smoke.py
-       node --test tests/core.test.js
+       npm test
 
    On Windows, double-click `run.bat` to start the game.
 
@@ -31,7 +31,7 @@ AI tools are allowed for any part of a contribution. You are responsible for wha
 ## Rules
 
 - Everything must be original or yours to share. No names, characters, art, music or maps from Mega Man, Pokemon or any other franchise. This applies to AI output too.
-- Keep it working on a phone in portrait, and without camera, GPS or motion sensors.
+- Keep it working on a phone (battles sideways, everything else upright), and without camera, GPS or motion sensors.
 - Never record or upload the camera feed.
 - Keep existing saves loading.
 - Do not commit passwords, keys or personal data.
