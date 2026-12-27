@@ -79,3 +79,8 @@
 .scan #near img{filter:brightness(0) invert(1) sepia(1) saturate(6) hue-rotate(140deg)}
 #map .scan #near{background:none}
 .scan #near small{color:#cdefff}
+
+/* a chip that was just played: a shade that drains away, with the seconds left */
+#hand .card{position:relative;overflow:hidden}
+#hand .card::after{content:attr(data-cool);position:absolute;left:0;right:0;bottom:0;height:calc(var(--cool,0) * 100%);display:flex;align-items:center;justify-content:center;background:#04101ccc;color:#fff;font:800 18px Figtree,sans-serif;pointer-events:none}
+#hand .card[data-cool=""]::after,#hand .card:not([data-cool])::after{display:none}

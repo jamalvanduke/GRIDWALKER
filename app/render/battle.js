@@ -2,8 +2,8 @@
 // board lanes top to bottom. No game rules here: it only shows the state it is given.
 import { LANES } from '../../core/battle.js';
 import { low, CR } from '../../core/content.js';
-import { spr, botKey, TALL } from './art.js';
-import { paintedBot } from './bot.js';
+import { spr, TALL } from './art.js';
+import { drawRig, joints, play, pose as movePose } from './rig.js';
 import { SLOTS, STOCK } from '../../core/parts.js';
 import { chipEffect } from './effects.js';
 import { stage } from './stages.js';
@@ -168,6 +168,16 @@ function boom(c, x, y, t) {
 function mirror(c, key, x, y, size, look) {
   c.save(); c.translate(x, y); c.scale(1, -.7); c.globalAlpha *= .22; spr(c, key, 0, 0, size, { ...look, flat: 1 }); c.restore();
 }
+// The Digitar standing on (x, y), with its shadow and reflection. way: 1 facing right, -1 left.
+function digitar(c, x, y, unit, way, parts, torso, broken, q, flat, bare) {
+  c.save(); c.translate(x, y); c.scale(way * unit, unit);
+  if (!bare) {
+    c.save(); c.scale(1, -.7); c.globalAlpha *= .2; drawRig(c, parts, torso, broken, q, flat || (parts.legs == 'rival' ? '#ff5a4a' : '#3fa8ff')); c.restore();
+    c.fillStyle = '#00081088'; c.beginPath(); c.ellipse(q.hx, 1, 30, 6, 0, 0, 7); c.fill();
+  }
+  drawRig(c, parts, torso, broken, q, flat);
+  c.restore();
+}
 // Sprites are drawn in from the feet up as the battle opens.
 function appear(c, t, x, y, draw) {
   const k = (t - .15) / .55;
@@ -196,7 +206,10 @@ function defeat(c, f, x, y, calm, from) {
       for (let i = 0; i < 3; i++) { const q = k * 2.4 - i * .28; if (q > 0 && q < 1) fade(c, q * 1.5, () => halo(c, x, mid, 42 * (1 - q) + 6, 22 * (1 - q) + 3, '#8ffaf2', 1.8)); }
       for (let i = 0; i < 12; i++) { const q = k * 1.7 - rand(i) * .5; if (q <= 0 || q >= 1) continue; const a = i * 2.4 + q * 5, far = 34 * (1 - q); twinkle(c, x + Math.cos(a) * far, mid + Math.sin(a) * far * .7, 2 + 2 * (1 - q), i % 2 ? '#fff' : '#ffd23f'); }
     }
-    if (s > 0) spr(c, f.die, x, y - (1 - s) * 20, size * s, { px: size, white: calm ? 0 : Math.floor(f.t * 20) % 2 });
+    if (s > 0) {
+      c.save(); c.translate(x, mid - (1 - s) * 14); if (!calm) c.rotate((1 - s) * (1 - s) * 13);
+      spr(c, f.die, 0, size * s * (TALL[f.die] || 100) / 200, size * s, { px: size, flat: 1, white: calm ? 0 : Math.floor(f.t * 20) % 2 }); c.restore();
+    }
     else {
       if (!calm) { bloom(c, x, up, 30 * Math.max(.4, 1.5 - k), '#ffd23f', 1); for (let i = 0; i < 8; i++) needle(c, x, up, i * Math.PI / 4 + f.t * 2, 12, 24 + (i % 2) * 7, 3, '#fff1b8'); }
       box(c, INK, x - 9, up - 11, 18, 23); box(c, '#ffd23f', x - 8, up - 10, 16, 21); box(c, '#2c4a63', x - 6, up - 8, 12, 12); spr(c, f.die, x, up + 3, 11, { px: 14, flat: 1 });
@@ -206,11 +219,7 @@ function defeat(c, f, x, y, calm, from) {
     return;
   }
   if (calm) return;
-  for (let i = 0; i < 9; i++) {
-    const top = y + 8 - (i + 1) * 8, slide = (i % 2 ? 1 : -1) * k * k * 44;
-    c.save(); c.beginPath(); c.rect(x + slide - 45, top, 90, Math.max(1, 8 * (1 - k))); c.clip();
-    spr(c, f.die, x + slide, y, size, { px: size, white: Math.floor(f.t * 24) % 2, pose: 'wind', flat: 1 }); c.restore();
-  }
+  shatter(c, f, x, y, size);
   bloom(c, x, mid, 30, '#8effa0', (1 - k) * .8);
   for (let i = 0; i < 16; i++) {
     const q = k * 1.2 - rand(i + 80) * .3; if (q <= 0 || q >= 1) continue;
@@ -285,6 +294,65 @@ function chipBar(c, p, w, h, t, calm) {
   text(c, String(Math.floor(ch)), hx, dy - 4.5, { k: 1.05, col: '#ffd23f', align: 'center' });
 }
 
+// ---------- How a Hexling moves. Its painting cannot bend, so the whole of it hovers, coils, lunges and reels.
+const FLYERS = ['metermite', 'driftshell', 'voidphantom', 'sonarfinch'];
+function stance(e, t, calm, rival) {
+  const m = e.anim || (e.anim = { at: e.at, hp: e.hp, hit: -9, hurt: -9 });
+  const big = m.hp - e.hp;
+  if (e.at > m.at + .2) m.hit = t;
+  if (big > 0) m.hurt = t;
+  m.at = e.at; m.hp = e.hp;
+  const s = { x: 0, lift: 0, turn: 0, sx: 1, sy: 1, wind: 0, big };
+  if (calm) return s;
+  if (rival) return s;
+  const id = e.id * 1.7, fly = FLYERS.includes(e.k), breath = Math.sin(t * 3.4 + id);
+  if (fly) { s.lift = 6 + Math.sin(t * 2.6 + id) * 3; s.turn = Math.sin(t * 1.9 + id) * .05; }
+  s.sx = 1 - breath * .025; s.sy = 1 + breath * .035;
+  if (e.st > 0) s.turn += Math.sin(t * 17) * .07;
+  else if (e.at < .55) { // coil back and tremble
+    const k = 1 - Math.max(0, e.at) / .55; s.wind = k;
+    s.x += 7 * k + Math.sin(t * 70) * 1.3 * k; s.turn += .17 * k; s.sx *= 1 + .13 * k; s.sy *= 1 - .13 * k;
+  }
+  const since = t - m.hit;
+  if (since < .36) { // spring at you, hang there, fall back
+    const k = since < .1 ? since / .1 : since < .18 ? 1 : 1 - (since - .18) / .18, out = k * k * (3 - 2 * k);
+    s.x -= 52 * out; s.lift += 6 * out; s.turn -= .26 * out; s.sx *= 1 + .16 * out; s.sy *= 1 - .08 * out;
+  }
+  const reel = 1 - (t - m.hurt) / .3;
+  if (reel > 0) { s.x += 9 * reel * reel + Math.sin(t * 90) * 2.5 * reel; s.turn += .22 * reel; s.sy *= 1 - .09 * reel; s.sx *= 1 + .06 * reel; }
+  return s;
+}
+// A deleted Hexling flies apart into pieces of itself, each with a lit edge.
+function shatter(c, f, x, y, size) {
+  const k = Math.min(1, f.t / .9), out = 1 - (1 - k) * (1 - k), tall = size * (TALL[f.die] || 100) / 100, wide_ = tall * .9, COLS = 4, ROWS = 5;
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const px = x - wide_ / 2 + (i % COLS + .5) * wide_ / COLS, py = y - tall + (Math.floor(i / COLS) + .5) * tall / ROWS, w = wide_ / COLS, h = tall / ROWS;
+    const a = Math.atan2(py - (y - tall / 2), px - x) + (rand(i + 300) - .5) * .9, far = (14 + rand(i + 330) * 40) * out;
+    c.save(); c.translate(px + Math.cos(a) * far, py + Math.sin(a) * far * .8 + k * k * 30 * rand(i + 360)); c.rotate((rand(i + 390) - .5) * 9 * out);
+    const size_ = 1 - k * .55; c.scale(size_, size_);
+    const shard = () => { c.beginPath(); c.moveTo(-w / 2, -h / 2 + rand(i) * 3); c.lineTo(w / 2, -h / 2); c.lineTo(w / 2 - rand(i + 1) * 4, h / 2); c.lineTo(-w / 2 + rand(i + 2) * 3, h / 2 - 1); c.closePath(); };
+    c.globalAlpha *= Math.min(1, (1 - k) * 1.8);
+    c.save(); shard(); c.clip(); spr(c, f.die, x - px, y - py, size, { px: size, flat: 1, white: f.t < .1 }); c.restore();
+    if (k > .05) { c.globalCompositeOperation = 'lighter'; shard(); c.strokeStyle = i % 3 ? '#46f4ff' : '#8effa0'; c.lineWidth = .9; fade(c, k * 5, () => c.stroke()); }
+    c.restore();
+  }
+}
+
+// ---------- A soft glow off everything bright: a small copy of the frame, squared so only the lights survive, laid back.
+let haze_, beat = 0;
+function neonBloom(c, w, h) {
+  const k = c.getTransform().a || 1, gw = Math.max(1, Math.round(w * k / 7)), gh = Math.max(1, Math.round(h * k / 7));
+  if (!haze_) haze_ = document.createElement('canvas');
+  const fresh = haze_.width != gw || haze_.height != gh;
+  if (fresh) { haze_.width = gw; haze_.height = gh; }
+  if (fresh || beat++ % 3 == 0) { // the glow is soft, so a new copy every third frame is enough
+    const g = haze_.getContext('2d');
+    g.globalCompositeOperation = 'copy'; g.drawImage(c.canvas, 0, 0, Math.min(c.canvas.width, w * k), Math.min(c.canvas.height, h * k), 0, 0, gw, gh);
+    g.globalCompositeOperation = 'multiply'; g.drawImage(haze_, 0, 0);
+  }
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .45; c.imageSmoothingEnabled = true; c.drawImage(haze_, 0, 0, w, h); c.restore();
+}
+
 // ---------- Top bar: you on the left, chip energy in the middle, the Hexling on the right.
 const slant = (c, x, y, w, h, way) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w * way, y); c.lineTo(x + (w - h) * way, y + h); c.lineTo(x, y + h); c.closePath(); };
 function gauge(c, x, y, w, h, k, way, from, to) {
@@ -292,13 +360,30 @@ function gauge(c, x, y, w, h, k, way, from, to) {
   if (k > 0) { const g = c.createLinearGradient(x, 0, x + w * way, 0); g.addColorStop(0, from); g.addColorStop(1, to); slant(c, x, y, Math.max(h, w * Math.min(1, k)), h, way); c.fillStyle = g; c.fill(); c.fillStyle = '#ffffff55'; c.fillRect(way > 0 ? x : x - Math.max(h, w * k) + h, y + .6, Math.max(0, w * Math.min(1, k) - h), h * .25); }
   slant(c, x, y, w, h, way); c.strokeStyle = from; c.lineWidth = .7; c.stroke();
 }
-// A head and shoulders in a lit frame.
-function portrait(c, x, y, key, col) {
+// The chassis takes the set most parts come from, or the Runner's when no set has the most.
+function chassis(parts) {
+  const count = {};
+  for (const s of SLOTS) count[parts[s]] = (count[parts[s]] || 0) + 1;
+  const [first, second] = Object.entries(count).sort((a, b) => b[1] - a[1]);
+  return second && second[1] == first[1] ? 'stock' : first[0];
+}
+const worn = p => p.bot ? Object.fromEntries(SLOTS.map(k => [k, p.bot[k].set])) : STOCK;
+const lost = p => p.bot ? SLOTS.filter(k => !p.bot[k].armor) : [];
+let face;
+// Your Digitar's head and shoulders in a lit frame.
+function portrait(c, x, y, p, col) {
   const box = () => { c.beginPath(); c.roundRect(x, y, 25, 25, 3); };
   box(); c.fillStyle = '#0b1c30'; c.fill();
   c.save(); box(); c.clip(); bloom(c, x + 12.5, y + 16, 17, col, .5);
-  // the frame shows its head and shoulders: it is drawn 60 tall with its feet far below the frame
-  spr(c, key, x + 12.5, y + 70, 60, { px: 60, flat: 1 });
+  const parts = worn(p), broken = lost(p), k = Math.ceil(c.getTransform().a || 1), key = [...SLOTS.map(s => parts[s]), broken, k].join();
+  if (face?.key != key) {
+    const v = document.createElement('canvas'); v.width = v.height = 25 * k;
+    const g = v.getContext('2d'), q = movePose('idle', 0), [hx, hy] = joints(q).head;
+    g.scale(k, k); g.translate(13.5, 12.5); g.scale(.74, .74); g.translate(-hx, -hy);
+    drawRig(g, parts, chassis(parts), broken, q);
+    face = { key, v };
+  }
+  c.drawImage(face.v, x, y, 25, 25);
   c.restore();
   box(); c.strokeStyle = col + '44'; c.lineWidth = 3; c.stroke(); c.strokeStyle = col; c.lineWidth = 1; c.stroke();
 }
@@ -308,7 +393,7 @@ function hud(c, B, w) {
   // you
   const low_ = p.hp / p.max <= .3;
   // your Digitar: the robot with the parts it is wearing, broken ones and all
-  portrait(c, 3, 3, botKey(p.bot ? Object.fromEntries(SLOTS.map(k => [k, p.bot[k].set])) : STOCK, p.bot ? SLOTS.filter(k => !p.bot[k].armor) : []), '#38e1ff');
+  portrait(c, 3, 3, p, '#38e1ff');
   text(c, 'DIGITAR', 15.5, 29, { col: '#8ffaf2', k: .52, align: 'center' });
   text(c, `HP ${Math.max(0, Math.ceil(p.hp))} / ${p.max}`, 31, 4, { col: low_ ? '#ff8a72' : '#fff', k: .78 });
   gauge(c, 30, 13, bar, 6, p.hp / p.max, 1, low_ ? '#ff5a4a' : '#38b6ff', low_ ? '#ffb52e' : '#5ff2d8');
@@ -325,17 +410,26 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
   const gy = h - TH * LANES - BAR - Math.max(4, Math.min(Math.round(h * .2), (h - TH * LANES - BAR - 60) / 2 | 0));
   const p = B.p;
   // what has just happened to you, read from the state: a shot, a step, a blow
-  const was = B.was || (B.was = { cd: p.cd, c: p.c, r: p.r, hp: p.hp });
+  const was = B.was || (B.was = { cd: p.cd, c: p.c, r: p.r, hp: p.hp, cast: B.cast || 0 });
   if (p.cd > was.cd + .05) B.shotAt = B.t;
-  if (p.c != was.c || p.r != was.r) B.dashed = { at: B.t, c: was.c, r: was.r };
-  if (p.hp < was.hp) B.hurtAt = B.t;
-  Object.assign(was, { cd: p.cd, c: p.c, r: p.r, hp: p.hp });
+  // leaving a square that is about to be struck is a roll; any other step is a dash
+  if (p.c != was.c || p.r != was.r) B.dashed = { at: B.t, c: was.c, r: was.r, roll: B.tel.some(t => t.cells.some(([l, r]) => l == was.c && r == was.r)) };
+  if (B.cast > was.cast + .01 && B.cast > .2) B.castAt = B.t;
+  if (p.hp < was.hp) { B.hurtAt = B.t; B.punch = { at: B.t, x: w / 2 - w * .18, y: h * .5, k: .06 }; }
+  Object.assign(was, { cd: p.cd, c: p.c, r: p.r, hp: p.hp, cast: B.cast || 0 });
   const board = { cx, gy, tw };
   const X = (r, l) => cx + side(r) + (2.5 - r) * tw * wide(l + .5), Y = l => gy + depth(l + .62), now = calm ? 0 : B.t;
   stage(c, B.zone, w, h, Math.round(gy - 13), now);
   c.save();
+  if (B.punch && !calm && B.t - B.punch.at < .24) { // the camera jumps in on a big hit
+    const e = 1 - (B.t - B.punch.at) / .24, z = 1 + B.punch.k * e * e;
+    c.translate(B.punch.x, B.punch.y); c.scale(z, z); c.translate(-B.punch.x, -B.punch.y);
+  }
   if (B.sh > 0 && !calm) c.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
   floor(c, board, w, h);
+  // the back of the arena falls away into the dark
+  const dusk = c.createLinearGradient(0, gy - 6, 0, gy + depth(1.5)); dusk.addColorStop(0, '#01060cb0'); dusk.addColorStop(1, '#01060c00');
+  c.fillStyle = dusk; c.fillRect(0, gy - 6, w, depth(1.5) + 6);
   brackets(c, quad(c, board, B.p.c, B.p.r, 4), '#fff', 1.3);
   // your own panel and where you can step from it, then warnings (blinking faster as they run out), then beams
   glow(c, board, B.p.c, B.p.r, '#8ffaf2', .38);
@@ -355,55 +449,64 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
   const tags = [];
   const foes = B.en.map(e => ({ z: e.x, f() {
     const x = X(e.y, e.x), y = Y(e.x), rival = !e.k, big = e.k == 'tramipede', size = (big ? 70 : 58) * wide(e.x + .5) * Math.min(1, h / 152);
-    // the pose follows the rules' own countdown to the next attack
-    const m = e.anim || (e.anim = { at: e.at, hit: -9 });
-    if (e.at > m.at + .2) m.hit = B.t;
-    m.at = e.at;
-    const wind = !rival && e.st <= 0 && e.at < .5, lunge = B.t - m.hit < .28;
-    const since = B.t - m.hit, idle = Math.floor(B.t * 7 + e.max) % 4;
-    const pose = lunge ? (since < .07 ? 'strike*1.2' : since < .19 ? 'strike' : 'strike*.5') : wind ? (e.at > .36 ? 'wind*.5' : 'wind') : !calm && !rival && e.st <= 0 ? ['', 'b*.5', 'b', 'b*.5'][idle] : '';
-    const shake = wind && !calm ? Math.floor(B.t * 30) % 2 * 2 - 1 : 0, reach = lunge ? Math.round(8 * (1 - (B.t - m.hit) / .28)) : 0;
-    const key = rival ? botKey(STOCK) : e.k, at = x + shake - reach + (e.fl > 0 ? 3 : 0), look = { px: size, white: e.fl > 0, pose: rival ? '' : pose, flip: rival };
-    mirror(c, key, at, y, size, look);
-    appear(c, B.t, x, y, () => spr(c, key, at, y, size, look));
-    if (wind) glint(c, x - size * .3, y - size * .95, B.t);
+    const s = stance(e, B.t, calm, rival), at = x + s.x, up = y - s.lift;
+    if (s.big >= 25) B.punch = { at: B.t, x: at, y: y - 30, k: .045 };
+    if (rival) { // the other player's Digitar, facing you
+      const q = play(e.rig || (e.rig = {}), e.fl > 0 ? 'hit' : 'idle', e.anim.hurt, calm ? 0 : B.t), them = { head: 'rival', rarm: 'rival', larm: 'rival', legs: 'rival' };
+      digitar(c, at, y, size * .9 / 100, -1, them, 'rival', [], q, e.fl > 0 ? '#fff' : null);
+    } else {
+      fade(c, .5, () => { c.fillStyle = '#000810'; c.beginPath(); c.ellipse(at, y, size * .34 * (1 - s.lift / 40), size * .09, 0, 0, 7); c.fill(); });
+      const look = { px: size, white: e.fl > 0, flat: 1 };
+      const body = () => { c.save(); c.translate(at, up); c.rotate(s.turn); c.scale(s.sx, s.sy); spr(c, e.k, 0, 0, size, look); c.restore(); };
+      mirror(c, e.k, at, y + s.lift * .7, size, { ...look, white: false });
+      if (s.wind) bloom(c, at, y - size * .5, size * .7, '#ff2e48', s.wind * .7);
+      appear(c, B.t, x, y, body);
+    }
+    if (s.wind > .3) glint(c, x - size * .3, y - size * .95, B.t);
+    if (!rival && (e.st > 0 || low(e))) for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * 2.1; box(c, '#ffd23f', at + Math.cos(a) * 10, up - size * 1.1 + Math.sin(a) * 3, 3, 3); }
     tags.push([e, x, Math.max(2, y - size * (rival ? 1.12 : (TALL[e.k] || 100) / 100) - 17)]);
     if (!rival && (e.st > 0 || low(e))) for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * 2.1; box(c, '#ffd23f', x + Math.cos(a) * 10, y - size * 1.1 + Math.sin(a) * 3, 3, 3); }
   } }));
   const blocks = B.blk.map(b => ({ z: b.c - .1, f() { b.born ??= B.t; spr(c, 'bollard', X(2.55, b.c), Y(b.c) - (calm ? 0 : Math.max(0, .18 - (B.t - b.born)) * 300), 26, { px: 26 }); } }));
-  const bot = B.p.bot, fitted = bot ? Object.fromEntries(SLOTS.map(k => [k, bot[k].set])) : STOCK;
-  const broken = bot ? SLOTS.filter(k => !bot[k].armor) : [];
-  const tall = 52 * wide(B.p.x + .5), px = X(B.p.y, B.p.x), py = Y(B.p.x);
-  // where the blaster's mouth is, the right arm raised
-  const muzzle = { x: px + tall * .56, y: py - tall * .88 };
+  const fitted = worn(B.p), broken = lost(B.p), torso = chassis(fitted);
+  const tall = 52 * wide(B.p.x + .5) * Math.min(1, h / 150), px = X(B.p.y, B.p.x), py = Y(B.p.x), unit = tall * 1.24 / 100;
+  // which move, and when it began: a blow beats everything, otherwise whatever you did last
+  let move = 'idle', since = 0;
+  if (B.over) { B.endAt ??= B.t; move = B.lost ? 'down' : 'win'; since = B.endAt; }
+  else if (B.t - (B.hurtAt ?? -9) < .36) { move = 'hit'; since = B.hurtAt; }
+  else for (const [name, at, lasts] of [['shoot', B.shotAt, .25], ['cast', B.castAt, .44], B.dashed?.roll ? ['roll', B.dashed.at, .4] : ['dash', B.dashed?.at, .3]]) {
+    if (at !== undefined && B.t - at < lasts && at >= since) { move = name; since = at; }
+  }
+  if (calm && (move == 'dash' || move == 'roll')) move = 'idle';
+  const q = play(B.rig || (B.rig = {}), move, since, calm && move == 'idle' ? 0 : B.t);
+  const mouth = joints(q).muzzle, muzzle = { x: px + mouth[0] * unit, y: py + mouth[1] * unit };
+  const height = -joints(movePose('shoot', 0)).muzzle[1] * unit; // the height your shots fly at
   const you = { z: B.p.x, f() {
-    const x = px, y = py;
-    const casting = B.cast > 0, hurt = B.lost || B.p.fl > 0 || B.t - (B.hurtAt ?? -9) < .26, won = B.over && !B.lost;
-    const fired = B.t - (B.shotAt ?? -9), step = B.dashed ? B.t - B.dashed.at : 9;
-    const frame = won ? 'win' : hurt ? 'hurt' : step < .2 ? 'dash' : fired < .2 ? (fired < .07 ? 'recoil' : 'shoot') : casting ? (B.skill > 0 ? 'skill' : 'cast') : calm ? '' : ['', 'i1', 'i2', 'i3'][Math.floor(B.t * 5) % 4];
-    const key = botKey(fitted, broken, frame);
-    // the painted robot moves limb by limb; the drawn one only squashes
-    const pose = !paintedBot(fitted, broken, frame) && hurt ? 'hurt' : '';
-    if (step < .3 && !calm) { // a trail back to the tile you left, and a ripple where you land
-      const fx0 = X(B.dashed.r, B.dashed.c), fy0 = Y(B.dashed.c), k = step / .3;
-      for (let i = 0; i < 4; i++) fade(c, (.55 - i * .1) * (1 - k), () => spr(c, botKey(fitted, broken, 'dash'), fx0 + (x - fx0) * (.2 + i * .2), fy0 + (y - fy0) * (.2 + i * .2), tall, { px: tall, flat: 1, ghost: '#5ff2ff' }));
-      for (let i = 0; i < 5; i++) { const oy = -6 - i * 8; fade(c, (1 - k) * .8, () => { c.fillStyle = i % 2 ? '#fff' : '#5ff2ff'; c.beginPath(); c.moveTo(fx0, fy0 + oy); c.lineTo(x, y + oy - .9); c.lineTo(x, y + oy + .9); c.fill(); }); }
-      fade(c, 1 - k, () => { halo(c, x, y - 1, 8 + k * 22, 3 + k * 8, '#bffcff', 1.6); halo(c, x, y - 1, 4 + k * 14, 1.5 + k * 5, '#5ff2ff', 1); });
+    const step = B.dashed ? B.t - B.dashed.at : 9;
+    if ((move == 'dash' || move == 'roll') && step < .34) { // afterimages along the way, and a ripple where you land
+      const fx0 = X(B.dashed.r, B.dashed.c), fy0 = Y(B.dashed.c), k = step / .34;
+      for (let i = 1; i <= 4; i++) {
+        const along = 1 - i * .22;
+        fade(c, (.6 - i * .11) * (1 - k), () => digitar(c, fx0 + (px - fx0) * along, fy0 + (py - fy0) * along, unit, 1, fitted, torso, broken, movePose(move, Math.max(0, step - i * .035)), i % 2 ? '#35e8ff' : '#2a7bff', true));
+      }
+      for (let i = 0; i < 6; i++) { const oy = -6 - i * 8; fade(c, (1 - k) * .85, () => { c.fillStyle = i % 2 ? '#fff' : '#5ff2ff'; c.beginPath(); c.moveTo(fx0, fy0 + oy); c.lineTo(px, py + oy - 1.1); c.lineTo(px, py + oy + 1.1); c.fill(); }); }
+      fade(c, 1 - k, () => { halo(c, px, py - 1, 8 + k * 24, 3 + k * 9, '#bffcff', 1.8); halo(c, px, py - 1, 4 + k * 15, 1.5 + k * 5.5, '#5ff2ff', 1.2); });
     }
-    mirror(c, key, x, y, tall, { px: tall, pose });
-    if (B.p.inv > 0 && B.p.fl <= 0 && !hurt && Math.floor(B.t * 16) % 2) c.globalAlpha = .4;
-    appear(c, B.t, x, y, () => spr(c, key, x, y, tall, { px: tall, white: B.p.fl > .09, pose }));
+    bloom(c, px, py, tall * .5, '#1466ff', .45);
+    if (B.p.inv > 0 && B.p.fl <= 0 && move != 'hit' && !B.over && Math.floor(B.t * 16) % 2) c.globalAlpha = .45;
+    appear(c, B.t, px, py, () => digitar(c, px, py, unit, 1, fitted, torso, broken, q, B.p.fl > .09 ? '#fff' : null));
     c.globalAlpha = 1;
-    if (!hurt && !won && (fired < .11 || frame == 'cast')) { // muzzle flash
-      const k = fired < .11 ? fired / .11 : .5, { x: mx, y: my } = muzzle;
-      bloom(c, mx, my, 20 * (1 - k * .5), '#7ff0ff', 1);
-      if (!calm) for (let i = 0; i < 7; i++) { const a = (i - 3) * .36 + rand(i + Math.floor(B.t * 30)) * .2; fade(c, 1 - k * .6, () => needle(c, mx, my, a, 1, (i == 3 ? 22 : 9 + rand(i + 4) * 7) * (1 - k * .4), 3.4, i % 2 ? '#8ffaf2' : '#fff')); }
-      twinkle(c, mx, my, 9 * (1 - k * .5), '#fff');
+    const fired = B.t - (B.shotAt ?? -9);
+    if ((move == 'shoot' && fired < .11) || (move == 'cast' && B.t - since > .14 && B.t - since < .3)) { // muzzle flash
+      const k = move == 'shoot' ? fired / .11 : .5, { x: mx, y: my } = muzzle;
+      bloom(c, mx, my, 22 * (1 - k * .5), '#7ff0ff', 1);
+      if (!calm) for (let i = 0; i < 7; i++) { const a = (i - 3) * .36 + rand(i + Math.floor(B.t * 30)) * .2; fade(c, 1 - k * .6, () => needle(c, mx, my, a, 1, (i == 3 ? 24 : 10 + rand(i + 4) * 7) * (1 - k * .4), 3.6, i % 2 ? '#8ffaf2' : '#fff')); }
+      twinkle(c, mx, my, 10 * (1 - k * .5), '#fff');
     }
-    if (B.p.st > 0) for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * 2.1; box(c, '#ffd23f', x + Math.cos(a) * 10, y - tall * 1.2 + Math.sin(a) * 3, 3, 3); }
+    if (B.p.st > 0) for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * 2.1; box(c, '#ffd23f', px + Math.cos(a) * 10, py - tall * 1.2 + Math.sin(a) * 3, 3, 3); }
   } };
   const shots = B.pr.map(q => { const lane = q.c, row = q.y + q.v * ahead; return { z: lane + .1, f() {
-    const x = Math.round(X(row, lane)), y = Math.round(Y(lane) - (q.k == 'ball' ? 40 : 15));
+    const x = Math.round(X(row, lane)), y = Math.round(Y(lane) - (q.k == 'ball' ? height : 15));
     if (q.k == 'ball') return bolt(c, x, y, q.v < 0 ? 1 : -1, q.side, B.t);
     if (!calm) bloom(c, x, y, 11, '#ffb52e', .55);
     if (q.k == 'letter') { box(c, INK, x - 7, y - 5, 14, 10); box(c, '#fff', x - 6, y - 4, 12, 8); for (let i = 0; i < 6; i++) { box(c, INK, x - 6 + i, y - 4 + i * .7, 1, 1); box(c, INK, x + 5 - i, y - 4 + i * .7, 1, 1); } }
@@ -413,6 +516,7 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
 
   const spot = ([l, r]) => ({ x: X(r, l), y: Y(l) });
   for (const f of B.fx) {
+    if (!f.seen && (f.die || f.boom)) { f.seen = 1; B.punch = { at: B.t, x: X(f.y, f.x), y: Y(f.x) - 25, k: .07 }; }
     if (f.use) chipEffect(c, f.use, Math.min(1, f.t / .8), { w, h, top: gy, bottom: gy + LANES * TH, me: spot([f.l, f.r]), cells: (f.at || []).map(spot), laneY: l => Y(l) });
     else if (f.die) defeat(c, f, X(f.y, f.x), Y(f.x), calm, muzzle);
     else if (f.spark && !calm) star(c, X(f.y, f.x), Y(f.x) - 30, f.t / .2);
@@ -425,6 +529,7 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
   for (const [e, x, y] of tags) if (B.t > .5) tag(c, e, x, y, w);
   if (!calm && B.hurtAt !== undefined) sparks(c, px, py - tall * .6, B.t - B.hurtAt);
   c.restore();
+  if (!calm) neonBloom(c, w, h);
   if (B.p.fl > 0 && !calm) {
     const g = c.createRadialGradient(w / 2, h / 2, h * .35, w / 2, h / 2, w * .62); g.addColorStop(0, '#ff3b3000'); g.addColorStop(1, '#ff3b30');
     fade(c, B.p.fl / .15 * .7, () => { c.fillStyle = g; c.fillRect(0, 0, w, h); });

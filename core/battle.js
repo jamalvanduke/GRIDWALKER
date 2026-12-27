@@ -12,6 +12,8 @@ export const LANES = 3;
 export const FOLDER = 6; // chips a folder holds, one of each (provisional)
 export const MOVE_CD = .2; // seconds between steps
 export const CAPTURE_COST = 2;
+// Seconds before the same chip can be played again, by its energy cost, so one chip cannot be spammed. Not playtested.
+export const chipCooldown = k => [0, 2, 3.5, 5, 7][ST[k].c];
 const CHARGE_RATE = .75, THROW_DAMAGE = 4;
 const HP_SCALE = 10, HEXLING_DAMAGE = .4; // tuned with a scripted player, not people
 
@@ -38,7 +40,7 @@ function assemble(parts) {
 function makePlayer(s, { id, side, hp, deck, levels = {}, charge = 2.5, parts }) {
   const folder = [...new Set(deck.filter(k => Object.hasOwn(ST, k)))].slice(0, FOLDER);
   if (!folder.length) folder.push('dart');
-  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, ch: charge, cd: 0, mcd: 0, want: null, folder, levels: { ...levels }, bot: parts ? assemble(parts) : null };
+  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, ch: charge, cd: 0, mcd: 0, cool: {}, want: null, folder, levels: { ...levels }, bot: parts ? assemble(parts) : null };
 }
 
 /** A Hexling battle. */
@@ -210,12 +212,14 @@ function act(s, u, a) {
     if (spend(s, u, 'capture', CAPTURE_COST)) remove(s, e, true);
   } else if (Number.isInteger(a.play)) {
     const k = u.folder[a.play];
-    if (k && spend(s, u, k, ST[k].c)) { emit(s, 'played', { card: k, side: u.side }); USE[k](s, u); }
+    if (k && u.cool[k] > 0) emit(s, 'cooling', { card: k, side: u.side });
+    else if (k && spend(s, u, k, ST[k].c)) { u.cool[k] = chipCooldown(k); emit(s, 'played', { card: k, side: u.side }); USE[k](s, u); }
   }
 }
 // A player's energy, movement cooldown and throwing for one tick.
 function play(s, u, input, dt) {
   u.ch = Math.min(6, u.ch + dt * CHARGE_RATE); u.inv -= dt; u.cd -= dt; u.mcd -= dt;
+  for (const k in u.cool) u.cool[k] -= dt;
   if (u.st > 0) { u.st -= dt; u.want = null; return; }
   if (u.want && u.mcd <= 0) walk(s, u);
   if (u.bot) for (const slot of SLOTS) u.bot[slot].wait -= dt;

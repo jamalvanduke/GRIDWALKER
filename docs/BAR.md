@@ -18,6 +18,7 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 - **Biome spawns:** Hexling density and types depend on the real-world environment or zone.
 - **Travel rewards:** physical movement spawns encounters and charges terminal energy.
 - **Chip Trader:** hit a daily moving target to unlock a temporary, local Chip Trader at a waypoint. Trade duplicate chips for random or rare rolls.
+- **Chip cooldown:** each chip recharges after use (2 to 7 s by energy cost) so it cannot be spammed.
 - **Wi-Fi Terminals:** each Wi-Fi connection you make in the real world becomes the location of a Terminal.
 - **Special locations:** landmarks spawn dungeons (Relay Vaults) and shops (Workshops) for chip trading and forging.
 
@@ -30,7 +31,7 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 ## 3. Combat
 
 - **Grid movement:** square-by-square steps on their own cooldown timer, separate from chip energy.
-- **Chip use:** any chip can be used at any time if there is energy, paid from a real-time charging bar rather than turn-based draws.
+- **Chip use:** any chip that has recharged can be used at any time if there is energy, paid from a real-time charging bar rather than turn-based draws.
 - **Winning and capturing:** drain a Hexling's HP to defeat it (gives Bits), or use a Capture Chip on a weakened one to tame it.
 
 ## 4. Progression and economy

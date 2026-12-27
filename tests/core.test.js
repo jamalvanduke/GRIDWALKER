@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createBattle, createDuel, step, DUEL_HP } from '../core/battle.js';
+import { createBattle, createDuel, step, DUEL_HP, chipCooldown, TICK } from '../core/battle.js';
 import { CR, ST } from '../core/content.js';
 
 const deck = ['dart', 'dart', 'dart', 'bollard', 'puddle', 'espresso', 'lamp', 'sweep'];
@@ -77,13 +77,6 @@ test('steps wait for their own cooldown and cost no energy', () => {
   assert.equal(s.p.c, 1);
   assert.ok(s.p.ch >= energy);
 });
-test('a chip can be used again as soon as there is energy', () => {
-  const s = createBattle({ seed: 1, kind: 'tramipede', deck: ['dart'] });
-  s.p.ch = 6;
-  const played = [];
-  for (let i = 0; i < 3; i++) played.push(...step(s, { actions: [{ play: 0 }] }).filter(e => e.type == 'played'));
-  assert.equal(played.length, 3);
-});
 test('the Capture Chip tames only a weakened Hexling in your lane', () => {
   const s = createBattle({ seed: 1, kind: 'conelet', deck });
   s.p.ch = 6;
@@ -104,4 +97,16 @@ test('blaster hits never shield a rival from chips', () => {
   step(s, { actions: [{ play: 0 }] });
   for (let i = 0; i < 20; i++) step(s);
   assert.ok(hp - s.en[0].hp >= 30, 'the dart landed');
+});
+
+test('a chip has to cool down before it can be played again', () => {
+  const s = createBattle({ seed: 1, kind: 'conelet', deck: ['dart', 'bollard'], charge: 6 });
+  const play = i => step(s, { actions: [{ play: i }] }).map(e => e.type);
+  assert.ok(play(0).includes('played'));
+  const again = play(0);
+  assert.ok(again.includes('cooling') && !again.includes('played'));
+  assert.ok(play(1).includes('played'), 'other chips are still ready');
+  for (let i = 0; i < Math.ceil(chipCooldown('dart') / TICK); i++) step(s, {});
+  s.p.ch = 6; s.p.st = 0; s.over = false;
+  assert.ok(play(0).includes('played'));
 });

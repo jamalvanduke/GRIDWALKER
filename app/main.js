@@ -1,5 +1,5 @@
 import { ST, CR, MAXLV, pw as scale, describe, cost, low } from '../core/content.js';
-import { TICK, LANES, FOLDER, CAPTURE_COST, createBattle, step } from '../core/battle.js';
+import { TICK, LANES, FOLDER, CAPTURE_COST, createBattle, step,chipCooldown} from '../core/battle.js';
 import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, startCharge, tradeOffer, roll, rareRoll, spendBits } from '../core/world.js';
 import { snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/streets.js';
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
@@ -265,6 +265,7 @@ const spill=(e,n)=>{fx(e.c,e.r+.5,`+${n} Bits`,'#8fd3d6');for(let i=0;i<n;i++)B.
 const SHOW={
  moved:()=>beep(220,.03,'sine',.05),
  played:v=>{msg(desc(v.card)+'.');B.cast=.3;B.skill=0;B.fx.push({name:ST[v.card].n,x:0,y:0,t:0});B.fx.push({use:v.card,l:B.p.c,r:B.p.r,t:0});beep(620,.12,'triangle',.07)},
+ cooling:v=>msg(`${ST[v.card].n} is still recharging.`),
  noCharge:v=>msg(v.card=='capture'?`Capture Chip needs ${CAPTURE_COST} energy.`:`${ST[v.card].n} needs ${ST[v.card].c} energy.`),
  noTarget:()=>msg('No dazed Hexling in your lane.'),
  hit:v=>{const e=B.en.find(o=>o.id==v.id);if(e)e.fl=.12;B.fx.push({spark:1,x:v.c,y:v.r,t:0});fx(v.c,v.r,v.d);beep(480,.05)},
@@ -297,7 +298,8 @@ function drawFight(){const[c,w,h]=fit($('bc'));if(!w)return;const dpr=c.getTrans
  const k=px*dpr,cw=Math.ceil(sw*k),ch=Math.ceil(sh*k);if(stage.width!=cw||stage.height!=ch){stage.width=cw;stage.height=ch}
  const g=stage.getContext('2d');g.setTransform(k,0,0,k,0,0);paintBattle(g,B,sw,sh,{calm,ahead:B.over?0:acc});
  c.drawImage(stage,0,0,cw/dpr,ch/dpr);
- const p=B.p;[...$('hand').children].forEach((b,i)=>b.style.opacity=p.ch>=ST[p.folder[i]].c?1:.55);
+ const p=B.p;[...$('hand').children].forEach((b,i)=>{const k=p.folder[i],left=Math.max(0,p.cool[k]||0);b.style.opacity=p.ch>=ST[k].c&&!left?1:.55;
+  b.style.setProperty('--cool',left/chipCooldown(k));const t=left?Math.ceil(left)+'s':'';if(b.dataset.cool!==t)b.dataset.cool=t});
  $('cat').disabled=!!B.duel||!B.en.some(low);partButton($('pHead'),'head');partButton($('pArm'),'larm')}
 function partButton(el,slot){const q=B.p.bot?.[slot];el.hidden=!q;if(!q)return;
  const state=!q.armor?'broken':q.uses===0?'used up':q.uses!==undefined?`${q.uses} left`:q.wait>0?`${Math.ceil(q.wait)} s`:'ready',label=`<span>${ST[q.use].n}<small>${SLOT_NAMES[slot]}, ${state}</small></span>`;
@@ -319,7 +321,7 @@ function endDuel(t,x){B=null;D=null;$('ri').src=icon('dart');$('ri').className='
 function duelEvents(list,server){if(!B?.duel)return;const side=B.duel.side,flip=cells=>side?cells.map(([c,r])=>[c,5-r]):cells;
  for(const v of list){if(server){if(v.type=='beam')B.fx.push({cells:flip(v.cells),col:v.col,t:0});
    else if(v.type=='hit'||v.type=='hurt'){const mine=side?v.type=='hit':v.type=='hurt',u=mine?B.p:B.en[0];if(!u)continue;u.fl=.15;if(mine)B.sh=.25;fx(u.c,u.r,v.d,mine?'#ff8a72':'#fff');beep(mine?130:480,mine?.18:.05)}}
-  else if(v.side==side&&['moved','played','noCharge','thrown'].includes(v.type))SHOW[v.type](v)}}
+  else if(v.side==side&&['moved','played','noCharge','cooling','thrown'].includes(v.type))SHOW[v.type](v)}}
 function syncDuel(dt){const d=B.duel,w=view(d.client.state,d.side),ease=1-Math.exp(-dt*26);
  const keep=(u,k)=>{if(!u)return u;const o=B.pos[k]||(B.pos[k]={x:u.c,y:u.r,fl:0});o.x+=(u.c-o.x)*ease;o.y+=(u.r-o.y)*ease;o.fl=Math.max(0,o.fl-dt);return Object.assign(o,u)};
  B.p=keep(w.me,'me')||B.p;const f=keep(w.foe,'foe');B.en=f?[f]:[];B.tel=w.tel;B.pr=w.pr;B.blk=w.blk;B.t+=dt}
