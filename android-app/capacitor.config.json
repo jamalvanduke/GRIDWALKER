@@ -1,5 +1,9 @@
 {
   "appId": "io.github.jamalvanduke.gridwalkers",
   "appName": "Gridwalkers",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "url": "https://jamalvanduke.github.io/GRIDWALKER/",
+    "errorPath": "offline.html"
+  }
 }

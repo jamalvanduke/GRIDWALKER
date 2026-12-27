@@ -1,6 +1,6 @@
 # Android app
 
-The app is the web game wrapped with [Capacitor](https://capacitorjs.com). The **Android app** workflow builds it on GitHub, so nobody needs Android tools installed.
+The app is a [Capacitor](https://capacitorjs.com) shell that loads the live game from https://jamalvanduke.github.io/GRIDWALKER/, so a push to `main` updates the app the next time it is opened. It needs an internet connection. Whatever is on `main` runs with the app's camera and location permissions, so review changes before merging them. A new APK is only needed when the shell itself changes. The **Android app** workflow builds it on GitHub, so nobody needs Android tools installed.
 
 - Every push builds `gridwalkers.apk` and starts it in an emulator. The file is attached to the workflow run (you need to be signed in to GitHub to download it).
 - Pushing a tag such as `v0.1.0` also publishes the APK as a release that anyone can download.

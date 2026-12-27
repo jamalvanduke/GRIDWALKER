@@ -13,6 +13,7 @@ function change(path, from, to) {
 if (process.argv[2] === 'web') {
   rmSync(at('www'), { recursive: true, force: true });
   for (const item of ['index.html', 'app', 'core']) cpSync(at('../' + item), at('www/' + item), { recursive: true });
+  cpSync(at('offline.html'), at('www/offline.html'));
 } else {
   const permissions = ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']
     .map(p => `    <uses-permission android:name="android.permission.${p}" />\n`).join('');
