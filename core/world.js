@@ -3,7 +3,7 @@
 import { ST, CR } from './content.js';
 
 export const ENERGY_PER_M = 1 / 3, ENERGY_MAX = 100, SPAWN_EVERY_M = 150;
-export const DAILY_GOAL_M = 500, TRADER_MS = 15 * 60 * 1000, TRADE_SIZE = 3, CRAFT_COST = 30;
+export const DAILY_GOAL_M = 500, TRADER_MS = 15 * 60 * 1000, TRADE_SIZE = 3, RARE_SIZE = 5, CRAFT_COST = 30;
 
 // Relative chance of each Hexling per zone.
 export const SPAWNS = {
@@ -45,13 +45,15 @@ export function spares(own, folder) {
     .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 /** The chips a trade would take, or null when there are not enough spares. */
-export function tradeOffer(own, folder) {
-  const give = spares(own, folder).flatMap(([k, n]) => Array(n).fill(k)).slice(0, TRADE_SIZE);
-  return give.length == TRADE_SIZE ? give : null;
+export function tradeOffer(own, folder, size = TRADE_SIZE) {
+  const give = spares(own, folder).flatMap(([k, n]) => Array(n).fill(k)).slice(0, size);
+  return give.length == size ? give : null;
 }
 // Hexling chips are the rare rolls.
 export const ROLL = Object.fromEntries(Object.keys(ST).map(k => [k, k == 'tramipede' ? 1 : CR[k] ? 3 : 8]));
 export const roll = r => weighted(ROLL, r);
+/** The dearer trade: always a Hexling chip. */
+export const rareRoll = r => weighted(Object.fromEntries(Object.entries(ROLL).filter(([k]) => CR[k])), r);
 
 /** Takes `price` Bits from the biggest piles. Returns false if there are not enough. */
 export function spendBits(bits, price) {

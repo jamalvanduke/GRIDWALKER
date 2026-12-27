@@ -9,13 +9,27 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Qui
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f"http://localhost:{server.server_port}/index.html"
 errors = []
+# a player who has already made a courier, so tests start on the map
+RETURNING = """if(!localStorage.gridwalkers)localStorage.gridwalkers='{"v":1,"hero":{"name":"Wren"}}'"""
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
     def page(**k):
         cx = b.new_context(viewport={"width": 390, "height": 700}, **k)
+        cx.add_init_script(RETURNING)
         pg = cx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(400); return cx, pg
+
+    # A new player makes a courier, then fits a part won in battle
+    cx = b.new_context(viewport={"width": 390, "height": 700}); pg = cx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(URL); pg.wait_for_selector("#hero.on"); pg.fill("#hname", "Ada"); pg.click("#heroOpts [data-v=spikes]"); pg.click("#heroDone")
+    pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.hero.style]") == ["Ada", "spikes"]
+    pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
+    pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
+    pg.wait_for_selector("#res.on"); assert "New robot part" in pg.inner_text("#rp"); pg.click("#rb")
+    pg.click("#bAlb"); pg.wait_for_function("document.querySelector('#beasts img.painted')?.naturalWidth>0"); pg.click("#alb .back")
+    pg.click("#bGarage"); pg.click("#slots [data-set=conelet]")
+    assert "conelet" in pg.evaluate("Object.values(gridwalkers.S.parts)"); cx.close(); print("ok  courier, part drop, garage")
 
     # Walk to a Hexling, skip the search, debug it, receive Bits
     cx, pg = page()
@@ -46,6 +60,18 @@ with sync_playwright() as p:
     for m in (10, 20, 30, 40): cx.set_geolocation(at(m)); pg.wait_for_timeout(500)
     pg.wait_for_timeout(800); assert pg.evaluate("[gridwalkers.W.x,gridwalkers.W.y]") == [20, 18]
     cx.close(); print("ok  GPS")
+    # real streets: the map service is faked, so nothing leaves the machine
+    lat0, lon0 = -33.90087, 18.50093                      # not round, so it must not appear in the request
+    cx, pg = page(permissions=["geolocation"], geolocation={"latitude": lat0, "longitude": lon0, "accuracy": 8})
+    def way(tags, *pts): return {"type": "way", "tags": tags, "geometry": [{"lat": lat0 + n / 111320, "lon": lon0 + e / 92000} for e, n in pts]}
+    town = {"elements": [way({"highway": "residential"}, (-400, 0), (400, 0)), way({"highway": "footway"}, (0, -400), (0, 400))]}
+    sent = []
+    def overpass(route): sent.append(route.request.post_data); route.fulfill(json=town, headers={"Access-Control-Allow-Origin": "*"})
+    pg.route("https://overpass-api.de/**", overpass)
+    pg.click("#bStreets"); assert "OpenStreetMap" in pg.inner_text("#tip") and not sent
+    pg.click("#bStreets"); pg.click("#bGPS"); pg.wait_for_selector("#osm:not([hidden])")
+    assert len(sent) == 1 and "33.90087" not in sent[0] and "18.50093" not in sent[0]
+    pg.click("#bStreets"); assert pg.is_hidden("#osm"); cx.close(); print("ok  real streets")
     # Capture Chip tames a dazed Hexling and gives its chip; walking unlocks the Chip Trader
     cx, pg = page()
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
@@ -61,7 +87,7 @@ with sync_playwright() as p:
     try:
         srv.stdout.readline()
         def player():
-            cx = b.new_context(viewport={"width": 844, "height": 390}); pg = cx.new_page()
+            cx = b.new_context(viewport={"width": 844, "height": 390}); cx.add_init_script(RETURNING); pg = cx.new_page()
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(f"http://localhost:{port}"); pg.wait_for_selector("#bDuel:visible")
             pg.click("#bDuel"); pg.fill("#room", "smoke"); pg.click("#join"); return pg

@@ -29,8 +29,8 @@ canvas{display:block}
 .pad{background:var(--ink);padding:10px 12px 12px;color:#fff}
 .pad>div{max-width:520px;margin:auto}
 #msg{font-size:15px;font-weight:700;min-height:21px;text-align:center}
-.charge{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px auto 8px!important}
-.charge i{height:10px;border-radius:5px;background:#653447;overflow:hidden}.charge b{display:block;height:100%;background:var(--sun)}
+
+
 .hand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .card{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:4px;padding:5px;font-size:13px;text-align:left;min-height:52px;touch-action:none}
 .card img{width:30px;height:30px}.card small{display:block;font-size:13px;color:var(--teal);font-weight:800}
@@ -72,12 +72,68 @@ canvas{display:block}
  #fight .pad,#fight .ctl{display:contents}
  #bc{grid-area:1/2;width:100%;height:100%;min-height:0;border-radius:12px}
  #msg{grid-area:2/2;margin:4px 0}
- #chg{grid-area:3/2;width:100%;margin:0 0 4px!important}
  .dp{grid-area:1/1/4/2;align-self:end;justify-self:center;margin-bottom:10px;grid-template:repeat(3,clamp(48px,15vh,62px))/repeat(3,clamp(44px,7vw,62px));gap:4px}
  .dp [aria-label=Down]{grid-area:3/2}
  #fight .hand{grid-area:1/3;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:5px;overflow:auto}
  #fight .card{min-height:44px;font-size:12px;grid-template-columns:24px minmax(0,1fr)}
  #fight .card img{width:24px;height:24px}#fight .card small{font-size:11px}
  .act{grid-area:2/3/4/4;max-width:none;margin-top:6px}
- .act button{height:clamp(70px,24vh,100px)}
 }
+/* Buttons and panels sit on the page instead of lying flat. */
+button:not(:disabled){box-shadow:inset 0 -4px 0 #33121f26,0 2px 0 #33121f55}
+button:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 -2px 0 #33121f26}
+.top h1,.stat,#tip{box-shadow:0 4px 0 #33121f40}
+.sheet{background:linear-gradient(170deg,#1d8190,var(--teal) 45%,#123f55)}
+/* Pixel art stays sharp when it is scaled. */
+/* Battle controls: dark chip cards with a gold frame, like hardware. */
+#fight .card{background:linear-gradient(#2c4a63,#16273a);color:#fff;border:2px solid #ffd23f;border-radius:6px;box-shadow:0 0 0 2px #14081c,inset 0 0 0 1px #ffffff30;font-family:ui-monospace,Consolas,monospace;font-weight:700}
+#fight .card img{background:#8fd3d6;border-radius:3px;box-shadow:0 0 0 1px #14081c}
+#fight .card small{color:#ffd23f}
+#fight .hand{padding:2px}
+
+
+#msg{font-family:ui-monospace,Consolas,monospace}
+#shot,#cat,.dp button{border-radius:8px}
+/* Handheld look for menus: pixel lettering, square corners, hard double frames. */
+button,.stat,.top h1,#tip,#at,.live,.grid button,.beast,.bar,.bar i,#room,#fight .card,#fight .card img,#bc,#res>div{border-radius:4px}
+.beast .go{border-radius:3px}
+button,.stat,.top h1,.grid button,.beast{border-width:3px;outline:2px solid #ffd23f;outline-offset:-6px}
+.beast,.grid button,.stat{outline-color:#17697a55}
+button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
+button:not(:disabled){box-shadow:inset 0 -4px 0 #33121f26,0 4px 0 var(--ink)}
+button:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+#tip,#at{border:2px solid #8fd3d6}
+.sheet{background:repeating-linear-gradient(0deg,#0000 0 15px,#ffffff0d 15px 16px),repeating-linear-gradient(90deg,#0000 0 15px,#ffffff0d 15px 16px),linear-gradient(170deg,#1d8190,var(--teal) 45%,#123f55)}
+#res>div{background:linear-gradient(#2c4a63,#16273a);color:#fff;border:3px solid #ffd23f;box-shadow:0 0 0 3px #14081c,0 8px 0 3px #14081c80;animation:pop .25s steps(4)}
+#res img{background:#8fd3d6;border:3px solid #14081c;border-radius:4px}
+#res h2{color:#ffd23f;margin:10px 0 0}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+#boot pre{font-family:ui-monospace,Consolas,monospace;text-shadow:0 0 8px #8fd3d6}
+#boot{background:repeating-linear-gradient(0deg,#07131a 0 3px,#0b1d27 3px 4px)}
+/* The encounter: the terminal on one side, who you are facing on the other. */
+#boot.on{flex-direction:row;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:24px 40px}
+#boot figure{margin:0;text-align:center;color:#ffd23f;font:700 22px Figtree,system-ui,sans-serif;animation:slide-in .35s steps(6)}
+#boot-face{display:block;width:208px;height:208px;margin-bottom:8px;border:3px solid #8fd3d6;border-radius:4px;background:repeating-linear-gradient(#123a4a 0 6px,#16475a 6px 8px);box-shadow:0 0 0 3px #07131a,0 0 18px #8fd3d6aa}
+@keyframes slide-in{from{transform:translateX(60px);opacity:0}}
+/* Hero creator and garage */
+.preview{width:100%;height:220px;border:3px solid var(--ink);border-radius:4px;background:repeating-linear-gradient(#123a4a 0 6px,#16475a 6px 8px);margin:12px 0}
+#hname{width:100%;font:700 22px Figtree,system-ui,sans-serif;text-align:center;padding:10px;border:3px solid var(--ink);border-radius:4px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}.picks button{min-width:52px}
+.picks button[aria-pressed=true]{outline:4px solid #fff;outline-offset:1px}
+.picks button[aria-pressed=true]:not([style]){background:var(--sun)}
+.sheet .wide{width:100%;margin-top:22px}
+.grid button[aria-pressed=true]{background:var(--sun)}
+/* Four action buttons: robot head and arm over capture and blaster. */
+.act button{height:58px;font-size:14px;line-height:1.15;padding:3px}#cat{font-size:13px}.act button small{display:block;font-size:11px;font-weight:700}
+.act button[hidden]{display:none}
+#pHead,#pArm{background:#fbd9cc}
+@media (orientation:landscape) and (max-height:600px){.act button{height:clamp(44px,13vh,60px);font-size:13px;line-height:1.1;padding:2px}#cat{font-size:12px}}
+/* Painted portraits are smooth artwork on white, unlike the pixel sprites. */
+img.painted{image-rendering:auto;object-fit:contain;background:#fff}
+.beast img.painted{align-self:stretch;width:100%;height:170px;border-radius:3px}
+#res img.painted{width:170px;height:min(210px,28vh);background:#fff}
+#res.on{overflow-y:auto}#res>div{margin:auto}
+@media (max-height:500px){#res>div{max-width:520px;padding:12px}#res h2{font-size:22px}#res p{margin:6px 0;font-size:14px}}
+#boot-face{image-rendering:auto;object-fit:contain;background:#fff;width:240px;height:min(320px,70vh)}
+#osm{position:fixed;right:4px;top:50%;writing-mode:vertical-rl;font-size:11px;color:#fff;background:#14081caa;padding:6px 2px;border-radius:4px;z-index:2}
+body:has(.scr.on:not(#map)) #osm{display:none}

@@ -35,3 +35,11 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 ## Where the game differs today
 
 See [GAP_REPORT.md](GAP_REPORT.md).
+
+## Robot and courier (added after the first spec)
+
+- A new player creates their courier: name, skin, hair, hair colour, jacket and headwear.
+- The courier's robot fights on the grid. It has four parts: head (special, limited uses), right arm (blaster), left arm (skill that recharges) and legs (health and step speed). Chips and the Capture Chip stay.
+- Damage also wears down one part's armour. A broken part stops working until the battle ends; a broken right arm still fires weakly.
+- Beating a Hexling earns one of its parts, fitted in the Garage.
+- All names and designs are our own.

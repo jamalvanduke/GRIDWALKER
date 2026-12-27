@@ -4,6 +4,7 @@
 // There are two sides. Side 0 (rows 3-5) is the player `p`. Side 1 (rows 0-2) is
 // `en`: either Hexlings, run by these rules, or a second player in a duel.
 import { ST, CR, pw, low } from './content.js';
+import { SETS, SLOTS, ARMOR, loadout } from './parts.js';
 
 export const TICK = 1 / 30;
 export const DUEL_HP = 300; // not playtested yet
@@ -28,14 +29,20 @@ const dir = side => side ? 1 : -1; // which way this side's shots travel
 
 const empty = seed => ({ rng: seed >>> 0, t: 0, pr: [], tel: [], blk: [], late: [], won: [], told: false, over: false, lost: false, done: false, end: 0, ev: [] });
 
-function makePlayer(s, { id, side, hp, deck, levels = {}, charge = 2.5 }) {
+// A robot's parts in battle: armour, what is left of it, and how soon each can act.
+function assemble(parts) {
+  const set = loadout(parts);
+  return Object.fromEntries(SLOTS.map(slot => [slot, { set: set[slot], ...SETS[set[slot]][slot], armor: ARMOR[slot], max: ARMOR[slot], wait: 0 }]));
+}
+
+function makePlayer(s, { id, side, hp, deck, levels = {}, charge = 2.5, parts }) {
   const folder = [...new Set(deck.filter(k => Object.hasOwn(ST, k)))].slice(0, FOLDER);
   if (!folder.length) folder.push('dart');
-  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, ch: charge, cd: 0, mcd: 0, want: null, folder, levels: { ...levels } };
+  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, ch: charge, cd: 0, mcd: 0, want: null, folder, levels: { ...levels }, bot: parts ? assemble(parts) : null };
 }
 
 /** A Hexling battle. */
-export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost = false, charge }) {
+export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost = false, charge, parts }) {
   const s = empty(seed);
   const kinds = [kind];
   if (kind != 'tramipede' && level > 2 && rand(s) < .45) kinds.push(pick(s, ['conelet', 'postling', 'metermite']));
@@ -43,7 +50,8 @@ export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost =
     const hp = Math.round(CR[k].hp * HP_SCALE * (1 + (level - 1) * .06));
     return { id: i + 1, side: 1, k, c: i ? 0 : 1, r: i ? 0 : 1, hp, max: hp, mt: 1, at: 1.6 + i, st: 0, n: false };
   });
-  s.p = makePlayer(s, { id: 0, side: 0, hp: 100 + (level - 1) * 8, deck, levels, charge: charge ?? (boost ? 5 : 2.5) });
+  const frame = parts ? SETS[loadout(parts).legs].legs.hp : 0;
+  s.p = makePlayer(s, { id: 0, side: 0, hp: 100 + (level - 1) * 8 + frame, deck, levels, parts, charge: charge ?? (boost ? 5 : 2.5) });
   return s;
 }
 
@@ -89,7 +97,16 @@ function hurt(s, u, d) {
     return;
   }
   emit(s, 'hurt', { d });
+  if (u.bot) batter(s, u, d);
   if (u.hp <= 0) { u.hp = 0; s.over = true; s.lost = true; s.end = .7; }
+}
+// The same blow also lands on one part. A part with no armour left is broken for the rest of the battle.
+function batter(s, u, d) {
+  const whole = SLOTS.filter(slot => u.bot[slot].armor > 0);
+  if (!whole.length) return;
+  const slot = pick(s, whole), part = u.bot[slot];
+  part.armor = Math.max(0, part.armor - d);
+  if (!part.armor) emit(s, 'broke', { slot, set: part.set, side: u.side });
 }
 /** A dodgeable attack. Players get a moment of safety after being hit by one. */
 function strike(s, u, d) {
@@ -157,7 +174,7 @@ function walk(s, u) {
   const dc = Math.sign(u.want[0]) || 0, dr = dc ? 0 : Math.sign(u.want[1]) || 0;
   const c = clamp(u.c + dc, 0, LANES - 1), r = clamp(u.r + dr, rows(u.side)[0], rows(u.side)[2]);
   u.want = null;
-  if (c != u.c || r != u.r) { u.c = c; u.r = r; u.mcd = MOVE_CD; emit(s, 'moved', { side: u.side }); }
+  if (c != u.c || r != u.r) { u.c = c; u.r = r; u.mcd = !u.bot ? MOVE_CD : u.bot.legs.armor ? u.bot.legs.mv : .4; emit(s, 'moved', { side: u.side }); }
 }
 function spend(s, u, card, cost) {
   if (u.ch < cost) { emit(s, 'noCharge', { card, side: u.side }); return false; }
@@ -169,6 +186,12 @@ function act(s, u, a) {
   if (a.move) { // one step may wait for the cooldown; a newer one replaces it
     u.want = a.move;
     if (u.mcd <= 0) walk(s, u);
+  } else if (a.part == 'head' || a.part == 'larm') {
+    const part = u.bot?.[a.part];
+    if (!part || !part.armor || part.wait > 0 || part.uses === 0) return;
+    if (part.uses) { part.uses--; part.wait = .5; } else part.wait = part.cd;
+    emit(s, 'skill', { slot: a.part, card: part.use, side: u.side });
+    USE[part.use](s, u);
   } else if (a.capture) {
     const e = inCol(s, u.side, u.c).find(e => e.k && low(e));
     if (!e) return emit(s, 'noTarget', { side: u.side });
@@ -183,7 +206,14 @@ function play(s, u, input, dt) {
   u.ch = Math.min(6, u.ch + dt * CHARGE_RATE); u.inv -= dt; u.cd -= dt; u.mcd -= dt;
   if (u.st > 0) { u.st -= dt; u.want = null; return; }
   if (u.want && u.mcd <= 0) walk(s, u);
-  if (input.shot && u.cd <= 0) { u.cd = .27; shoot(s, u, u.c, 12, THROW_DAMAGE, 'ball'); emit(s, 'thrown', { side: u.side }); }
+  if (u.bot) for (const slot of SLOTS) u.bot[slot].wait -= dt;
+  if (input.shot && u.cd <= 0) {
+    // a broken right arm still fires, weakly, so a fight can always be finished
+    const gun = !u.bot ? { dmg: THROW_DAMAGE, cd: .27 } : u.bot.rarm.armor ? u.bot.rarm : { dmg: 2, cd: .4 };
+    u.cd = gun.cd;
+    for (const c of gun.spread ? [u.c - 1, u.c, u.c + 1] : [u.c]) if (c >= 0 && c < LANES) shoot(s, u, c, 12, gun.dmg, 'ball');
+    emit(s, 'thrown', { side: u.side });
+  }
 }
 
 function fly(s, b, dt) {
@@ -201,7 +231,7 @@ function fly(s, b, dt) {
 
 /**
  * Moves the battle on by one tick and returns what happened.
- * inputs: { actions: [{move:[lanes,rows]} | {play:folderIndex} | {capture:true}], shot: bool }
+ * inputs: { actions: [{move:[lanes,rows]} | {play:folderIndex} | {capture:true} | {part:'head'|'larm'}], shot: bool }
  * `other` is the second player's inputs in a duel. Moves are in board directions.
  */
 export function step(s, inputs = {}, other = {}) {

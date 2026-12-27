@@ -8,7 +8,7 @@ import { networkInterfaces } from 'node:os';
 import { upgrade } from './duel.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp' };
 const args = process.argv.slice(2), lan = args.includes('--lan');
 const port = Number(args.find(a => a !== '--lan')) || 8000;
 

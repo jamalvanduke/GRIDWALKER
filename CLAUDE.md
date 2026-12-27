@@ -13,6 +13,7 @@ Location-based AR creature game with real-time grid battles. Proof of concept: `
 - Enemies are called **Hexlings**. Beating one is "debugging" it. They drop **Bits** of their own type.
 - Phone first: portrait, about 390 px wide, touch controls (battles are landscape). Everything must also work without camera, GPS or motion sensors.
 - The camera feed is never recorded or uploaded.
+- Location leaves the phone only for Real streets: opted into, rounded to about 200 m, sent to OpenStreetMap's Overpass server.
 - Keep existing saves loading: localStorage key `gridwalkers`, object with `v: 1`; add new fields to `fresh()`.
 
 ## Game loop
@@ -29,9 +30,11 @@ Walk -> reach a Hexling -> find it by turning the phone or dragging -> boot in -
 - Walking charges terminal energy and spawns Hexlings; 500 m a day opens a Chip Trader.
 
 ## Code map (sections in app/main.js, in order)
-- `app/render/art.js`: `ART`, `spr()`, vector sprites as [fill, path] lists. Everything else on screen is in `app/main.js`, styles in `app/styles.css`
+- `app/render/art.js`: `ART`, `spr()`, sprites as [fill, path] lists, baked and cached on first use; painted cut-outs in `app/art/cut/` replace the Hexling ones
+- `core/parts.js`: robot part sets and their numbers. `app/art/`: painted portraits. `app/render/bot.js`: the modular robot sprite.
+- `app/render/scene.js`: city map. `app/render/battle.js`: battle stage and effects, painted small and scaled up. `app/render/font.js`: pixel lettering. `app/render/poses.js`: animation poses. `app/render/effects.js`: one effect per chip. `app/render/stages.js`: the battle backgrounds, one for each kind of place. Screens and their logic are in `app/main.js`, styles in `app/styles.css`
 - `core/content.js`: `ST` chips, `CR` Hexlings, prices. `core/battle.js`: `createBattle()`, `step()`, `USE` chip effects, `attack()` enemy patterns
-- `core/world.js`: zones, spawns, travel rewards, trader, crafting. `core/netcode.js`: predicted PvP
+- `core/streets.js`: OpenStreetMap ways to the tile grid. `core/world.js`: zones, spawns, travel rewards, trader, crafting. `core/netcode.js`: predicted PvP
 - Android app: `android-app/` wraps the web files with Capacitor; `.github/workflows/android.yml` builds and checks the APK. The APK loads `index.html`, `app/` and `core/` only
 - Duels: `tools/duel.js` (rooms) and `tools/socket.js` (WebSocket) on the local server, `app/duel.js` on the phone
 - City: `road()`, `route()`, `walkTo()` (single entry point for movement, used by taps and GPS), `drawMap()`
@@ -44,12 +47,12 @@ Walk -> reach a Hexling -> find it by turning the phone or dragging -> boot in -
 - Not yet tried on a real phone or by human players (aim: 30-60 second battles)
 - Duels work only through `node tools/serve.js`; there is no online server, so the Duel button is hidden on static hosting
 - Starter chips cannot be upgraded because no Hexling drops Bits for them
-- The city is invented, not a real map
+- Real streets need GPS; without it the city is invented
 
 ## Next steps, in suggested order
 Target design for the phone app and demo server: `docs/ARCHITECTURE.md` (proposed, not built). Its build order comes first; the list below is the original one.
 1. Host on HTTPS and test camera, motion and GPS on a real phone
 2. Finish splitting `app/main.js` into modules
-3. Real streets from OpenStreetMap, starting with Elsies River, Cape Town. Credit OpenStreetMap contributors. Use a tile provider or own extract, not OSM's public tile servers, for a public launch
+3. For a public launch, serve map data from your own extract or a provider instead of the public Overpass server
 4. Take zones from the real map and keep spawns off private property, schools and busy roads
 5. Accounts and saves on a server, then anti-spoofing and multiplayer

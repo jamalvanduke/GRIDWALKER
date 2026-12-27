@@ -13,10 +13,22 @@ The core target is in [BAR.md](BAR.md). These are its wishes.
 | Wish | Size | Done when |
 |---|---|---|
 | Decide how chip folders are balanced | S | One of folder limits, point budget or rarity cooldowns is chosen. Today: 6 chips, one of each |
-| Zones from real surroundings | L | Water and parks on a real map change what spawns |
 | Put duels online | L | Two phones on mobile data finish a duel, not only on one home network |
 
 The rest of The Bar is built. See the [gap report](GAP_REPORT.md).
+
+## Art direction
+
+Chosen: **painted anime**. Crisp linework, cel shading with soft painted highlights, ornate but readable detail, on original characters only. Big paintings carry the look, and code draws whatever has no painting yet. Portraits, battle backgrounds and the courier are painted locally with FLUX.2 [klein]; see `app/art/README.md`.
+
+| Wish | Size | Done when |
+|---|---|---|
+| Painted robot parts | M | All seven sets are painted and any mix of head, arms and legs lines up |
+| Painted courier in every style | M | Each hairstyle and headwear choice has front, side and back paintings |
+| Smoother courier walk | M | No seams show at the hips or boots while walking in any direction |
+| Painted Hexling battle frames | L | Each Hexling has its own wind-up and attack paintings, not a squash and lean |
+| Painted map | M | Buildings, trees and the Kiosk match the paintings |
+| Painted chip icons | S | Every chip card has a painted icon |
 
 ## Now
 
@@ -42,7 +54,7 @@ The rest of The Bar is built. See the [gap report](GAP_REPORT.md).
 
 | Wish | Size | Done when |
 |---|---|---|
-| Real streets from OpenStreetMap | L | A walk in a test area follows real roads, with OpenStreetMap credited |
+| Real streets on a phone | M | An outdoor walk follows real roads, and large parks, water areas and coastline show up |
 | Keep spawns safe | M | No Hexlings on roads, private property or schools |
 | More Hexlings and chips | M | Each one is original and plays differently |
 | Original music and sound | M | The city and battles have their own sound |

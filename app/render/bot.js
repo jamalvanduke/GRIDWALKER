@@ -1,0 +1,70 @@
+// The robot, assembled from whichever parts are fitted. Shapes are [fill, path] like the other sprites:
+// feet at 0,0, about 100 units tall, facing right. A broken part is drawn dead and cracked.
+import { SLOTS } from '../../core/parts.js';
+
+const INK = '#33121f';
+const O = (x, y, r, q = r) => `M${x - r} ${y}a${r} ${q} 0 1 0 ${2 * r} 0a${r} ${q} 0 1 0 ${-2 * r} 0Z`;
+const R = (x, y, w, h, r = 4) => `M${x + r} ${y}h${w - 2 * r}q${r} 0 ${r} ${r}v${h - 2 * r}q0 ${r} ${-r} ${r}h${2 * r - w}q${-r} 0 ${-r} ${-r}v${2 * r - h}q0 ${-r} ${r} ${-r}Z`;
+
+// main, trim, glow for each set
+const LOOK = {
+  stock: ['#2391a0', '#fff3ea', '#ffd23f'], conelet: ['#ff8a3d', '#fff3ea', '#e8503a'], metermite: ['#8fa3b5', '#ffd23f', '#8effa0'],
+  hydratoad: ['#dd3f4e', '#ffd23f', '#8fd3d6'], postling: ['#fff3ea', '#2391a0', '#ff5a4a'], signalynx: ['#4b4a63', '#ff5a4a', '#ffb52e'],
+  tramipede: ['#b52f55', '#fff3ea', '#8fd3d6']
+};
+
+const HEAD = {
+  stock: (a, b, g) => [[b, O(0, -88, 4)], [0, 'M0 -84V-78'], [a, R(-19, -80, 38, 27, 11)], [INK, R(-11, -73, 30, 11, 5)], [g, O(2, -67.5, 3.5) + O(13, -67.5, 3.5)]],
+  conelet: (a, b, g) => [[a, 'M-17 -62L-5 -100Q0 -104 5 -100L17 -62Z'], [b, 'M-11 -80L-7 -91H7L11 -80Z'], [g, R(-20, -66, 40, 13, 5)], [b, O(-3, -60, 4) + O(10, -60, 4)], [INK, O(-2, -60, 2) + O(11, -60, 2)]],
+  metermite: (a, b, g) => [[0, 'M-9 -86Q-16 -100 -26 -97M9 -86Q16 -100 26 -97'], [a, 'M-19 -55V-72Q-19 -90 0 -90Q19 -90 19 -72V-55Z'], [b, 'M-13 -70Q-12 -83 1 -83Q14 -83 15 -70Z'], [INK, R(-8, -67, 24, 8, 2)], [g, O(0, -63, 2.6) + O(9, -63, 2.6)]],
+  hydratoad: (a, b, g) => [[b, R(-7, -97, 14, 9, 2)], [a, 'M-21 -55V-72Q-21 -90 0 -90Q21 -90 21 -72V-55Z'], [b, R(-24, -72, 7, 13, 3) + R(17, -72, 7, 13, 3)], [INK, R(-10, -76, 27, 13, 6)], [g, O(1, -70, 4) + O(11, -70, 4)]],
+  postling: (a, b, g) => [[g, 'M-18 -78L-30 -96L-13 -86Z'], [a, R(-20, -82, 40, 29, 6)], [b, 'M-20 -79L0 -64L20 -79V-72L0 -58L-20 -72Z'], [INK, O(-5, -74, 3.4) + O(11, -74, 3.4)]],
+  signalynx: (a, b, g) => [[a, 'M-20 -68L-27 -102L-7 -82H7L27 -102L20 -68Z'], [a, R(-20, -82, 40, 29, 10)], [INK, R(-11, -76, 31, 12, 5)], [g, O(1, -70, 3.8) + O(13, -70, 3.8)], [b, O(4, -58, 3)]],
+  tramipede: (a, b, g) => [[0, 'M-9 -86L-20 -99M9 -86L20 -99M-25 -99H-15M15 -99H25'], [b, R(-22, -87, 44, 34, 10)], [a, 'M-22 -66H22V-57Q0 -51 -22 -57Z'], [g, R(-15, -81, 14, 14, 3) + R(3, -81, 14, 14, 3)], [INK, O(-7, -73, 3) + O(11, -73, 3)]]
+};
+
+// An arm hangs from the shoulder at (x, -46). `out` holds it straight forward, to fire.
+function arm(set, x, out) {
+  const [a, b, g] = LOOK[set], upper = out ? R(x - 4, -50, 18, 11, 5) : R(x - 6, -48, 12, 17, 5);
+  const hx = out ? x + 22 : x, hy = out ? -44 : -24;
+  const hands = {
+    stock: [[a, R(hx - 9, hy - 8, 18, 17, 6)], [g, O(hx + 2, hy, 4)]],
+    conelet: [[a, `M${hx - 9} ${hy - 9}H${hx + 4}L${hx + 17} ${hy}L${hx + 4} ${hy + 9}H${hx - 9}Z`], [b, `M${hx - 2} ${hy - 8}h6v16h-6Z`]],
+    metermite: [[a, R(hx - 8, hy - 7, 14, 14, 3)], [b, R(hx + 4, hy - 7, 14, 5, 2) + R(hx + 4, hy + 2, 14, 5, 2)]],
+    hydratoad: [[a, O(hx - 2, hy, 11, 11)], [b, R(hx + 4, hy - 8, 12, 16, 3)], [g, O(hx + 14, hy, 4)]],
+    postling: [[a, R(hx - 9, hy - 9, 22, 18, 3)], [b, `M${hx - 9} ${hy - 6}l11 8l11 -8v5l-11 8l-11 -8Z`]],
+    signalynx: [[a, O(hx, hy, 10)], [g, `M${hx + 6} ${hy - 9}l13 4l-11 3ZM${hx + 8} ${hy}l13 3l-12 3ZM${hx + 5} ${hy + 8}l12 5l-14 0Z`]],
+    tramipede: [[b, R(hx - 11, hy - 11, 26, 22, 5)], [a, R(hx - 11, hy + 1, 26, 10, 3)], [g, R(hx - 5, hy - 8, 16, 7, 2)]]
+  };
+  return [[a, upper], ...hands[set]];
+}
+
+const LEGS = {
+  stock: (a, b) => [[a, R(-15, -23, 11, 19, 4) + R(5, -23, 11, 19, 4)], [b, 'M-20 0V-7Q-13 -12 -3 -7V0ZM3 0V-7Q13 -12 21 -7V0Z']],
+  conelet: (a, b) => [[a, 'M-15 -23L-24 -4H-4L-6 -23ZM6 -23L4 -4H24L15 -23Z'], [b, R(-27, -6, 26, 7, 2) + R(1, -6, 26, 7, 2)]],
+  metermite: (a) => [[0, 'M-8 -23L-20 -12L-10 -1M8 -23L-4 -10L8 -1M10 -23L24 -13L20 -1'], [a, O(-10, -1, 6, 4) + O(9, -1, 6, 4) + O(21, -1, 6, 4)]],
+  hydratoad: (a, b) => [[a, R(-20, -22, 17, 19, 6) + R(3, -22, 17, 19, 6)], [b, R(-25, -7, 25, 8, 3) + R(1, -7, 25, 8, 3)]],
+  postling: (a, b) => [[a, R(-12, -23, 7, 17, 3) + R(6, -23, 7, 17, 3)], [b, 'M-24 1L-8 -9L0 1ZM2 1L10 -9L28 1Z']],
+  signalynx: (a, b) => [[a, 'M-14 -23Q-26 -14 -13 -11L-18 0H-6L-2 -23ZM6 -23Q-2 -13 9 -10L7 0H20Q22 -12 16 -23Z'], [b, O(-12, -2, 4) + O(15, -2, 4)]],
+  tramipede: (a, b) => [[a, R(-24, -20, 48, 13, 6)], [b, R(-20, -17, 40, 4, 2)], [INK, O(-16, -5, 7) + O(0, -5, 7) + O(16, -5, 7)], [b, O(-16, -5, 2.5) + O(0, -5, 2.5) + O(16, -5, 2.5)]]
+};
+
+const dead = shapes => shapes.map(([f, d]) => [f && f != INK ? '#5c5560' : f, d]);
+const crack = { head: 'M-6 -82L2 -72L-4 -66L5 -56', rarm: 'M20 -46L26 -38L19 -32L27 -22', larm: 'M-28 -46L-22 -38L-30 -32L-23 -22', legs: 'M-13 -22L-7 -14L-14 -9L-6 -1' };
+
+/**
+ * parts: {head, rarm, larm, legs} set names. broken: slots drawn as dead.
+ * frame: '' standing, 'cast' right arm firing, 'skill' left arm raised, 'win' both arms up.
+ */
+export function botShapes(parts, broken = [], frame = '') {
+  const [a, b, g] = LOOK.stock, out = {};
+  const [la, lb, lg] = LOOK[parts.legs];
+  out.legs = LEGS[parts.legs](la, lb, lg);
+  out.head = HEAD[parts.head](...LOOK[parts.head]);
+  const far = arm(parts.larm, -26, frame == 'skill'), near = arm(parts.rarm, 25, frame == 'cast');
+  out.larm = far; out.rarm = near;
+  for (const slot of SLOTS) if (broken.includes(slot)) out[slot] = [...dead(out[slot]), [0, crack[slot]]];
+  const lift = (shapes, up) => up ? shapes.map(([f, d], i) => [f, d, -26]) : shapes;
+  const core = [[a, 'M-19 -52Q0 -60 19 -52L14 -23H-14Z'], [b, 'M-13 -48H13L10 -36H-10Z'], [INK, O(0, -42, 7)], [g, O(0, -42, 4)], [INK, R(-12, -26, 24, 6, 2)]];
+  return [...lift(out.larm, frame == 'win'), ...out.legs, ...core, ...out.head, ...lift(out.rarm, frame == 'win')];
+}
