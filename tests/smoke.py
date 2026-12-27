@@ -25,8 +25,8 @@ with sync_playwright() as p:
 
     # A new player makes a courier, then fits a part won in battle
     cx = b.new_context(viewport={"width": 390, "height": 700}); pg = cx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto(URL); pg.wait_for_selector("#hero.on"); pg.fill("#hname", "Ada"); pg.click("#heroOpts [data-v=spikes]"); pg.click("#heroDone")
-    pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.hero.style]") == ["Ada", "spikes"]
+    pg.goto(URL); pg.wait_for_selector("#hero.on"); pg.fill("#hname", "Ada"); pg.click("#heroOpts [data-v=strider]"); pg.click("#heroDone")
+    pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.hero.model]") == ["Ada", "strider"]
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})")
     pg.evaluate("()=>{const B=gridwalkers.B;B.en.forEach(e=>{e.hp=1;e.st=9});B.p.c=B.en[0].c;gridwalkers.held.shot=1}")
     pg.wait_for_selector("#res.on"); assert "New robot part" in pg.inner_text("#rp"); pg.click("#rb")

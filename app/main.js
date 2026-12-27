@@ -3,6 +3,7 @@ import { TICK, LANES, FOLDER, CAPTURE_COST, createBattle, step } from '../core/b
 import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, startCharge, tradeOffer, roll, rareRoll, spendBits } from '../core/world.js';
 import { snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/streets.js';
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
+import { onPainted } from './render/hero.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
 import { joinDuel, view } from './duel.js';
 import { ground, scenery } from './render/scene.js';
@@ -57,7 +58,8 @@ const tip=t=>$('tip').textContent=t;
 const distText=()=>`${Math.round(S.m)} m walked\nToday ${Math.min(DAILY_GOAL_M,Math.round(S.day==today()?S.today:0))}/${DAILY_GOAL_M} m`;
 function hud(){const n=Math.round(S.energy);$('lv').textContent=level();$('dist').textContent=distText();$('en').textContent=`Terminal Energy: ${n}%`;$('enbar').style.width=n+'%';$('bits').textContent=Object.values(S.bits).reduce((a,b)=>a+b,0).toLocaleString('en-US');$('bSnd').textContent='Sound: '+(S.snd?'on':'off');$('bAR').textContent='AR camera: '+(S.ar?'on':'off');$('bAR').setAttribute('aria-pressed',!!S.ar);avatar()}
 // The courier's face, cut from the standing sprite.
-function avatar(){const c=$('face').getContext('2d');c.clearRect(0,0,96,96);spr(c,'wren',48,250,270,{flat:1})}
+function avatar(){const c=$('face').getContext('2d');c.clearRect(0,0,96,96);spr(c,'wren',48,252,220,{flat:1})}
+onPainted(avatar);
 // The banner that appears when a Hexling is within reach.
 let found=null;
 function detect(){const m=W.mobs.filter(o=>near(o)<=REACH).sort((a,b)=>near(a)-near(b))[0]||null;if(m==found)return;found=m;$('detect').hidden=!m;$('tip').hidden=!!m;if(m)$('detect').textContent=`${CR[m.k].n} Detected - Tap to Boot Terminal`}
@@ -324,10 +326,11 @@ addEventListener('keydown',e=>{const d=DIR[e.key];if($('res').classList.contains
 addEventListener('keyup',e=>{if(e.key==' ')held.shot=0});
 addEventListener('blur',()=>held.shot=0);
 // ---------- Hero creator and robot garage
-const LABELS={skin:'Skin',hair:'Hair colour',style:'Hair style',coat:'Jacket',gear:'Headwear'},WORDS={bun:'Bun',short:'Short',long:'Long',spikes:'Spikes',band:'Headband',cap:'Cap',goggles:'Goggles',none:'None'};
+// The courier's look is one of five painted suits.
+const LABELS={model:'Model'},WORDS={vanguard:'Vanguard',sentinel:'Sentinel',recon:'Recon',specialist:'Specialist',strider:'Strider'};
 let draft=null;
 function heroSheet(){draft={...HERO,name:'Wren',...S.hero};$('hname').value=draft.name;heroOptions()}
-function heroOptions(){setHero(draft);$('heroOpts').innerHTML=Object.keys(LOOKS).map(k=>`<h2>${LABELS[k]}</h2><div class="picks">${LOOKS[k].map((v,i)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${draft[k]==v}" ${v[0]=='#'?`style="background:${v}" aria-label="${LABELS[k]} ${i+1}"`:''}>${WORDS[v]||''}</button>`).join('')}</div>`).join('')}
+function heroOptions(){setHero(draft);$('heroOpts').innerHTML=Object.keys(LABELS).map(k=>`<h2>${LABELS[k]}</h2><div class="picks">${LOOKS[k].map((v,i)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${draft[k]==v}" ${v[0]=='#'?`style="background:${v}" aria-label="${LABELS[k]} ${i+1}"`:''}>${WORDS[v]||''}</button>`).join('')}</div>`).join('')}
 $('heroOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;draft[b.dataset.k]=b.dataset.v;beep(520,.04);heroOptions()};
 $('heroDone').onclick=()=>{S.hero={...draft,name:$('hname').value.trim().slice(0,12)||'Wren'};setHero(S.hero);save();show('map')};
 const stat=(slot,set)=>{const q=SETS[set][slot];return slot=='head'?`${ST[q.use].n}, ${q.uses} uses a battle`:slot=='larm'?`${ST[q.use].n}, every ${q.cd} s`:slot=='rarm'?`${q.dmg} damage, ${(1/q.cd).toFixed(1)} shots a second${q.spread?', three lanes':''}`:`${q.hp>0?'+':''}${q.hp} health, ${q.mv<.2?'quick':q.mv>.2?'heavy':'normal'} steps`};

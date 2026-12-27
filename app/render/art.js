@@ -135,7 +135,7 @@ function bake(k,white,pose=''){const id=`${k}:${white?1:0}:${pose}`;if(BAKED[id]
  return BAKED[id]=v}
 
 // Painted cut-outs take the place of the drawn Hexlings as soon as they have loaded.
-const PAINT={},SILHOUETTE={},TALL={conelet:108,metermite:112,hydratoad:110,postling:112,signalynx:118,tramipede:128,voltpug:88,glitchsprout:108,driftshell:96,voidphantom:122,pyrocore:114,sonarfinch:112};
+const PAINT={},SILHOUETTE={},TALL={conelet:108,metermite:112,hydratoad:110,postling:112,signalynx:118,tramipede:128,voltpug:88,glitchsprout:100,driftshell:74,voidphantom:122,pyrocore:114,sonarfinch:112};
 for(const k in TALL){const im=new Image();im.onload=()=>{PAINT[k]=im;delete IC[k]};im.src=`app/art/cut/${k}.webp`}
 const silhouette=k=>{if(SILHOUETTE[k])return SILHOUETTE[k];const im=PAINT[k],v=document.createElement('canvas');v.width=im.width;v.height=im.height;const c=v.getContext('2d');c.drawImage(im,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff';c.fillRect(0,0,v.width,v.height);return SILHOUETTE[k]=v};
 // A painting cannot move its limbs, so the whole body squashes, stretches and leans.
@@ -170,4 +170,4 @@ const CARD={};
 if(typeof Image!='undefined')for(const k of['dart','bollard','puddle','espresso','lamp','sweep','roadworks','gust']){const im=new Image();im.onload=()=>{CARD[k]=im.src};im.src=`app/art/chip/${k}.webp`}
 function icon(k){if(CARD[k])return CARD[k];if(IC[k])return IC[k];const v=document.createElement('canvas');v.width=v.height=208;const c=v.getContext('2d'),big=k=='tramipede'||k=='depot';spr(c,k,104,big?190:196,PAINT[k]?165:big?160:176,{flat:1});const url=v.toDataURL();return TALL[k]&&!PAINT[k]?url:IC[k]=url}
 setHero(HERO);
-export {spr,icon};
+export {spr,icon,TALL};

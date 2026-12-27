@@ -2,7 +2,7 @@
 // board lanes top to bottom. No game rules here: it only shows the state it is given.
 import { LANES } from '../../core/battle.js';
 import { low, CR } from '../../core/content.js';
-import { spr, botKey } from './art.js';
+import { spr, botKey, TALL } from './art.js';
 import { paintedBot } from './bot.js';
 import { SLOTS, STOCK } from '../../core/parts.js';
 import { chipEffect } from './effects.js';
@@ -160,13 +160,16 @@ function gauge(c, x, y, w, h, k, way, from, to) {
   if (k > 0) { const g = c.createLinearGradient(x, 0, x + w * way, 0); g.addColorStop(0, from); g.addColorStop(1, to); slant(c, x, y, Math.max(h, w * Math.min(1, k)), h, way); c.fillStyle = g; c.fill(); c.fillStyle = '#ffffff55'; c.fillRect(way > 0 ? x : x - Math.max(h, w * k) + h, y + .6, Math.max(0, w * Math.min(1, k) - h), h * .25); }
   slant(c, x, y, w, h, way); c.strokeStyle = from; c.lineWidth = .7; c.stroke();
 }
+const PORTRAIT = { driftshell: [17, -3], voltpug: [34, 9], glitchsprout: [30, 4], sonarfinch: [36, 11] };
 // A head and shoulders in a lit frame.
 function portrait(c, x, y, key, col, flip) {
   const box = () => { c.beginPath(); c.roundRect(x, y, 25, 25, 3); };
   box(); c.fillStyle = '#0b1c30'; c.fill();
   c.save(); box(); c.clip(); bloom(c, x + 12.5, y + 16, 17, col, .5);
   // the frame shows the top of the figure: how tall to draw it, and how far below the frame its feet fall
-  const [tall, feet] = key.startsWith('wren') ? [80, 66] : key.startsWith('bot') ? [66, 45] : [42, 19];
+  // Hexlings are sized by their painted height; low wide ones are shown whole instead
+  const [high, drop] = PORTRAIT[key] || [42, 17];
+  const [tall, feet] = key.startsWith('wren') ? [80, 66] : key.startsWith('bot') ? [66, 45] : [high * 100 / (TALL[key] || 100), drop];
   spr(c, key, x + 12.5, y + 25 + feet, tall, { px: tall, flat: 1, flip });
   c.restore();
   box(); c.strokeStyle = col + '44'; c.lineWidth = 3; c.stroke(); c.strokeStyle = col; c.lineWidth = 1; c.stroke();
