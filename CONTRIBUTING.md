@@ -2,6 +2,8 @@
 
 Everyone is welcome to contribute: code, art, balance, bug reports and ideas.
 
+Ask questions, share ideas and find playtesters in [Discussions](https://github.com/jamalvanduke/GRIDWALKER/discussions). Report bugs in [Issues](https://github.com/jamalvanduke/GRIDWALKER/issues).
+
 ## Using AI
 
 AI tools are allowed for any part of a contribution. You are responsible for what you submit, so read it, run it and be ready to answer questions about it.
@@ -18,6 +20,9 @@ AI tools are allowed for any part of a contribution. You are responsible for wha
 
        pip install playwright && playwright install chromium
        python3 tests/smoke.py
+       node --test tests/core.test.js
+
+   On Windows, double-click `run.bat` to start the game.
 
 4. Open a pull request that says what changed and how you tested it.
 
