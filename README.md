@@ -2,6 +2,18 @@
 
 An original AR walking game with real-time grid battles. This is an early proof of concept.
 
+## Install on Android
+
+**[Download gridwalkers.apk](https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.0/gridwalkers.apk)** (about 4 MB, test build). Other versions are on the [releases page](https://github.com/jamalvanduke/GRIDWALKER/releases).
+
+1. Open this page on your Android phone and tap the download link.
+2. Open the downloaded file. If Android asks, allow your browser to install apps.
+3. Tap **Install**. Play Protect may warn that it does not know the developer.
+
+The game asks for the camera and your location only when you turn those features on, and works without them.
+
+To move to a newer test build, remove the old app first. This erases your progress.
+
 On Windows, double-click `run.bat` (needs Node.js). Anywhere else:
 
     python3 -m http.server 8000
@@ -10,7 +22,7 @@ Open http://localhost:8000. To play on a phone with camera and GPS, upload `inde
 
 To duel, run `node tools/serve.js 8000 --lan` and open the printed address on two phones on the same Wi-Fi. Both tap **Duel a friend** and type the same room code. `--lan` lets anyone on that network connect, so use it only on a network you trust.
 
-An Android app is built by GitHub from the same code: see `android-app/README.md`.
+How the Android app is built: `android-app/README.md`.
 
 What is built and what is not: `docs/GAP_REPORT.md`. Design decisions, code map and next steps are in `CLAUDE.md`.
 
