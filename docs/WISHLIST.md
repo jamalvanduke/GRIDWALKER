@@ -16,7 +16,6 @@ Size: **S** an evening, **M** a few days, **L** a week or more. These are rough 
 | Run the tests on every pull request | S | A failing test shows on the pull request |
 | Fix battle pacing | M | Normal battles last 30-60 seconds and holding Throw alone is not enough to win |
 | Split up `app/main.js` | M | City, encounter, battle screen, saves and sensors are separate files |
-| Camera message for the web | S | The "Claude app blocks it" text is replaced with advice for a phone browser |
 
 ## Next
 

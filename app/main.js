@@ -70,7 +70,7 @@ $('bAR').onclick=async()=>{if(S.ar){S.ar=0;save();hud();return tip('AR camera of
  S.ar=1;save();                                             // allowing the camera may reload the page, so remember the wish first
  try{if(window.claude?.use){const p=await Promise.race([claude.use('permissions'),new Promise(r=>setTimeout(r,2500,null))]);await p?.request?.(['camera','motion'])}}catch{}
  try{await camOn();if(scr=='map')camOff();S.ar=1;tip('AR camera on. Walk to a Hexling, then look around to find it.')}
- catch(e){S.ar=0;tip(e.name=='NotFoundError'?'No camera found on this device. You can still drag to look around.':'No camera access here. The Claude app blocks it, so open this page in your phone’s browser. You can still drag to look around.')}save();hud()};
+ catch(e){S.ar=0;tip(e.name=='NotFoundError'?'No camera found on this device. You can still drag to look around.':'Camera access is blocked. Allow the camera for this site in your browser settings. You can still drag to look around.')}save();hud()};
 let E=null;
 function meet(m){const k=m.k||'tramipede',v=look();E={m,k,yaw:v.yaw+(Math.random()<.5?-1:1)*(45+rnd(50)),pitch:v.pitch-9,lock:0,t:0};L.vx=0;S.seen[k]=1;show('ar');$('at').textContent=`${CR[k].n} is close. Look around to find it.`;beep(420,.2,'triangle');
  if(S.ar)camOn().catch(()=>{if(E)$('at').textContent='The camera didn’t start. Drag to look around instead.'})}
