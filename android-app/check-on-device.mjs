@@ -26,8 +26,9 @@ check(await run('!!window.gridwalkers'), 'game loads in the app');
 check(await run('!document.getElementById("bGPS").hidden'), 'GPS button is offered');
 check(await run('!!window.Capacitor?.Plugins?.ScreenOrientation'), 'screen rotation is available');
 await run("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})");
-await wait(3000);
-check(await run('innerWidth > innerHeight'), 'battle turns the screen sideways');
-check(await run('gridwalkers.B.t > 1'), 'battle is running');
+// a slow emulator takes a while to rotate, and the battle waits until it has
+const until = async expression => { for (let i = 0; i < 60; i++) { if (await run(expression)) return true; await wait(500); } return false; };
+check(await until('innerWidth > innerHeight'), 'battle turns the screen sideways');
+check(await until('gridwalkers.B.t > 1'), 'battle is running');
 check(errors.length === 0, `no script errors ${errors.join('; ')}`);
 socket.close();
