@@ -1,2 +1,13 @@
-# GRIDWALKER
-An original AR walking game with real-time grid battles.
+# Gridwalkers
+
+A proof-of-concept AR walking game with real-time grid battles.
+
+    python3 -m http.server 8000
+
+Open http://localhost:8000. To play on a phone with camera and GPS, upload `index.html` to an HTTPS site.
+
+Design decisions, code map and next steps are in `CLAUDE.md`.
+
+## Contributing
+
+Contributions are welcome, and using AI is allowed. See `CONTRIBUTING.md`.
