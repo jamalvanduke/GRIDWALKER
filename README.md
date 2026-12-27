@@ -1,6 +1,6 @@
 # Gridwalkers
 
-A proof-of-concept AR walking game with real-time grid battles.
+An original AR walking game with real-time grid battles. This is an early proof of concept.
 
 On Windows, double-click `run.bat` (needs Node.js). Anywhere else:
 
