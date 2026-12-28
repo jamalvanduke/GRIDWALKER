@@ -92,7 +92,7 @@ See [GAP_REPORT.md](GAP_REPORT.md).
 
 ## Courier and Digitar
 
-- **Courier:** your player character, the one you walk with in the overworld.
+- **Courier:** your player character, the one you walk with in the overworld. A jointed 3D figure on the map: it faces any direction, leans into turns, eases between standing and walking, looks towards a nearby Hexling and checks its device when idle. Slow phones show the same figure from pre-drawn frames.
 - **Digitar:** your digital avatar, the one you play with in the Grid when you delete and debug viruses.
 
 - A new player creates their courier: name, skin, hair, hair colour, jacket and headwear.

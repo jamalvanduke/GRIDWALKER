@@ -6,7 +6,7 @@ import { FRAMES } from './render3d/frames.js';
 import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, onFoot, startCharge, tradeOffer, legalDeck, STARTER_OWN, STARTER_DECK, roll, rareRoll, spendBits } from '../core/world.js';
 import { snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/streets.js';
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
-import { onPainted, settle, liveHero } from './render/hero.js';
+import { onPainted, settle, liveHero, mapHero, heroLevel } from './render/hero.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
 import { joinDuel, findDuels, view, mirror } from './duel.js';
 import { createNetworkView } from './dungeon.js';
@@ -46,7 +46,7 @@ function fit(cv){const r=devicePixelRatio>2?2:devicePixelRatio||1,w=cv.clientWid
 // REAL holds a grid built from OpenStreetMap; without it the invented city is used.
 let REAL=null;
 const N=41,T=78,road=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&(REAL?REAL.road[y*N+x]==1:x%4==0||y%4==0),hsh=(x,y)=>{let n=Math.imul(x*374761+y*668265+1013,1274126177);n^=n>>>15;return(n>>>0)/4294967296};
-const W={x:20,y:20,path:[],goal:null,mobs:[],flip:1,face:'b',t:0};
+const W={x:20,y:20,path:[],goal:null,mobs:[],flip:1,face:'b',dir:[0,-1],t:0};
 const KI=[];for(let y=4;y<N;y+=8)for(let x=4;x<N;x+=8)KI.push({kind:'kiosk',x,y:y+2,cd:0});
 KI.push({kind:'kiosk',x:18,y:20,cd:0},{kind:'shop',x:16,y:22,cd:0},{kind:'vault',x:24,y:18,cd:0});const DEP={kind:'depot',x:28,y:20};
 const blockAt=(x,y)=>REAL?(REAL.water[y*N+x]?.95:REAL.park[y*N+x]?.1:.5):hsh(Math.floor(x/4)+50,Math.floor(y/4)+50);
@@ -117,7 +117,7 @@ function stepMap(dt){W.t+=dt;let go=dt*3.2;W.mv=W.path.length>0;
 // The camera's facing (degrees clockwise from north): from the compass when there is one, plus any dragging.
 const VIEW={th:0,turn:0,compass:null,ar:false};
 // Which way the courier looks, as seen on screen.
-function heading(dx,dy){if(Math.hypot(dx,dy)<.01)return;const[u,v]=turned(dx,dy,VIEW.th*DEG_);const was=[W.face??'b',W.flip||1];if(Math.abs(u)>Math.abs(v)*(was[0]=='s'?.8:1.25)/* hold a view near the diagonals */){W.flip=u>0?1:-1;W.face='s'}else{W.flip=1;W.face=v>0?'':'b'}if(W.face!=was[0]||W.flip!=was[1]){W.was=was;W.turnAt=W.t}}
+function heading(dx,dy){if(Math.hypot(dx,dy)<.01)return;W.dir=[dx,dy];const[u,v]=turned(dx,dy,VIEW.th*DEG_);const was=[W.face??'b',W.flip||1];if(Math.abs(u)>Math.abs(v)*(was[0]=='s'?.8:1.25)/* hold a view near the diagonals */){W.flip=u>0?1:-1;W.face='s'}else{W.flip=1;W.face=v>0?'':'b'}if(W.face!=was[0]||W.flip!=was[1]){W.was=was;W.turnAt=W.t}}
 const DEG_=Math.PI/180;
 let cam=null,shown=[];const street=document.createElement('canvas'),REACH=2.5;
 function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.transform=`rotate(${-VIEW.th}deg)`;const t=calm?0:W.t,hour=new Date().getHours(),th=VIEW.th*DEG_;setNight(hour>=19||hour<6);if(VIEW.ar)return drawNav(c,w,h,t,th);cam=camera(w,h);
@@ -136,7 +136,9 @@ function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.tran
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inside(x,y)&&!road(x,y)){put(x,y+.3,c=>scenery(c,0,-T*.3,T,blockAt(x,y),hsh(x,y),t),1)}
  shown=[];
  for(const m of [...targets(),{kind:'me',x:W.x,y:W.y}]){const bob=calm?0:Math.sin(W.t*4+(m.ph||0));
-  if(m.kind=='me'){const k=calm?1:Math.min(1,(W.t-(W.turnAt??-9))/.22),[face,flip]=k<.5?W.was:[W.face??'b',W.flip||1],key='wren'+face+(W.mv&&!calm?1:'');put(m.x,m.y,c=>{c.scale(flip*(.3+.7*Math.abs(2*k-1))/* a turn narrows the figure, then opens on the new view */,1);spr(c,key,0,0,112,{t:W.t})})}
+  if(m.kind=='me'){const k=calm?1:Math.min(1,(W.t-(W.turnAt??-9))/.22),[face,flip]=k<.5?W.was:[W.face??'b',W.flip||1],key='wren'+face+(W.mv&&!calm?1:''),way=(x,y)=>{const[u,v]=turned(x,y,th);return Math.atan2(u,v)},
+    near1=W.mobs.reduce((a,b)=>near(b)<(a?near(a):REACH*1.6)?b:a,null);put(m.x,m.y,c=>{c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,0,34,12,0,0,TAU);c.fill();
+    if(mapHero(c,settle(S.hero),125.4,{to:way(...W.dir),walk:W.mv,eye:near1?way(near1.x-W.x,near1.y-W.y):null,calm}))return;c.scale(flip*(.3+.7*Math.abs(2*k-1))/* a turn narrows the figure, then opens on the new view */,1);spr(c,key,0,0,112,{t:W.t})})}
   else{const[u,v]=turned((m.x-W.x)*T,(m.y-W.y)*T,th);if(v<cam.vFar||v>cam.vNear)continue;const[X,Y,s]=cam.project(u,v),tall=m.kind=='depot'?96:76;shown.push({m,X,Y,s,v});
    put(m.x,m.y,c=>drawSpot(c,m,t,tall,m.kind=='mob'&&bob>.4?-3:0),m.kind!='mob')}}
  up.sort((a,b)=>a.v-b.v);for(const o of up)o.draw();
@@ -471,11 +473,11 @@ $('upright').onclick=()=>upright=1;
 // ---------- Loop
 let hum=0,stride=0;function feet(dt){// the blaster's charge loop, after a tap has had its chance, and the courier's footsteps
  const h=scr=='fight'&&B&&!B.over&&held.shot?hum+dt:0;if(h>.25&&hum<=.25)sound('chargeLoop');else if(!h&&hum>.25)sound('chargeStop');hum=h;
- if(scr=='map'&&W.mv){if((stride+=dt)>.42){stride=0;sound('step')}}else stride=.3}
+ if(scr=='map'&&W.mv){if((stride+=dt)>.294){stride=0;sound('step')}}else stride=.2}
 let last=0;function frame(n){requestAnimationFrame(frame);/* first, so one bad frame cannot stop the game */const dt=Math.min(.05,(n-last)/1000||0);last=n;feet(dt);if(scr=='map'){coach('map');stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait||!!B.duel;if(B.duel)stepDuel(dt);else if(wait||coach('fight')){held.shot=0;if(!lock.open)queue=[]}else if(lock.open){held.shot=0;lock.step(dt)}else stepFight(dt);if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n)}
 audio.setEnabled(!!S.snd);audio.music('map');
 refill();hud();if(!S.hero)show('hero');requestAnimationFrame(frame);
-window.gridwalkers={lock,VIEW,get deep(){return deep},get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
+window.gridwalkers={heroLevel,lock,VIEW,get deep(){return deep},get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
 }
 // A Hexling without a portrait yet shows its drawn figure instead of a broken picture.
 addEventListener('error',e=>{const i=e.target,k=i.tagName=='IMG'&&i.getAttribute('src').match(/^app\/art\/(?:cut\/)?(\w+)\.webp$/)?.[1];if(k){i.className='';i.src=icon(k)}},true);

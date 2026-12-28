@@ -1,5 +1,5 @@
-// The walkers on screen: one small WebGL renderer that draws the chosen person, either live (the creator, where you can
-// turn them round) or once into a sheet of frames for the map, after which it is let go.
+// The walkers on screen: one small WebGL renderer that draws the chosen person live, on the map and in the creator.
+// For phones too slow for that it draws them once into a sheet of frames instead, and is let go.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BONE, CAST, buildWalker } from './carrier-cast.js';
 import { walkPose, idlePose, RAD } from './carrier-move.js';
@@ -70,12 +70,18 @@ export function createCarrier() {
   }
 
   const turns = new Float32Array(LAST * 3), other = new Float32Array(LAST * 3), set = (b, x, y, z) => turns.set([x, y, z], b * 3), foot = new THREE.Vector3(), SOLE = [[0, -.099, -.085], [0, -.099, .06], [0, -.090, .155]];
-  /** pose: { walk: phase } or { breath, look }, or all three with `stride` 0-1 of the way to walking. angle: 0 faces the viewer, a quarter turn faces right. */
-  function draw(look, pose, angle, w, h, view = VIEW_H) {
+  let feet = 0; // where the ground under the figure is in the last picture, 0 at the top and 1 at the bottom
+  /**
+   * pose: { walk: phase } or { breath, look }, or all three with `stride` 0-1 of the way to walking. `gaze` turns the head and
+   * `lean` tips the body, both in degrees. angle: 0 faces the viewer, a quarter turn faces right. pitch: how far the camera looks down.
+   */
+  function draw(look, pose, angle, w, h, view = VIEW_H, pitch = PITCH) {
     dress(look);
     const cast = body.userData.cast, held = cast.wrist ? 0 : cast.device?.hand || 1, hips = bones[BONE.hips];
     const k = pose.walk === undefined ? 0 : pose.stride ?? 1, stand = () => idlePose(set, pose.breath, pose.look, cast.walk, held, cast.wrist); let x = 0;
     if (k < 1) x += stand().x * (1 - k); if (k > 0) { if (k < 1) other.set(turns); x += walkPose(set, pose.walk, cast.walk, held).x * k; if (k < 1) for (let i = 0; i < turns.length; i++) turns[i] = other[i] + (turns[i] - other[i]) * k; }
+    if (pose.gaze) for (const [b, part] of [[BONE.chest, .2], [BONE.neck, .35], [BONE.head, .45]]) turns[b * 3 + 1] += pose.gaze * part;
+    if (pose.lean) { turns[BONE.hips * 3 + 2] += pose.lean; turns[BONE.head * 3 + 2] -= pose.lean * .6; }
     for (let i = 0; i < LAST; i++) bones[i].rotation.set(turns[i * 3] * RAD, turns[i * 3 + 1] * RAD, turns[i * 3 + 2] * RAD, 'YXZ');
     const show = (pose.look || 0) * (1 - k); bones[BONE.panel].scale.setScalar(Math.max(.001, show * show * (3 - 2 * show))); light.visible = show > .02;
     root.rotation.y = 0; hips.position.copy(base[BONE.hips]); hips.position.x += x; root.updateMatrixWorld(true);
@@ -83,12 +89,13 @@ export function createCarrier() {
     hips.position.y -= low / cast.tall; root.rotation.y = angle;
     if (canvas.width != w || canvas.height != h) renderer.setSize(w, h, false);
     const mid = view / 2 - FOOT * view / VIEW_H, D = view / 2 / Math.tan(6 * RAD);
-    camera.aspect = w / h; camera.position.set(0, mid + Math.sin(PITCH) * D, Math.cos(PITCH) * D); camera.lookAt(0, mid, 0); camera.near = D - 3; camera.far = D + 3; camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.position.set(0, mid + Math.sin(pitch) * D, Math.cos(pitch) * D); camera.lookAt(0, mid, 0); camera.near = D - 3; camera.far = D + 3; camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(); feet = (1 - foot.set(0, 0, 0).project(camera).y) / 2;
     line.material.userData.width.value = Math.max(.0042, .9 * view / h) / cast.tall;
     renderer.render(scene, camera); return canvas;
   }
   return {
-    draw, dress,
+    canvas, busy: false, draw, dress, get feet() { return feet; },
     /** Dresses the figure and lets the browser compile its shaders in the background. */
     warm(look) { dress(look); return renderer.compileAsync(scene, camera); },
     info: renderer.info, get lost() { return renderer.getContext().isContextLost(); },

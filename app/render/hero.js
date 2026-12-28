@@ -1,6 +1,6 @@
-// The courier on the map and in the creator. The five people are 3D figures (app/render3d/carrier.js) drawn once into a
-// sheet of frames, so the map only copies pictures. Until that is ready, and on phones without WebGL 2, a still painting
-// of the same person is walked as a cut-out puppet.
+// The courier on the map and in the creator: five people, each a jointed 3D figure (app/render3d/carrier.js) drawn live, so
+// they can face any way. A phone too slow for that gets the same figure from a sheet of frames drawn once, seen from three
+// sides. Until the figure is ready, and without WebGL 2, a still painting of the person is walked as a cut-out puppet.
 export const MODELS = ['kai', 'lin', 'alex', 'marcus', 'chloe'];
 /** What each of them wears unless the player picks other colours. */
 export const OWN = {
@@ -32,7 +32,7 @@ function fetchStills(model) {
   for (const v of VIEWS) load(`app/art/model/${model}-${v}.webp`).then(im => { stills[model][v] = im; tell(); }).catch(() => {});
 }
 
-// ---------- the 3D figure: there is at most one WebGL context here, and none once the frames are drawn
+// ---------- the 3D figure: there is at most one WebGL context here, and none once a slow phone has its frames
 let kit = null, failed = false, tries = 0, ready = false, carrier = null, sheet = null, live = 0;
 import('../render3d/carrier.js').then(m => { kit = m; tell(); }).catch(e => { failed = true; console.warn('No 3D courier:', e.message); });
 /** The figure, or null while it is not ready to be drawn. */
@@ -40,7 +40,7 @@ function figure(look) {
   if (carrier?.lost) carrier = null;
   if (!carrier && kit && !failed) try {
     const c = carrier = kit.createCarrier(); ready = false;
-    c.warm(look).then(() => { if (c == carrier) ready = true; });
+    c.warm(look).then(() => { if (c == carrier) { ready = true; tell(); } });
   } catch (e) {
     failed = true; console.warn('No 3D courier:', e.message);
     if (++tries < 4) setTimeout(() => { failed = false; }, 4000 * tries); // a busy phone may refuse now and allow it later
@@ -70,12 +70,58 @@ function prepare(look, view) {
 /** Whether there is any picture of this look yet. Until then it is drawn by code. */
 export const hasPainting = look => { fetchStills(look.model); return !!(kit && !failed) || VIEWS.every(v => stills[look.model][v]); };
 
+// ---------- the figure on the map, live
+const RATE = 1.7, LOOK_DOWN = 24 * Math.PI / 180, TALL = 1.78 * 1.045, SHOWN = 2.16; // strides a second, and the figure's scale in metres
+const me = { angle: null, k: 0, phase: 0, still: 0, gaze: 0, lean: 0, at: 0, tick: 0, spent: 0, gap: 0, n: 0, level: 0 };
+/** 0: live every frame. 1: live every second frame. 2: too slow, so the sheet of frames is used. */
+export const heroLevel = () => failed ? 3 : me.level;
+const toward = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+function blit(c, fig, h) { const H = h / TALL * SHOWN, W = H * .75; c.drawImage(fig.canvas, -W / 2, -H * fig.feet, W, H); }
+const sized = (c, h) => { const m = c.getTransform(), px = Math.hypot(m.a, m.b) * h / TALL * SHOWN; return Math.max(160, Math.min(640, Math.ceil(px / 32) * 32)); };
+/**
+ * Draws the live figure standing on (0, 0), `h` tall, and says whether it could.
+ * to: the way they should face on the screen, 0 towards the viewer and a quarter turn to the right.
+ * eye: the way to something worth looking at, or null. calm: no movement but the walking itself.
+ */
+export function mapHero(c, look, h, { to = 0, walk = false, eye = null, calm = false } = {}) {
+  if (me.level > 1 || failed) return false;
+  const fig = figure(look); if (!fig) return false;
+  const now = performance.now(), gone = now - me.at, dt = Math.min(.1, gone / 1000); me.at = now;
+  if (me.angle === null || gone > 1000) { me.angle = to; me.k = walk ? 1 : 0; me.gaze = me.lean = 0; }
+  const before = me.angle; me.angle = calm ? to : toward(me.angle, to, 1 - Math.exp(-dt * 11));
+  const turning = Math.atan2(Math.sin(me.angle - before), Math.cos(me.angle - before)) / Math.max(.008, dt);
+  me.k += Math.sign((walk ? 1 : 0) - me.k) * Math.min(Math.abs((walk ? 1 : 0) - me.k), calm ? 1 : dt * 5);
+  if (me.k > 0) me.phase = (me.phase + dt * RATE) % 1; else me.phase = 0;
+  me.still = walk ? 0 : me.still + dt;
+  const off = eye === null ? 0 : Math.atan2(Math.sin(eye - me.angle), Math.cos(eye - me.angle)) * 180 / Math.PI, near = 1 - Math.exp(-dt * 5);
+  me.gaze += ((Math.abs(off) > 115 ? 0 : Math.max(-62, Math.min(62, off)) * (walk ? .5 : 1)) - me.gaze) * near;
+  me.lean += (Math.max(-7, Math.min(7, -turning * 1.6)) * me.k - me.lean) * near;
+  if (!me.level || me.tick++ % 2 == 0 || fig.busy) {
+    const u = me.still % 9, ease = (a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, raise = calm ? 0 : ease(4, 4.6) - ease(7.4, 8);
+    const pose = { breath: calm ? 0 : me.still / 3 % 1, look: raise, gaze: calm ? 0 : me.gaze * (1 - raise), lean: calm ? 0 : me.lean };
+    if (me.k > 0 && !calm) Object.assign(pose, { walk: me.phase, stride: me.k * me.k * (3 - 2 * me.k) });
+    const px = sized(c, h); fig.draw(look, pose, me.angle, px * .75, px, SHOWN, LOOK_DOWN); fig.busy = false;
+  }
+  blit(c, fig, h);
+  // what it costs: the drawing itself where that is done by the processor, or else the time between frames
+  me.spent += (performance.now() - now - me.spent) * .15; if (gone < 400) me.gap += (gone - me.gap) * .05;
+  if (++me.n > 12 && me.spent > 30) { failed = true; tries = 9; me.level = 2; release(); } // no real graphics chip
+  else if (me.n > 90 && me.gap > 40) { me.level++; me.n = 0; me.gap = 0; if (me.level > 1) release(); }
+  return true;
+}
+
 let gait = false, since = 0;
 /**
  * Draws the courier standing on (0, 0), `h` tall. view: 'front' | 'side' (facing right) | 'back'.
  * how: { walk, t } - whether they are walking, and the game time in seconds.
  */
 export function paintedHero(c, look, view, h, { walk = false, t = 0, flat = false } = {}) {
+  if (me.level < 2 && !failed) { // the live figure does the walking; this is for portraits, and the moment before it is ready
+    const fig = figure(look);
+    if (fig) { const px = sized(c, h); fig.draw(look, { breath: 0, look: 0 }, { front: 0, side: Math.PI / 2, back: Math.PI }[view], px * .75, px); fig.busy = true; return blit(c, fig, h); }
+    const im = stills[look.model]?.[view]; if (im) puppet(c, im, view, walk ? [1, 0, 2, 0][Math.floor(t * 8) % 4] : 0, h);
+    return;
+  }
   const s = prepare(look, view);
   if (!flat && walk != gait) { gait = walk; since = t; }
   if (s?.ready(view) && (s.done || !failed)) return s.paint(c, view, walk, t - since, h, flat || still.matches);
@@ -86,10 +132,10 @@ export function paintedHero(c, look, view, h, { walk = false, t = 0, flat = fals
 export function liveHero(c, look, w, h, t, angle) {
   const fig = figure(look); fetchStills(look.model);
   if (!fig) { const im = stills[look.model].front; if (im) { c.save(); c.translate(w / 2, h * (1 - .115 / 2.16)); puppet(c, im, 'front', 0, h * 1.86 / 2.13); c.restore(); } return; }
-  live = performance.now(); clearTimeout(soon); soon = setTimeout(() => { if (!sheet || sheet.done) release(); }, 1500);
+  live = performance.now(); clearTimeout(soon); soon = setTimeout(() => { if (me.level > 1 && (!sheet || sheet.done)) release(); }, 1500);
   const u = t % 14, ease = (a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, calm = still.matches;
   const pose = calm ? { breath: 0, look: 0 } : { breath: t / 3 % 1, look: ease(2.5, 3.2) - ease(6, 6.6), walk: t * 1.15 % 1, stride: ease(7.6, 8.1) - ease(12.6, 13.1) };
-  const k = Math.min(2, devicePixelRatio || 1); c.drawImage(fig.draw(look, pose, angle, Math.round(w * k), Math.round(h * k), 2.13), 0, 0, w, h);
+  const k = Math.min(2, devicePixelRatio || 1); fig.busy = true; c.drawImage(fig.draw(look, pose, angle, Math.round(w * k), Math.round(h * k), 2.13), 0, 0, w, h);
 }
 
 // A still painting walked as a cut-out: two halves of a step.
