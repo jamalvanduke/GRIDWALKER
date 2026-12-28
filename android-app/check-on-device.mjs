@@ -16,7 +16,13 @@ socket.onmessage = e => {
   if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.text);
   pending.get(m.id)?.(m.result);
 };
-const call = (method, params = {}) => new Promise(r => { pending.set(++id, r); socket.send(JSON.stringify({ id, method, params })); });
+// an app that has crashed or hung never answers, so give up and say so
+const call = (method, params = {}) => new Promise(r => {
+  const late = setTimeout(() => { console.log('::error::FAILED: the app stopped answering'); process.exit(1); }, 30000);
+  pending.set(++id, result => { clearTimeout(late); r(result); });
+  socket.send(JSON.stringify({ id, method, params }));
+});
+socket.onclose = () => { console.log('::error::FAILED: the app closed the connection'); process.exit(1); };
 const run = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }))?.result?.value; // nothing while the page is changing
 const check = (ok, what) => { console.log(`::${ok ? 'notice' : 'error'}::${ok ? 'ok' : 'FAILED'}: ${what}`); if (!ok) process.exitCode = 1; };
 
@@ -29,6 +35,8 @@ await run("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})");
 // a slow emulator takes a while to rotate, and the battle waits until it has
 const until = async expression => { for (let i = 0; i < 60; i++) { if (await run(expression)) return true; await wait(500); } return false; };
 check(await until('innerWidth > innerHeight'), 'battle turns the screen sideways');
+console.log(`::notice::battle drawn ${await run("gridwalkers.deep ? 'in 3D' : 'flat'")}`);
 check(await until('gridwalkers.B.t > 1'), 'battle is running');
 check(errors.length === 0, `no script errors ${errors.join('; ')}`);
+socket.onclose = null;
 socket.close();
