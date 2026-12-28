@@ -22,7 +22,7 @@ export function createPost(renderer) {
     void main() { vec3 c = vec3(0.); for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) c += texture2D(map, vUv + vec2(x, y) * px).rgb * (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); gl_FragColor = vec4(c / 16. * k, 1.); }`, { map: { value: null }, px: { value: px }, k: { value: 1 } }, THREE.AdditiveBlending);
   // a soft copy of a picture, for what lies out of focus
   const blur = pass(`uniform sampler2D map; uniform vec2 px;
-    void main() { vec3 c = texture2D(map, vUv).rgb * 2.; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; c += texture2D(map, vUv + vec2(cos(a), sin(a)) * px * (i / 2 * 2 == i ? 1.3 : 2.2)).rgb; } gl_FragColor = vec4(c / 10., 1.); }`, { map: { value: null }, px: { value: px } });
+    void main() { vec3 c = texture2D(map, vUv).rgb * 2.; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; c += texture2D(map, vUv + vec2(cos(a), sin(a)) * px * (i / 2 * 2 == i ? .7 : 1.25)).rgb; } gl_FragColor = vec4(c / 10., 1.); }`, { map: { value: null }, px: { value: px } });
   const last = pass(`uniform sampler2D map, glow; uniform float k, hurt, seed; uniform vec3 lift, hero;
     vec3 film(vec3 v) { // the filmic curve three.js calls ACES
       v = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777) * v;

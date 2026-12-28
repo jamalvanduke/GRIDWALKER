@@ -83,9 +83,9 @@ export function createDigitar(world, { parts, rival = false, frame = 'runner' } 
       // Blue echoes left behind while travelling
       echoAt += dt;
       for (let i = 0; i < echoes.length; i++) {
-        const e = echoes[i], due = .02 + i * .052; e.age += dt;
+        const e = echoes[i], due = .045 + i * .05; e.age += dt;
         if (move.step.t < .26 && echoAt - dt <= due && echoAt > due && skeleton.boneMatrices[15]) { e.sk.take(skeleton); e.age = 0; e.at = due; }
-        e.m.visible = e.age < ECHO_LIFE; e.u.uGhost.value = .62 * (1 - e.age / ECHO_LIFE) ** 1.4;
+        e.m.visible = e.age < ECHO_LIFE; e.u.uGhost.value = .5 * (1 - e.age / ECHO_LIFE) ** 1.4;
       }
     },
     /** World position of a named point on the body, in its present pose. */

@@ -97,7 +97,7 @@ export function createTiles(world, now) {
           if (t < floor_) { float y = 1. + d.y * t / ${DEEP.toFixed(2)}; vec2 along = pos + d.xz * t; float s = wall.x < wall.y ? along.y : along.x;
             float side_ = wall.x < wall.y ? .75 : 1.;
             pit += vec3(.07, .042, .045) * y * y * (.6 + .4 * step(.5, fract(s * 9. + sin(y * 17.)))) * side_ + vec3(1., .26, .04) * pow(max(y, 0.), 7.) * A.y * .25;
-            if (y > .8) pit = vec3(.085, .105, .17) * side_ * (.8 + .2 * sin(s * 63.)) + vec3(1., .3, .05) * smoothstep(.04, 0., y - .8) * (.25 + A.y * .8); } // the broken slab's own thickness
+            if (y > .8) pit = vec3(.15, .19, .30) * side_ * (.8 + .2 * sin(s * 63.)) + vec3(1., .3, .05) * smoothstep(.04, 0., y - .8) * (.25 + A.y * .8); } // the broken slab's own thickness
           else { // loose pieces that fell, at the bottom, so the eye has something to measure the depth by
             vec2 deep_ = (pos + d.xz * floor_) * 8. + S.y * 3.1, cell_ = floor(deep_), f = fract(deep_) - .5; float n = fract(sin(dot(cell_, vec2(12.9, 78.2))) * 437.5), turn_ = n * 6.28;
             float rock = step(.55, n) * step(max(abs(f.x * cos(turn_) + f.y * sin(turn_)), abs(f.y * cos(turn_) - f.x * sin(turn_)) * 1.5), .36);

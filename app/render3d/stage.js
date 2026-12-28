@@ -144,7 +144,7 @@ export function createStage(canvas, { calm = false } = {}) {
   const base = new THREE.Vector3(), aim = new THREE.Vector3(), edge = new THREE.Vector3();
   let zoom = 0, kick = 0, shift = 0, lean = 0, dip = 0; // dip: how far, in pixels, the picture may sink while you stand in the back lane
   function frame(w, h, open) { // open: how much of the height, from the top, no control covers
-    const tall = w < h, pitch = (tall ? 38 : 20.5) * Math.PI / 180, far = tall ? 11 : 9.2, board = 6 * TILE_W;
+    const tall = w < h, pitch = (tall ? 38 : 23) * Math.PI / 180, far = tall ? 11 : 9.2, board = 6 * TILE_W;
     aim.set(0, .35, 0); base.set(0, Math.sin(pitch), Math.cos(pitch)).multiplyScalar(far).add(aim);
     camera.clearViewOffset(); camera.aspect = w / h;
     const front = far - Math.cos(pitch) * 1.5 * TILE_D; let half = Math.max(board / 2 / (tall ? .965 : .94), w / h * 1.55);
@@ -266,7 +266,7 @@ export function createStage(canvas, { calm = false } = {}) {
       flash.intensity *= Math.exp(-dt * 11); if (flash.intensity < .02) flash.intensity = 0;
       post.uniforms.hurt.value = calm ? 0 : Math.min(.24, (B.p.fl || 0) / .15 * .24); post.uniforms.seed.value = calm ? 0 : B.t % 7;
       // only the room behind goes darker when something bright fills the screen: the fighters and the light itself stay as they are
-      backdrop.material.uniforms.k.value = 1 - Math.min(.6, near * 2 + Math.min(.25, flash.intensity * .03));
+      backdrop.material.uniforms.k.value = .8 * (1 - Math.min(.45, near * 1.4 + Math.min(.25, flash.intensity * .03)));
       if (LEVELS[level].mirror && (level > 2 || (turn ^= 1))) reflect(); // every second frame unless the phone is quick
       const me = units.get(0)?.unit.group.position;
       if (me) { head.set(me.x, 1, me.z).project(camera); post.uniforms.hero.value.set((head.x + 1) / 2, (head.y + 1) / 2, w / h); }

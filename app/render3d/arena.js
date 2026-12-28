@@ -237,7 +237,7 @@ export function createArena(world) {
         if (kind > 6.5) { vec2 r = vUv - .5; float a = atan(r.y, r.x) + t * 1.4; ink += smoothstep(.36, .35, length(r)) * pow(fract(a / 6.2832), 6.) * .5; }
         float edge = smoothstep(0., .05, min(min(vUv.x, 1. - vUv.x), min(vUv.y, 1. - vUv.y) * .7)), scan = .88 + .12 * sin(vUv.y * 420.), sheen = pow(clamp(1. - abs(vUv.x + vUv.y * .5 - 1.05) * 2.2, 0., 1.), 2.) * .05;
         float bar = kind < 4.5 ? step(.955, vUv.y) * .22 : 0.;
-        gl_FragColor = vec4((code * (ink * 1.9 * scan + .055 + bar) + vec3(.006, .016, .022)) * edge + vec3(.5, .6, .8) * sheen, 1.);
+        gl_FragColor = vec4((mix(vec3(dot(code, vec3(.3, .6, .1))), code, .72) * (ink * 1.35 * scan + .035 + bar * .7) + vec3(.006, .016, .022)) * edge + vec3(.5, .6, .8) * sheen, 1.);
       }` }))), true, true); glass.forEach(g => g.dispose());
 
   // ---------- Behind it: the blurred city, and strings of warm bulbs out of focus
@@ -245,8 +245,8 @@ export function createArena(world) {
   const far = add(new THREE.Mesh(keep(new THREE.PlaneGeometry(46, 17)), keep(new THREE.MeshBasicMaterial({ map: sky, fog: false, color: '#d8d8e2' }))), false, true); far.position.set(0, .6, -15); far.updateMatrix();
   const spots = [], looks = [], hues = [], DUST = 34;
   const bulb = (x, y, z, s, k, seed, kind) => { spots.push(x, y, z); looks.push(s, k, seed); hues.push(kind); };
-  for (const [x0, y0, x1, y1, z, sag, n, s] of [[-6.4, 1.62, -1.9, 1.5, -3.5, .42, 13, .062], [-1.9, 1.5, 2.3, 1.52, -3.7, .36, 12, .062], [2.3, 1.52, 6.6, 1.62, -3.5, .44, 13, .062], [-7.6, 1.2, -2.4, .95, -6.2, .4, 13, .12], [-2.4, .95, 2.7, .98, -6.2, .34, 12, .11], [2.7, .98, 7.8, 1.25, -6.2, .42, 13, .12], [-5, 4.2, 0, 3.4, -6.5, .5, 15, .1], [0, 3.4, 5, 4.3, -6.5, .5, 15, .1], [-9, 1.3, .6, .95, -9.8, .4, 20, .12], [.6, .95, 9, 1.35, -9.8, .45, 19, .12]])
-    for (let i = 0; i <= n; i++) { const k = i / n; bulb(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * sag + (some(i, n) - .5) * .1, z + (some(i, 3) - .5) * .4, s * (.75 + some(i, 6) * .5), 1.1 + some(i, 7) * .9, some(i, n + 2) * 40, 0); }
+  for (const [x0, y0, x1, y1, z, sag, n, s] of [[-6.4, 1.62, -1.9, 1.5, -3.5, .42, 13, .062], [-1.9, 1.5, 2.3, 1.52, -3.7, .36, 12, .062], [2.3, 1.52, 6.6, 1.62, -3.5, .44, 13, .062], [-7.6, .82, -2.4, .62, -6.2, .4, 13, .12], [-2.4, .62, 2.7, .64, -6.2, .34, 12, .11], [2.7, .64, 7.8, .86, -6.2, .42, 13, .12], [-5, 4.2, 0, 3.4, -6.5, .5, 15, .1], [0, 3.4, 5, 4.3, -6.5, .5, 15, .1], [-9, 1.3, .6, .95, -9.8, .4, 20, .12], [.6, .95, 9, 1.35, -9.8, .45, 19, .12]])
+    for (let i = 0; i <= n; i++) { const k = i / n; bulb(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * sag + (some(i, n) - .5) * .1, z + (some(i, 3) - .5) * .4, s * (.42 + some(i, 6) * .26), .8 + some(i, 7) * .7, some(i, n + 2) * 40, 0); }
   for (let i = 0; i < 46; i++) bulb((some(i, 20) - .5) * 26, -2.4 + some(i, 21) * 3, -13.5, .1 + some(i, 22) * .22, .1 + some(i, 23) * .22, i * 3, 1 + some(i, 24) * 3 | 0);
   for (let i = 0; i < DUST; i++) bulb((some(i, 30) - .5) * 9, .2 + some(i, 31) * 3, -3 + some(i, 32) * 5, .012 + some(i, 33) * .012, .5, i * 7, 4); // dust in the light
   const points = (a, b) => { const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(spots.slice(a * 3, b * 3), 3)); g.setAttribute('aLook', new THREE.Float32BufferAttribute(looks.slice(a * 3, b * 3), 3)); g.setAttribute('aHue', new THREE.Float32BufferAttribute(hues.slice(a, b), 1)); return g; };

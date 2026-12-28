@@ -2,7 +2,7 @@
 import { SHAPE, DOT } from './fx-pool.js';
 const GOLD = '#ffb52e', GREEN = '#46ff4e', PALE = '#fff0b8';
 const HOLD = .42; // share of the throw spent winding up, before the orb leaves the hand
-const DOME = 1.2, FOLD = .92, LAND = 1.2; // metres; seconds after contact when the dome folds and the token lands
+const DOME = 1.2, FOLD = .76, LAND = 1.02; // metres; seconds after contact when the dome folds and the token lands
 const clamp = v => Math.max(0, Math.min(1, v)), out = v => 1 - (1 - clamp(v)) ** 3;
 
 export function createCapture(world, pools, props, light) {
@@ -84,12 +84,12 @@ export function createCapture(world, pools, props, light) {
         for (let n = dt * (t < .8 ? 70 : 45); n > Math.random(); n--) { const a = Math.random() * 6.28, z = Math.random() * 1.6 - .6, q = .35 + Math.random() * .3; pools.spark(orb.x + Math.cos(a) * q, orb.y + z * q, orb.z + Math.sin(a) * q, Math.cos(a) * 3.6, z * 3.4, Math.sin(a) * 3, Math.random() < .3 ? GREEN : GOLD, { life: .32 + Math.random() * .2, size: .03, drag: 2, stretch: .06 }); }
         if (t > .45 && Math.random() < dt * 60) { const a = Math.random() * 6.28; pools.spark(orb.x + Math.cos(a) * size, orb.y + pools.rnd(.8), orb.z + Math.sin(a) * size * .8, -Math.cos(a) * 3.4, 0, -Math.sin(a) * 2.6, '#c9ffb0', { life: .36, size: .035, shape: DOT.cube, drag: .4, stretch: 0 }); }
       }
-      if (fold >= 1 && !run.folded) { run.folded = true; pools.decal(SHAPE.star, orb, [1.5, 0, 0], [0, 1.5, 0], '#c8ff80', { life: .2, gain: world.calm ? .3 : .7 }); pools.decal(SHAPE.ring, orb, [1.8, 0, 0], [0, 1.8, 0], GREEN, { life: .4, from: .1, to: 1 }); pools.burst(orb, 36, [GREEN, GOLD], { speed: 5, life: .7 }); light(orb.x, 1, orb.z, '#c8ff70', 1.2); world.punch(.5, run.c, run.r); }
+      if (fold >= 1 && !run.folded) { run.folded = true; pose.position.copy(orb).setZ(orb.z - .6); pools.decal(SHAPE.star, pose.position, [1.5, 0, 0], [0, 1.5, 0], '#c8ff80', { life: .2, gain: world.calm ? .3 : .7 }); pools.decal(SHAPE.ring, pose.position, [1.8, 0, 0], [0, 1.8, 0], GREEN, { life: .4, from: .1, to: 1 }); pools.burst(orb, 36, [GREEN, GOLD], { speed: 5, life: .7 }); light(orb.x, 1, orb.z, '#c8ff70', 1.2); world.punch(.5, run.c, run.r); }
       if (t > FOLD + .1) { // the token drops, bounces once and stands spinning
         const k = clamp((t - FOLD - .1) / (LAND - FOLD - .1)), after = Math.max(0, t - LAND), hop = after ? Math.abs(Math.sin(Math.min(Math.PI, after * 9))) * .3 * (after < .35 ? 1 : 0) : 0;
         token.visible = true; token.position.set(orb.x, after ? .42 + hop : .95 - (.95 - .42) * k * k, orb.z); token.rotation.set(1.15, after ? Math.sin(after * 3) * .22 : (1 - k) * 7, 0); token.scale.setScalar(.6 + .5 * out(k)); // spins about its own face, never edge-on
         if (after && !run.landed) { run.landed = true; const f = floor(orb); pools.decal(SHAPE.ring, f, [1.6, 0, 0], [0, 0, 1.2], GOLD, { life: .5, from: .15, to: 1 }); pools.decal(SHAPE.floor, f, [1.9, 0, 0], [0, 0, 1.5], GOLD, { life: .7, gain: 1.6 }); pools.burst(f, 26, [GOLD, PALE], { speed: 3.4, life: .6, lift: 1.5 }); light(orb.x, .7, orb.z, GOLD, .9); world.shake(.15); }
-        if (after) { pools.hold(SHAPE.star, token.position, [.85, 0, 0], [0, .85, 0], GOLD, .6, .18, 11); pools.hold(SHAPE.floor, floor(orb), [1.1, 0, 0], [0, 0, .9], GREEN, .2, .8); }
+        if (after) { pools.hold(SHAPE.star, pose.position.copy(token.position).setZ(orb.z - .6), /* behind the token, not through it */ [.85, 0, 0], [0, .85, 0], GOLD, .6, .18, 11); pools.hold(SHAPE.floor, floor(orb), [1.1, 0, 0], [0, 0, .9], GREEN, .2, .8); }
       }
     }
   };
