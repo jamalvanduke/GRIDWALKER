@@ -14,16 +14,16 @@ export const NETWORKS = {
     rooms: {
       port: { n: 'Port', x: 2, y: 5, rest: true, zone: 'street', d: 'Where you jacked in. The signal is steady here.' },
       intake: { n: 'Intake', x: 2, y: 4, zone: 'crossing', d: 'A wide junction. Water-blue data runs under the grating.' },
-      pump: { n: 'Pump room', x: 1, y: 4, zone: 'water', d: 'Old pumps tick over.', guard: { k: 'hextether', level: 1, seed: 1101 } },
+      pump: { n: 'Pump room', x: 1, y: 4, zone: 'water', d: 'Old pumps tick over.', guard: { k: 'hextether', level: 1, stage: 3, seed: 1101 } },
       valve: { n: 'Valve', x: 0, y: 4, zone: 'water', d: 'A dead end with a valve wheel.', key: true },
       spillway: { n: 'Spillway', x: 2, y: 3, zone: 'water', d: 'A live surge crosses the channel to the north.' },
-      control: { n: 'Control', x: 3, y: 3, zone: 'crossing', d: 'A console with one heavy switch.', guard: { k: 'hexchrono', level: 1, seed: 2202 }, switch: true },
+      control: { n: 'Control', x: 3, y: 3, zone: 'crossing', d: 'A console with one heavy switch.', guard: { k: 'hexchrono', level: 1, stage: 3, seed: 2202 }, switch: true },
       gallery: { n: 'Gallery', x: 2, y: 2, rest: true, zone: 'park', d: 'A quiet bay. Resting here restores your Digitar.' },
-      overflow: { n: 'Overflow', x: 3, y: 2, zone: 'water', d: 'Something is keeping watch over a cache.', guard: { k: 'hexecho', level: 1, seed: 3303 }, cache: { bits: { hexecho: 20 } } },
+      overflow: { n: 'Overflow', x: 3, y: 2, zone: 'water', d: 'Something is keeping watch over a cache.', guard: { k: 'hexecho', level: 1, stage: 3, seed: 3303 }, cache: { bits: { hexecho: 20 } } },
       pipe: { n: 'Old pipe', x: 1, y: 2, zone: 'park', d: 'The floor behind you was not built to last.' },
       sump: { n: 'Sump', x: 1, y: 3, zone: 'water', d: 'Silt, a cache and a rusted hatch.', cache: { script: 'gust' } },
-      weir: { n: 'Weir', x: 2, y: 1, zone: 'park', d: 'The last channel before the Floodgate.', guard: { k: 'hexburst', level: 1, seed: 4404 } },
-      floodgate: { n: 'Floodgate', x: 2, y: 0, zone: 'depot', d: 'A giant Hex-Wall holds the gate.', guard: { k: 'hexwall', level: 1, seed: 5505, boss: true } }
+      weir: { n: 'Weir', x: 2, y: 1, zone: 'park', d: 'The last channel before the Floodgate.', guard: { k: 'hexburst', level: 1, stage: 3, seed: 4404 } },
+      floodgate: { n: 'Floodgate', x: 2, y: 0, zone: 'depot', d: 'A giant Hex-Wall holds the gate.', guard: { k: 'hexwall', level: 1, stage: 3, seed: 5505, boss: true } }
     },
     links: [
       { a: 'port', b: 'intake' }, { a: 'intake', b: 'pump' }, { a: 'pump', b: 'valve' },

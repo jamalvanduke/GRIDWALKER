@@ -37,6 +37,24 @@ export const MOVES = {
   fork: { wind: .6, d: 0 }, echo: { wind: .7, d: 11, shot: [6.5, 1] }, pounce: { wind: .75, d: 13 },
   spark: { wind: .6, d: 12, shot: [8, 3] }, burst: { wind: .95, d: 14, then: 'jam' }
 };
+// How gently Hexlings fight, by Courier level: one row a level, and the last row from then on. Not playtested.
+// hp, d: share of full health and damage. wind: warning time. gap: idle time between attacks.
+// area 0: shots down one lane or a strike on one tile, and the ground is never touched.
+// area 1: wide strikes and cracked tiles too. area 2: everything, with fire, freezes, overloads and copies.
+// pair: a second Hexling may join.
+export const STAGES = [
+  { area: 0, hp: .55, d: .6, wind: 1.35, gap: 1.8 },
+  { area: 0, hp: .65, d: .7, wind: 1.25, gap: 1.5 },
+  { area: 1, hp: .75, d: .8, wind: 1.15, gap: 1.3 },
+  { area: 1, hp: .8, d: .85, wind: 1.1, gap: 1.2 },
+  { area: 2, hp: .83, d: .87, wind: 1.08, gap: 1.18 },
+  { area: 2, hp: .92, d: .94, wind: 1.04, gap: 1.08 },
+  { area: 2, hp: 1, d: 1, wind: 1, gap: 1, pair: true }
+];
+export const stageOf = level => STAGES[Math.max(1, Math.min(STAGES.length, Math.floor(level) || 1)) - 1];
+// What a Hexling uses at area 0, and what the giant uses before area 2.
+export const SIMPLE = { hexchrono: ['tick'], hextether: ['hook'], hexwall: ['ember'], hexecho: ['echo', 'pounce'], hexburst: ['spark'] };
+export const BOSS_EARLY = ['ember', 'charge'];
 export const MAXLV = 5;
 export const pw = (d, level) => Math.round(d * (1 + .25 * (level - 1)));
 export const describe = (k, level) => ST[k].d.replace(/\d+(?= damage)/, d => pw(+d, level));

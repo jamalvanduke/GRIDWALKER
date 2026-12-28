@@ -48,7 +48,7 @@ export function createNetworkView(el, hooks) {
     if (!g) return;
     const room = net().rooms[to];
     asking = null; note = '';
-    hooks.fight({ kind: 'net', net: id, to, k: g.k, seed: g.seed, level: g.level, boss: !!g.boss, zone: room.zone, hp: st.hp, charge: 2.5 });
+    hooks.fight({ kind: 'net', net: id, to, k: g.k, seed: g.seed, level: g.level, stage: g.stage, boss: !!g.boss, zone: room.zone, hp: st.hp, charge: 2.5 });
   }
 
   /** Records the battle `b` and returns the line for the result card. */

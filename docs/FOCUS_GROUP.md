@@ -56,6 +56,7 @@ Phone model, what they did, what happened, and a screenshot if possible.
 - Duels have no matchmaking: agree a room code. Anyone who knows the code can join it. Both players should turn their phones sideways before tapping Join.
 - Capturing is a three-ring timing game, then a chance roll: a perfect lock on a weak Hexling is 98%, never certain. Ask testers whether it feels fun and fair.
 - Every Digitar has an Ultima (the wide button over the Blaster). Ask testers: did you know when it was ready, did you pick the moment, did it feel big enough? Which would you like to win next? Change body in the garage to try another.
+- Fights start gentle and grow: no area attacks at levels 1 and 2, wide strikes from 3, fire, freezes and copies from 5, full strength from 7. Ask testers which level they were when a fight first felt hard.
 - The starter deck was redesigned (set-up, payoff, defence, tempo, risk). Ask testers if they could tell what each Script was for.
 - If the online duel server is used, redeploy it first (`server/README.md`): an old one runs old rules and has no Ultimas.
 - Scripts now have counters, combos and paying health for RAM. None of the numbers has been tried by people: ask testers whether they noticed them and used them on purpose.

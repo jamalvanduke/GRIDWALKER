@@ -3,7 +3,7 @@
 //
 // There are two sides. Side 0 (rows 3-5) is the player `p`. Side 1 (rows 0-2) is
 // `en`: either Hexlings, run by these rules, or a second player in a duel.
-import { ST, CR, MOVES, BOSS, pw, low } from './content.js';
+import { ST, CR, MOVES, BOSS, STAGES, SIMPLE, BOSS_EARLY, stageOf, pw, low } from './content.js';
 import { SETS, SLOTS, ARMOR, loadout } from './parts.js';
 import { ULT, ULT_NEED, DUEL_NEED, TAKEN, COMBO, DUEL_SCALE, ULT_CAST } from './ultimas.js';
 
@@ -84,13 +84,17 @@ function makePlayer(s, { id, side, hp, deck, levels = {}, charge = 2.5, parts, u
 
 const hexling = (id, k, c, r, hp) => ({ id, side: 1, k, c, r, hp, max: hp, mt: 1, at: 0, st: 0, stk: '', wind: null, rest: 0, turn: 0, held: false });
 
-/** A Hexling battle. `boss` makes the first Hexling the tougher kind found at the depot. */
-export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost = false, charge, parts, boss = false, ultima }) {
-  const s = empty(seed);
+/**
+ * A Hexling battle. `boss` makes the first Hexling the tougher kind found at the depot.
+ * `stage` is the Courier level that sets how gently Hexlings fight (STAGES); left out, they fight at full strength.
+ * The giant is never gentler than area 1.
+ */
+export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost = false, charge, parts, boss = false, ultima, stage = STAGES.length }) {
+  const s = empty(seed), ease = s.ease = boss ? { ...stageOf(stage), area: Math.max(1, stageOf(stage).area) } : stageOf(stage);
   const kinds = [kind];
-  if (!boss && level > 2 && rand(s) < .45) kinds.push(pick(s, ['hextether', 'hexchrono', 'hexburst'].filter(k => k != kind)));
+  if (!boss && level > 2 && ease.pair && rand(s) < .45) kinds.push(pick(s, ['hextether', 'hexchrono', 'hexburst'].filter(k => k != kind)));
   s.en = kinds.map((k, i) => {
-    const hp = Math.round(CR[k].hp * HP_SCALE * (boss ? BOSS.hp : i ? .6 : 1) * (1 + (level - 1) * .02));
+    const hp = Math.round(CR[k].hp * HP_SCALE * (boss ? BOSS.hp : i ? .6 : 1) * (1 + (level - 1) * .02) * ease.hp);
     return { ...hexling(i + 1, k, i ? 0 : 1, i ? 0 : 1, hp), level, at: .6 + i, ...boss && { boss } };
   });
   const frame = parts ? SETS[loadout(parts).legs].legs.hp : 0;
@@ -276,7 +280,7 @@ function strike(s, u, d, by) {
   if (!u.k) {
     if (u.inv > 0) return false;
     u.inv = .6;
-    if (s.en[0]?.k) d = Math.round(d * HEXLING_DAMAGE); // Hexling battles only, not duels
+    if (s.en[0]?.k) d = Math.round(d * HEXLING_DAMAGE * s.ease.d); // Hexling battles only, not duels
   }
   const shelled = u.shell > 0;
   hurt(s, u, d, by);
@@ -420,15 +424,17 @@ const STRIKES = { // the tiles, and an optional second strike
 };
 const copies = (s, e) => s.en.filter(o => o.of === e.id);
 function coil(s, e) {
-  const p = aim(s), moves = e.boss ? BOSS.moves : CR[e.k].moves;
+  const p = aim(s), { area, wind } = s.ease;
+  const moves = e.boss ? area > 1 ? BOSS.moves : BOSS_EARLY : area ? CR[e.k].moves : SIMPLE[e.k];
   let a = moves[e.turn++ % moves.length];
+  if (a == 'fork' && area < 2) a = moves[e.turn++ % moves.length];
   if (a == 'fork' && copies(s, e).length >= MAX_CLONES) a = 'pounce';
-  const m = MOVES[a], time = m.shot || a == 'fork' ? m.wind : m.wind - SWING;
+  const m = MOVES[a], warning = m.wind * wind, time = m.shot || a == 'fork' ? warning : warning - SWING;
   if (m.shot || a == 'charge') hop(s, e, e.c + Math.sign(p.c - e.c), e.r); // line up first
   let group = [e], cells = [], next;
   if (a == 'echo') for (const o of copies(s, e)) if (group.length < LANES - 1 && !(o.st > 0) && group.every(x => x.c != o.c)) group.push(o); // one lane is always clear
   if (m.shot) cells = group.flatMap(o => column(0, o.c));
-  else if (a != 'fork') { const plan = STRIKES[a](p, s); cells = warn(s, e, a, plan[0], m.wind, m.d, m.then); next = plan[1]; }
+  else if (a != 'fork') { const plan = STRIKES[a](p, s); cells = warn(s, e, a, area ? plan[0] : [[p.c, p.r]], warning, m.d, area > 1 ? m.then : undefined); next = area ? plan[1] : undefined; }
   for (const o of group) {
     o.wind = { t: time, m: time, a, shot: !!m.shot, next };
     emit(s, 'windup', { id: o.id, k: e.k, a, time, shot: !!m.shot, cells: m.shot ? column(0, o.c) : cells, c: o.c, r: o.r, ...o.clone && { clone: true } });
@@ -436,7 +442,7 @@ function coil(s, e) {
 }
 function release(s, e) {
   const { a, shot, next } = e.wind, rest = CR[e.k].rest, m = MOVES[a];
-  e.wind = null; e.rest = rest; e.at = CR[e.k].at * (.85 + rnd(s, .3));
+  e.wind = null; e.rest = rest; e.at = CR[e.k].at * (.85 + rnd(s, .3)) * s.ease.gap;
   emit(s, 'attack', { id: e.id, k: e.k, a, shot, time: rest, c: e.c, r: e.r, ...e.clone && { clone: true } });
   if (shot) for (let i = 0; i < m.shot[1]; i++) later(s, i * .14, 'volley', { id: e.id, c: e.c, v: m.shot[0], d: m.d, k: a });
   else if (a == 'fork') fork(s, e);
@@ -628,7 +634,7 @@ export function step(s, inputs = {}, other = {}) {
       if (strike(s, u, t.d, 'strike') && (t.then == 'freeze' || t.then == 'jam')) daze(s, u, .8, t.then == 'jam' ? 'stun' : t.then);
     }
     // fire and overloads close tiles instead of cracking them
-    if (!s.over) for (const [c, r] of t.cells) if (t.then == 'fire' || t.then == 'jam' ? !shut(s, c, r, t.then) && t.then == 'fire' : true) crack(s, c, r);
+    if (!s.over && s.ease?.area !== 0) for (const [c, r] of t.cells) if (t.then == 'fire' || t.then == 'jam' ? !shut(s, c, r, t.then) && t.then == 'fire' : true) crack(s, c, r);
   }
   s.tel = s.tel.filter(t => t.t > 0);
   for (const b of s.pr) if (!s.over) fly(s, b, dt);

@@ -271,7 +271,7 @@ setStreets();
 // ---------- Battle
 let B=null,queue=[],acc=0;const held={};
 function startFight(m){const boss=m.kind=='depot'||!!m.boss;camOff();
- B=createBattle({seed:m.seed??crypto.getRandomValues(new Uint32Array(1))[0],kind:boss?'hexwall':m.k,boss,level:m.level??level()+(m.vault?VAULT.stage:0),deck:S.deck,levels:S.lv,parts:S.parts,ultima:ultimaOf(S),charge:m.charge??(S.boost?Math.max(5,startCharge(S.energy)):startCharge(S.energy))});if(m.hp!=null)B.p.hp=Math.min(B.p.max,m.hp);
+ B=createBattle({seed:m.seed??crypto.getRandomValues(new Uint32Array(1))[0],kind:boss?'hexwall':m.k,boss,level:m.level??level()+(m.vault?VAULT.stage:0),stage:m.stage??level()+(m.vault?VAULT.stage:0),deck:S.deck,levels:S.lv,parts:S.parts,ultima:ultimaOf(S),charge:m.charge??(S.boost?Math.max(5,startCharge(S.energy)):startCharge(S.energy))});if(m.hp!=null)B.p.hp=Math.min(B.p.max,m.hp);
  if(m.vault&&VAULT.hp!=null)B.p.hp=VAULT.hp;
  B.p.frame=S.frame;Object.assign(B,{m,fx:[],sh:0,zone:boss?'depot':m.zone??zone(Math.round(m.x),Math.round(m.y))});queue=[];acc=0;for(const o of[B.p,...B.en]){o.x=o.c;o.y=o.r;o.fl=0}
  for(const e of B.en)S.seen[e.k]=1;if(!m.net){S.boost=0;S.energy=0}save();for(const k in held)held[k]=0;show('fight');hand();msg(boss?'The giant Hex-Wall! Watch for the charge.':`${CR[m.k].n}! ${CR[m.k].d.split('. ').pop()}`);sound('battleStart')}
