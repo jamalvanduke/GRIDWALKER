@@ -36,6 +36,14 @@ export function createCapture(world, pools, props, light) {
     clear() { run = null; group.visible = false; },
     /** The throw. `reach` is the point to hit. */
     start(v, reach) { run = { t: 0, time: v.time, id: v.id, c: v.c, r: v.r, hit: -1, loose: false, folded: false, landed: false }; to.copy(reach); trail = 0; world.focus?.(v.c, v.r + 1.6, .16, v.time + .2); },
+    /** It did not hold: the orb or the dome shatters. */
+    escape() {
+      if (!run) return;
+      pools.burst(to, 40, [GREEN, GOLD, PALE], { speed: 7, life: .7, size: .035, stretch: .07, g: 3 });
+      pools.decal(SHAPE.ring, to, [1.8, 0, 0], [0, 1.8, 0], '#ff5a4a', { life: .4, from: .2, to: 1 });
+      light(to.x, 1, to.z, '#ff5a4a', .9); world.shake(.35);
+      run = null; group.visible = false;
+    },
     contact(v) {
       if (!run) return;
       run.hit = 0; world.focus?.(v.c, v.r + .9, .34, 1.7);

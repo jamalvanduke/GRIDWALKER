@@ -54,5 +54,6 @@ Phone model, what they did, what happened, and a screenshot if possible.
 - Progress is saved on the phone only. There are no accounts.
 - AR uses the camera and compass and does not stick Hexlings to the ground.
 - Duels have no matchmaking: agree a room code. Anyone who knows the code can join it. Both players should turn their phones sideways before tapping Join.
+- Capturing is a three-ring timing game, then a chance roll: a perfect lock on a weak Hexling is 98%, never certain. Ask testers whether it feels fun and fair.
 - A battle cannot be quit. Closing or reloading the game forfeits it; progress is kept.
 - New players see one help card on the map and one before their first battle. To see them again, use Reset progress on the Crafting screen (it erases everything).

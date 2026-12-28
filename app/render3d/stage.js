@@ -124,6 +124,7 @@ export function createStage(canvas, { calm = false } = {}) {
       case 'windup': foretold = true; return act(v.id, 'windup', { time: v.time });
       case 'interrupt': return act(v.id, 'interrupt');
       case 'capture': B.threw = 1; return act(0, 'throw', { time: v.time });
+      case 'broke': B.threw = 0; return act(v.id, 'hurt', { d: 0 });
       case 'attack': {
         if (v.id !== undefined) { act(v.id, 'attack', { kind: v.shot ? 'shot' : 'slam', time: v.time }); if (!v.shot) world.punch(.35, 1, 3); return; }
         if (foretold) return;

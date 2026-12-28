@@ -126,7 +126,9 @@ with sync_playwright() as p:
     # Capture Chip tames a dazed Hexling and gives its chip; walking unlocks the Chip Trader
     cx, pg = page()
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})")
-    pg.evaluate("()=>{const B=gridwalkers.B;B.p.ch=6;B.en[0].hp=1;B.en[0].st=9;B.p.c=B.en[0].c;gridwalkers.capture()}")
+    pg.evaluate("()=>{const t=setInterval(()=>{const B=gridwalkers.B;if(!B||B.over||!B.en.length)return clearInterval(t);B.p.ch=6;B.en[0].hp=1;B.en[0].st=9;B.p.c=B.en[0].c;gridwalkers.capture()},300)}")  # it can break free
+    pg.wait_for_selector("#lock:not([hidden])", timeout=10000)
+    pg.evaluate("()=>{setInterval(()=>{const s=gridwalkers.lock.state;if(s&&!s.resting&&s.t>.9)gridwalkers.lock.tap()},100)}")
     pg.wait_for_selector("#res.on"); assert "debugged" in pg.inner_text("#rt").lower()
     assert pg.evaluate("gridwalkers.S.own.hexwall") == 1; pg.click("#rb")
     pg.evaluate("()=>{gridwalkers.walked(600);gridwalkers.S.own.dart=4}")

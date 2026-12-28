@@ -1,5 +1,5 @@
 import { ST, CR, MAXLV, pw as scale, describe, cost, low } from '../core/content.js';
-import { TICK, LANES, FOLDER, CAPTURE_COST, createBattle, step,chipCooldown} from '../core/battle.js';
+import { TICK, LANES, FOLDER, CAPTURE_COST,catchOdds, createBattle, step,chipCooldown} from '../core/battle.js';
 import { isOld, migrate } from '../core/migrate.js';
 import { FRAMES } from './render3d/frames.js';
 import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, onFoot, startCharge, tradeOffer, roll, rareRoll, spendBits } from '../core/world.js';
@@ -9,6 +9,7 @@ import { onPainted, settle, liveHero } from './render/hero.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
 import { joinDuel, findDuels, view, mirror } from './duel.js';
 import { createNetworkView } from './dungeon.js';
+import { createLock } from './lock.js';
 import { ground, scenery, setNight } from './render/scene.js';
 import { camera, sky, haze, post, turned, radar, tower, dataNode, cubes, dial, terminal } from './render/overworld.js';
 import { paintBattle, paintHud } from './render/battle.js';
@@ -30,12 +31,13 @@ let AC;function beep(f,t=.08,ty='square',v=.04){if(!S.snd)return;try{AC=AC||new 
 function orientation(s){window.Capacitor?.Plugins?.ScreenOrientation?.lock({orientation:s=='boot'||s=='fight'?'landscape':'portrait'}).catch(()=>{})}
 orientation('map');
 let scr='map',sure=0;
+const lock=createLock($('lock'),{calm:matchMedia('(prefers-reduced-motion: reduce)').matches,sound:(hit,n)=>beep(hit?520+n*160:170,.15,hit?'triangle':'sawtooth',.08)});
 // One-time help for a brand new player: S.coach holds what has not been shown yet.
 const COACH={map:['Find a Hexling','Tap a street to walk there. When a Hexling is close, tap the banner to meet it. To walk for real, turn on GPS in the Menu.'],
- fight:['How to fight','Step off the glowing warning tiles. Tap a Script or the Blaster to attack, and hold the Blaster to charge it. When a Hexling is dazed, get in its lane and use the Debug Script to catch it.']};
+ fight:['How to fight','Step off the glowing warning tiles. Tap a Script or the Blaster to attack, and hold the Blaster to charge it. When a Hexling is dazed, get in its lane and throw the Debug Script. Tap each shrinking ring as the gold reaches the pointer: the weaker the Hexling and the more rings you lock, the better your chance.']};
 let coaching=null;function coach(k){if(!coaching&&S.coach?.[k]){coaching=k;$('coachT').textContent=COACH[k][0];$('coachP').textContent=COACH[k][1];$('coach').hidden=false}return !!coaching}
 $('coachOk').onclick=()=>{delete S.coach[coaching];coaching=null;$('coach').hidden=true;save()};
-function show(s){scr=s;sure=0;$('reset').textContent='Reset progress';if(coaching){coaching=null;$('coach').hidden=true}orientation(s);$('bot').classList.remove('open');for(const i of['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage','net'])$(i).classList.toggle('on',i==s);if(s=='map'){VAULT=null;hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='net')networks.render();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
+function show(s){scr=s;sure=0;lock.close();$('reset').textContent='Reset progress';if(coaching){coaching=null;$('coach').hidden=true}orientation(s);$('bot').classList.remove('open');for(const i of['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage','net'])$(i).classList.toggle('on',i==s);if(s=='map'){VAULT=null;hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='net')networks.render();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
 function fit(cv){const r=devicePixelRatio>2?2:devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);return[c,w,h]}
 // ---------- City
 // REAL holds a grid built from OpenStreetMap; without it the invented city is used.
@@ -301,12 +303,16 @@ const SHOW={
  interrupt:()=>{msg('Interrupted! Its attack was cancelled.');beep(760,.12,'square',.04)},
  crack:()=>beep(95,.06,'square',.04),
  break:()=>beep(62,.22,'sawtooth',.08),
+ broke:()=>{msg('It broke free! Weaken it or stun it and try again.');beep(180,.25,'sawtooth',.08)},
  capture:()=>{B.cast=.3;msg('Debug Script away!');beep(660,.3,'triangle',.08)},
  attack:()=>beep(200,.1,'triangle')};
 function play(i){if(B&&!B.over)queue.push({play:i})}
 // Screen directions to board directions: you are on the left, lanes run top to bottom.
 function move(dx,dy){if(B&&!B.over)queue.push({move:[dy,B.duel?.side?dx:-dx]})}
-function capture(){if(B&&!B.over)queue.push({capture:true})}
+// The Debug Script opens the capture lock; the battle waits, then the throw carries how many rings were locked.
+function capture(){if(!B||B.over||lock.open)return;const prey=B.duel?null:B.en.find(e=>e.k&&!e.clone&&!e.held&&e.c==B.p.c&&low(e));
+ if(!prey||B.p.ch<CAPTURE_COST)return void queue.push({capture:true});/* the rules say why it cannot be thrown */
+ held.shot=0;queue=[];lock.start((h,m)=>catchOdds(prey,h,m),hits=>queue=[{capture:true,hits}])}
 function stepFight(dt){for(const f of B.fx)f.t+=dt;B.fx=B.fx.filter(f=>f.t<(f.cells?.28:f.spark?.2:f.die?.9:.8));B.sh=Math.max(0,B.sh-dt);B.cast=Math.max(0,(B.cast||0)-dt);B.skill=Math.max(0,(B.skill||0)-dt);
  for(acc+=dt;acc>=TICK&&!B.done;acc-=TICK)for(const v of step(B,{actions:queue.splice(0),shot:!!held.shot})){deep?.event(v,B);SHOW[v.type]?.(v)}
  for(const o of[...B.en,...B.fork])if(o.x===undefined){o.x=o.c;o.y=o.r;o.fl=0} // copies and decoys join mid-battle
@@ -336,7 +342,7 @@ function drawFight(){const[c,w,h]=fit($('bc'));if(!w)return;const dpr=c.getTrans
  [...$('hand').children].forEach((b,i)=>{const k=p.folder[i],left=Math.max(0,p.cool[k]||0);b.style.opacity=p.ch>=ST[k].c&&!left?1:.55;
   b.style.setProperty('--cool',left/chipCooldown(k));const t=left?Math.ceil(left)+'s':'';if(b.dataset.cool!==t)b.dataset.cool=t});
  const gun=$('shot'),hold=Math.max(0,Math.min(1,p.hold||0));gun.style.setProperty('--hold',hold.toFixed(3));gun.classList.toggle('full',hold>=1);
- $('cat').disabled=!!B.duel||!B.en.some(low);partButton($('pHead'),'head');partButton($('pArm'),'larm')}
+ const prey=B.duel?null:B.en.filter(low).sort((a,b)=>(b.c==B.p.c)-(a.c==B.p.c)||a.hp-b.hp)[0],odds=prey?`${Math.round(catchOdds(prey)*100)}% chance`:'2 energy';$('cat').disabled=!prey;if($('cat').dataset.o!=odds){$('cat').dataset.o=odds;$('cat').firstElementChild.innerHTML=`Debug Script<br>${odds}`}partButton($('pHead'),'head');partButton($('pArm'),'larm')}
 function partButton(el,slot){const q=B.p.bot?.[slot];el.hidden=!q;if(!q)return;
  const state=!q.armor?'broken':q.uses===0?'used up':q.uses!==undefined?`${q.uses} left`:q.wait>0?`${Math.ceil(q.wait)} s`:'ready',label=`<span>${ST[q.use].n}<small>${SLOT_NAMES[slot]}, ${state}</small></span>`;
  if(el.label!=label)el.innerHTML=el.label=label;el.disabled=!q.armor||q.uses===0;el.style.opacity=q.wait>0&&q.armor?.55:''}
@@ -375,7 +381,7 @@ let sw=null;$('bc').addEventListener('pointerdown',e=>sw=[e.clientX,e.clientY]);
 $('bc').addEventListener('pointermove',e=>{if(!sw)return;const x=e.clientX-sw[0],y=e.clientY-sw[1];if(Math.max(Math.abs(x),Math.abs(y))>30){Math.abs(x)>Math.abs(y)?move(Math.sign(x),0):move(0,Math.sign(y));sw=[e.clientX,e.clientY]}});
 addEventListener('pointerup',()=>sw=null);addEventListener('contextmenu',e=>e.preventDefault());
 const DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
-addEventListener('keydown',e=>{const d=DIR[e.key];if($('res').classList.contains('on'))return;if(scr=='fight'){if(d&&!e.repeat)move(...d);if(e.key==' ')held.shot=1;if(e.key=='c'&&!e.repeat)capture();if(e.key=='q'&&!e.repeat)queue.push({part:'head'});if(e.key=='e'&&!e.repeat)queue.push({part:'larm'});if('123456'.includes(e.key))play(e.key-1);if(d||e.key==' ')e.preventDefault()}else if(scr=='ar'&&d){e.preventDefault();L.yaw+=d[0]*5;L.pitch=clamp(L.pitch-d[1]*4,-14,14)}else if(scr=='map'&&d&&!gps&&!W.path.length){e.preventDefault();const x=Math.round(W.x)+d[0],y=Math.round(W.y)+d[1];if(road(x,y))walkTo(x,y,targets().find(m=>m.x==x&&m.y==y)||null)}});
+addEventListener('keydown',e=>{const d=DIR[e.key];if($('res').classList.contains('on'))return;if(scr=='fight'){if(lock.open){if((e.key==' '||e.key=='c')&&!e.repeat)lock.tap();e.preventDefault();return}if(d&&!e.repeat)move(...d);if(e.key==' ')held.shot=1;if(e.key=='c'&&!e.repeat)capture();if(e.key=='q'&&!e.repeat)queue.push({part:'head'});if(e.key=='e'&&!e.repeat)queue.push({part:'larm'});if('123456'.includes(e.key))play(e.key-1);if(d||e.key==' ')e.preventDefault()}else if(scr=='ar'&&d){e.preventDefault();L.yaw+=d[0]*5;L.pitch=clamp(L.pitch-d[1]*4,-14,14)}else if(scr=='map'&&d&&!gps&&!W.path.length){e.preventDefault();const x=Math.round(W.x)+d[0],y=Math.round(W.y)+d[1];if(road(x,y))walkTo(x,y,targets().find(m=>m.x==x&&m.y==y)||null)}});
 addEventListener('keyup',e=>{if(e.key==' ')held.shot=0});
 addEventListener('blur',()=>held.shot=0);
 // ---------- Courier creator and Digitar garage
@@ -429,9 +435,9 @@ $('reset').onclick=e=>{if(!sure||Date.now()-sure<600){sure=sure||Date.now();e.ta
 const phoneUpright=matchMedia('(orientation:portrait) and (pointer:coarse)');let upright=0;
 $('upright').onclick=()=>upright=1;
 // ---------- Loop
-let last=0;function frame(n){requestAnimationFrame(frame);/* first, so one bad frame cannot stop the game */const dt=Math.min(.05,(n-last)/1000||0);last=n;if(scr=='map'){coach('map');stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait||!!B.duel;if(B.duel)stepDuel(dt);else if(wait||coach('fight')){held.shot=0;queue=[]}else stepFight(dt);if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n)}
+let last=0;function frame(n){requestAnimationFrame(frame);/* first, so one bad frame cannot stop the game */const dt=Math.min(.05,(n-last)/1000||0);last=n;if(scr=='map'){coach('map');stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait||!!B.duel;if(B.duel)stepDuel(dt);else if(wait||coach('fight')){held.shot=0;if(!lock.open)queue=[]}else if(lock.open){held.shot=0;lock.step(dt)}else stepFight(dt);if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n)}
 refill();hud();if(!S.hero)show('hero');requestAnimationFrame(frame);
-window.gridwalkers={VIEW,get deep(){return deep},get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
+window.gridwalkers={lock,VIEW,get deep(){return deep},get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
 }
 // A Hexling without a portrait yet shows its drawn figure instead of a broken picture.
 addEventListener('error',e=>{const i=e.target,k=i.tagName=='IMG'&&i.getAttribute('src').match(/^app\/art\/(?:cut\/)?(\w+)\.webp$/)?.[1];if(k){i.className='';i.src=icon(k)}},true);

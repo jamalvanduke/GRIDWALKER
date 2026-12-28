@@ -159,6 +159,16 @@ function goTo(s, u, c, r) {
   return true;
 }
 
+/**
+ * The chance a Debug Script holds, 0 to 1. Better the weaker the Hexling is, better while it is stunned or
+ * frozen, worse for the boss. The roll comes from the battle's seed, so a battle still replays the same.
+ */
+export function catchOdds(e, hits = 0, misses = 0) {
+  const limit = e.boss ? BOSS.low : .4, weak = Math.max(0, 1 - e.hp / e.max / limit);
+  const odds = .5 + .4 * weak + (e.st > 0 ? .15 : 0) - (e.boss ? .2 : 0);
+  const base = Math.min(.95, Math.max(.2, odds)); // then the capture lock: each ring locked helps, each miss hurts
+  return Math.round(Math.min(.98, Math.max(.05, base + .12 * hits - .08 * misses)) * 100) / 100;
+}
 function finish(s, seconds) { s.over = true; s.end = seconds; s.pr = []; s.tel = []; for (const u of [s.p, ...s.en]) if (!u.k) uncharge(u); }
 function remove(s, e, caught) {
   s.en = s.en.filter(o => o != e);
@@ -273,7 +283,13 @@ const LATE = {
   volley(s, l) { const e = unit(s, l.id); if (e && !(e.st > 0)) shoot(s, e, l.c, l.v, l.d, l.k); },
   second(s, l) { const e = unit(s, l.id); if (e) warn(s, e, l.a, l.cells, .85, l.d); },
   cast(s, l) { const u = unit(s, l.id); if (u) cast(s, u, l.k); },
-  caught(s, l) { const e = unit(s, l.id); if (e) remove(s, e, true); }
+  caught(s, l) {
+    const e = unit(s, l.id);
+    if (!e) return;
+    if (rand(s) < l.odds) return remove(s, e, true);
+    e.held = false; e.at = Math.max(e.at, .8); // it breaks free, and takes a moment to gather itself
+    emit(s, 'broke', { id: e.id, k: e.k, c: e.c, r: e.r, odds: l.odds });
+  }
 };
 // A script goes off. Its events carry its name, and a strong hit cracks the tile under whoever it hits.
 function cast(s, u, k) {
@@ -395,7 +411,8 @@ function act(s, u, a) {
     s.pr = []; s.tel = []; s.late = s.late.filter(l => l.f != 'volley' && l.f != 'second');
     for (const o of s.en) { if (o.wind) cancel(s, o); o.at = Math.max(o.at, CATCH + .8); }
     u.want = null; u.mcd = u.cd = CATCH; uncharge(u);
-    later(s, CATCH, 'caught', { id: e.id });
+    const hits = Number.isInteger(a.hits) ? Math.min(3, Math.max(0, a.hits)) : null; // no lock played: plain odds
+    later(s, CATCH, 'caught', { id: e.id, odds: hits === null ? catchOdds(e) : catchOdds(e, hits, 3 - hits) });
     emit(s, 'capture', { id: e.id, k: e.k, c: e.c, r: e.r, time: CATCH, side: u.side });
   } else if (Number.isInteger(a.play)) {
     const k = u.folder[a.play];
@@ -463,7 +480,7 @@ function fly(s, b, dt) {
 
 /**
  * Moves the battle on by one tick and returns what happened.
- * inputs: { actions: [{move:[lanes,rows]} | {play:folderIndex} | {capture:true} | {part:'head'|'larm'}], shot: bool, is the blaster button down }
+ * inputs: { actions: [{move:[lanes,rows]} | {play:folderIndex} | {capture:true, hits:0-3} | {part:'head'|'larm'}], shot: bool, is the blaster button down }
  * `other` is the second player's inputs in a duel. Moves are in board directions.
  */
 export function step(s, inputs = {}, other = {}) {

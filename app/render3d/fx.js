@@ -267,6 +267,7 @@ export function createFx(world) {
     break(v) { const x = X(v.r), z = Z(v.c); tiles.crack(v.c * 6 + v.r); props.debris(x, .08, z, 13, { size: .2, flat: 1.4, lift: 3.1, speed: 1.3, life: 1.2, sink: true, wide: .5 }); burst(at(x, .08, z), 30, ['#ff5a1a', '#ffb05a'], { speed: 3, lift: 3.5, life: 1, spread: .4 }); for (let i = 0; i < 12; i++) spark(x + rnd(.5), .05, z + rnd(.45), 0, .5 + Math.random() * .7, 0, '#ffc8a0', { life: 1.4, size: .035, shape: DOT.cube, drag: .2, stretch: 0, hot: .2, delay: Math.random() * .4 }); spill(a_, '#ff5a1a', 1.6, .8, 1.7); light(x, .4, z, '#ff6a2a', .5); world.shake(.28); },
     mend(v) { at(X(v.r), .05, Z(v.c)); ring(a_, '#6fe0ff', .8, .4, { from: 1, to: .7, gain: .7 }); },
     capture(v, B) { shots.clear(); drop = null; frost = []; chains = []; charges.length = 0; const p = point(v.id, 'chest', v.c, v.r); capture.start(v, at(p.x, Math.max(.6, p.y), p.z)); },
+    broke() { capture.escape(); },
     down(v) {
       if (v.caught) return capture.contact(v);
       if (v.clone) return glitch(X(v.r), Z(v.c), 1.3);

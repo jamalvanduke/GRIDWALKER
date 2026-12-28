@@ -168,3 +168,8 @@
 #coach>div{max-width:420px;padding:18px;border:2px solid #3fd4f0;border-radius:14px;background:#10243a;color:#eaf8ff;text-align:center}
 #coach h2{margin:0 0 8px}#coach p{margin:0 0 14px;font-size:15px;line-height:1.45}#coach button{min-width:140px;min-height:44px}
 #heroDone{position:sticky;bottom:8px;z-index:3}
+
+/* The capture lock, over a waiting battle */
+#lock{position:fixed;inset:0;z-index:15;background:#07121fcc;touch-action:none;user-select:none;cursor:pointer}
+#lock[hidden]{display:none}
+#lock canvas{display:block;width:100%;height:100%}

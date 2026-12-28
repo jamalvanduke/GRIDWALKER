@@ -383,3 +383,30 @@ test('the second player in a duel sees the same battle mirrored, tiles and event
   assert.deepEqual([hurt.type, hurt.id, hurt.r, hurt.d], ['hurt', 0, 4, 60]);
   assert.equal(mirror(ev.find(v => v.type == 'cast'), 1).side, 1);
 });
+
+test('a Debug Script can fail: the weaker and stiller the Hexling, the better the chance', async () => {
+  const { catchOdds } = await import('../core/battle.js');
+  const e = { hp: 40, max: 100, st: 0 };
+  assert.equal(catchOdds(e), .5);
+  assert.ok(catchOdds({ ...e, hp: 5 }) > .8 && catchOdds({ ...e, st: 1 }) > .6 && catchOdds({ ...e, hp: 25, boss: true }) < .5);
+  let caught = 0, broke = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = createBattle({ seed, kind: 'hexburst', deck, charge: 6 }), foe = s.en[0];
+    foe.hp = Math.floor(foe.max * .39); s.p.c = foe.c;
+    const events = [...step(s, { actions: [{ capture: true }] }), ...ticks(s, CATCH + TICK * 2)];
+    if (events.some(v => v.type == 'broke')) { broke++; assert.equal(s.en.length, 1); assert.ok(!s.en[0].held); }
+    else { caught++; assert.equal(s.won[0][1], 1); }
+  }
+  assert.ok(caught > 15 && broke > 15, `${caught} caught, ${broke} broke free`);
+});
+
+test('the capture lock: rings locked raise the odds, misses lower them, and each ring can be hit', async () => {
+  const { catchOdds } = await import('../core/battle.js'), { onTarget } = await import('../app/lock.js');
+  const e = { hp: 40, max: 100, st: 0 };
+  assert.ok(catchOdds(e, 3, 0) > .8 && catchOdds(e, 0, 3) < .3 && catchOdds(e, 2, 1) > catchOdds(e));
+  for (const n of [0, 1, 2]) for (const slow of [1, .7]) {
+    const open = Array.from({ length: 180 }, (_, i) => i / 100).filter(t => onTarget(n, t, slow));
+    assert.ok(open.length >= 10, `ring ${n} gives ${open.length / 100} s to tap`);
+    assert.ok(!onTarget(n, 0, slow), 'it does not start on target');
+  }
+});
