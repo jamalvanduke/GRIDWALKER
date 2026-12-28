@@ -38,7 +38,7 @@ export function createPack(renderer, calm = false) {
     add(kind) {
       const unit = createHexling(world, kind, null), one = { unit, ready: false, gone: false };
       scene.add(unit.group);
-      onto(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => { one.ready = true; });
+      onto(() => renderer.compile(scene, camera)); setTimeout(() => { one.ready = true; }, 500); // not compileAsync: it breaks when the creature or the renderer goes before it is done
       unit.group.visible = false; return one;
     },
     remove(one) { one.gone = true; scene.remove(one.unit.group); one.unit.dispose(); },
