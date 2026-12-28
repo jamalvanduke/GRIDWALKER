@@ -57,8 +57,8 @@ export function createStage(canvas, { calm = false } = {}) {
     shake(k) { if (!calm) shake = Math.max(shake, k); },
     /** A quick jump towards tile (l, r), or the middle. */
     punch(k, l = 1, r = 2.5) { if (calm || k < punch) return; punch = k; at.set((2.5 - r) * TILE_W, .8, (l - 1) * TILE_D); },
-    /** A held push-in: k 0-1 of the way, for so many seconds. */
-    focus(l, r, k, seconds) { if (!calm) { focus = { k: k * .7, left: seconds }; spot.set((2.5 - r) * TILE_W, 1.6, (l - 1) * TILE_D); } },
+    /** A held push-in: k 0-1 of the way, for so many seconds. What is at height y stays put on the screen; what is below it sinks. */
+    focus(l, r, k, seconds, y = 1.6) { if (!calm) { focus = { k: k * .7, left: seconds }; spot.set((2.5 - r) * TILE_W, y, (l - 1) * TILE_D); } },
     /** One shared burst of coloured light on the floor and fighters. A bad number is refused: it would spoil everything that is lit. */
     light(x, y, z, color, k) { if (calm || k * 14 < flash.intensity || !Number.isFinite(x + y + z + k)) return; flash.position.set(x, y, z); flash.color.set(color); flash.intensity = k * 14; },
     /** Where a point in the world is on the canvas, in CSS pixels. */
@@ -135,14 +135,14 @@ export function createStage(canvas, { calm = false } = {}) {
         if (v.caught && !B.threw) { B.threw = 1; act(0, 'throw', { time: .1 }); }
         if (e) end(e, v.caught ? 'captured' : 'delete');
         const [c, r] = [v.c ?? 1, v.r ?? 1];
-        if (v.caught) world.focus(c * .5 + (B.p.c ?? 1) * .5, r + .9, .46, 1.5); else if (!e?.state?.clone) world.punch(.8, c, r);
+        if (v.caught) world.focus(c * .5 + (B.p.c ?? 1) * .5, r + .9, .4, 1.5, 2.7); else if (!e?.state?.clone) world.punch(.8, c, r);
       }
     }
   }
 
   // ---------- Camera: fixed in front, wide enough for the whole board, leaning in for the big moments
   const base = new THREE.Vector3(), aim = new THREE.Vector3(), edge = new THREE.Vector3();
-  let zoom = 0, kick = 0;
+  let zoom = 0, kick = 0, shift = 0, lean = 0, dip = 0; // dip: how far, in pixels, the picture may sink while you stand in the back lane
   function frame(w, h, open) { // open: how much of the height, from the top, no control covers
     const tall = w < h, pitch = (tall ? 38 : 20.5) * Math.PI / 180, far = tall ? 11 : 9.2, board = 6 * TILE_W;
     aim.set(0, .35, 0); base.set(0, Math.sin(pitch), Math.cos(pitch)).multiplyScalar(far).add(aim);
@@ -151,12 +151,12 @@ export function createStage(canvas, { calm = false } = {}) {
     const want = tall ? open * .84 : Math.min(h * .78, open), down = (y, z) => (1 - edge.set(0, y, z).project(camera).y) / 2 * h;
     camera.position.copy(base); camera.lookAt(aim); camera.updateMatrixWorld();
     // the front edge of the tiles sits just above the controls; step back only if the tallest fighter would leave the screen
-    let now = 0;
-    for (let i = 0; i < 14; i++, half *= 1.03) {
+    let now = 0; const clear = tall ? 2 : Math.min(46, h * .12); dip = tall || calm ? 0 : Math.min(20, h * .05); // and no head in the back lane goes behind the plates at the top
+    for (let i = 0; i < 28; i++, half *= 1.015) {
       camera.fov = 2 * Math.atan(half / front / camera.aspect) * 180 / Math.PI; camera.updateProjectionMatrix();
-      now = down(0, 1.5 * TILE_D); if (down(Math.min(tallest, 2.6) * .92, 0) - now + want > 2) break;
+      now = down(0, 1.5 * TILE_D); if (down(Math.min(tallest, 2.6) * .92, 0) - now + want > 2 && down(1.8, -TILE_D) - now + want + dip > clear) break;
     }
-    camera.setViewOffset(w, h, 0, now - want, w, h);
+    shift = now - want; camera.setViewOffset(w, h, 0, shift - lean, w, h);
   }
   function look(B, dt) {
     time += dt;
@@ -167,6 +167,7 @@ export function createStage(canvas, { calm = false } = {}) {
     const intro = calm ? 0 : Math.max(0, 1 - B.t / 1.1) ** 3;
     camera.position.copy(base); camera.lookAt(aim);
     if (calm) return;
+    lean += ((B.p.c == 0 ? dip : 0) - lean) * (1 - Math.exp(-dt * 9)); camera.view.offsetY = shift - lean; camera.updateProjectionMatrix();
     // moving along the line to a point keeps that point still on the screen, so a lean never throws the board about
     camera.position.lerp(spot, near).lerp(at, kick * .06);
     camera.position.addScaledVector(base, intro * .32);
@@ -193,8 +194,8 @@ export function createStage(canvas, { calm = false } = {}) {
   // ---------- The room behind the board: drawn at half the size and blurred, then laid under everything else. It gives the
   // picture its depth, and costs a phone a quarter of the pixels.
   const rough = new THREE.WebGLRenderTarget(2, 2, { type: post.type, samples: 0 }), soft = new THREE.WebGLRenderTarget(2, 2, { type: post.type, samples: 0, depthBuffer: false });
-  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { map: { value: soft.texture } }, depthTest: false, depthWrite: false, toneMapped: false,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.); }' }));
+  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { map: { value: soft.texture }, k: { value: 1 } }, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D map; uniform float k; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb * k, 1.); }' }));
   backdrop.renderOrder = -1000; backdrop.frustumCulled = false; scene.add(backdrop);
   function room() {
     camera.layers.set(ROOM); renderer.shadowMap.autoUpdate = false;
@@ -228,7 +229,7 @@ export function createStage(canvas, { calm = false } = {}) {
 
   /** Gives back everything a battle needed; the next draw() makes it again. */
   function rest() { size = ''; clear(); post.free(); pond.dispose(); rough.dispose(); soft.dispose(); key.shadow.map?.dispose(); key.shadow.map = null; renderer.setSize(2, 2, false); }
-  function clear() { for (const e of [...units.values(), ...ghosts]) free(e); units.clear(); ghosts.length = 0; shake = punch = near = kick = 0; tallest = 1.9; focus = null; foretold = false; flash.intensity = 0; }
+  function clear() { for (const e of [...units.values(), ...ghosts]) free(e); units.clear(); ghosts.length = 0; shake = punch = near = kick = lean = 0; tallest = 1.9; focus = null; foretold = false; flash.intensity = 0; }
   const seen = new ResizeObserver(() => { if (!canvas.clientWidth && units.size) rest(); }); seen.observe(canvas);
   const drop = e => { e.preventDefault(); lost = true; }, regain = () => { lost = false; size = ''; environment(); };
   canvas.addEventListener('webglcontextlost', drop); canvas.addEventListener('webglcontextrestored', regain);
@@ -264,8 +265,8 @@ export function createStage(canvas, { calm = false } = {}) {
       sync(B, dt); world.arena.update(B, dt, B.t, units); look(B, dt); world.fx.update(B, dt, B.t);
       flash.intensity *= Math.exp(-dt * 11); if (flash.intensity < .02) flash.intensity = 0;
       post.uniforms.hurt.value = calm ? 0 : Math.min(.24, (B.p.fl || 0) / .15 * .24); post.uniforms.seed.value = calm ? 0 : B.t % 7;
-      // the room steps back when something bright fills the screen: a held close-up, or a burst of light
-      post.uniforms.dim.value = Math.min(.55, near * 2.2 + Math.min(.2, flash.intensity * .03));
+      // only the room behind goes darker when something bright fills the screen: the fighters and the light itself stay as they are
+      backdrop.material.uniforms.k.value = 1 - Math.min(.6, near * 2 + Math.min(.25, flash.intensity * .03));
       if (LEVELS[level].mirror && (level > 2 || (turn ^= 1))) reflect(); // every second frame unless the phone is quick
       const me = units.get(0)?.unit.group.position;
       if (me) { head.set(me.x, 1, me.z).project(camera); post.uniforms.hero.value.set((head.x + 1) / 2, (head.y + 1) / 2, w / h); }

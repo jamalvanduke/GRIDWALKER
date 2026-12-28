@@ -24,7 +24,7 @@ def new(init=RETURNING, size=(390, 700), url=None, **k):
     cx = b.new_context(viewport={"width": size[0], "height": size[1]}, **k)
     if init: cx.add_init_script(init)
     pg = cx.new_page(); pg.set_default_timeout(20000); pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto(url or URL); pg.wait_for_timeout(400); return cx, pg
+    pg.goto(url or URL); pg.wait_for_function("window.gridwalkers"); pg.wait_for_timeout(400); return cx, pg # on a busy machine the game takes a moment to start
 page = new
 SCENES = {}
 def scene(f): SCENES[f.__name__] = f; return f
@@ -299,6 +299,13 @@ def save_code():
     menu(pg, "#bOpts"); pg.click("#codeOpen"); pg.fill("#code", code); pg.click("#codeUse"); assert "replaces" in pg.inner_text("#codeSay") and pg.is_visible("#opts"); cx.close(); print("ok  save codes")
 
 @scene
+def half_loaded():
+    # One file of the game does not arrive: the player is told, and trying again works
+    cx = b.new_context(viewport={"width": 390, "height": 700}); cx.add_init_script(RETURNING); pg = cx.new_page(); pg.route("**/core/quests.js", lambda r: r.abort())
+    pg.goto(URL); pg.wait_for_selector("#noload:not([hidden])"); pg.unroute("**/core/quests.js"); pg.click("#noload button")
+    pg.wait_for_function("window.gridwalkers"); assert pg.is_hidden("#noload"); cx.close(); print("ok  a file that did not arrive")
+
+@scene
 def capture():
     # The Debug Script tames a dazed Hexling and gives its Script; walking unlocks the Script Trader
     cx, pg = page()
@@ -369,13 +376,14 @@ def duel():
         one.wait_for_selector("#ult.ready", timeout=45000); one.click("#ult")  # and fires the Ultima once it has charged
         for pg in (one, two): pg.wait_for_function("!gridwalkers.B||gridwalkers.B.fx.some(f=>f.ult)", timeout=5000)
         for pg in (one, two): pg.wait_for_selector("#res.on", timeout=45000)
-        assert "won" in one.inner_text("#rt").lower() and "lost" in two.inner_text("#rt").lower()
+        ends = [pg.inner_text("#rt").lower() + " / " + pg.inner_text("#rp").lower()[:120] for pg in (one, two)]; assert "won" in ends[0] and "lost" in ends[1], ends
         print("ok  duel")
     finally:
         srv.terminate()
 
 def play(names):
     global p, b, URL
+    http.server.ThreadingHTTPServer.request_queue_size = 128 # with the usual 5, a busy machine refuses some files
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start(); URL = f"http://localhost:{server.server_port}/index.html"
     with sync_playwright() as p:

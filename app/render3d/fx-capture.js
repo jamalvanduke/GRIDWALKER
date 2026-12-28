@@ -27,7 +27,7 @@ export function createCapture(world, pools, props, light) {
   const token = new THREE.Group(), feet = new THREE.InstancedMesh(new THREE.BoxGeometry(.09, .05, .07), gold, 10), pose = new THREE.Object3D();
   for (let i = 0; i < 10; i++) { pose.position.set((i % 2 ? 1 : -1) * .35, 0, (Math.floor(i / 2) - 2) * .125); pose.updateMatrix(); feet.setMatrixAt(i, pose.matrix); }
   token.add(new THREE.Mesh(new THREE.BoxGeometry(.62, .1, .66), dark), feet, new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 6, 6).rotateX(Math.PI / 2).translate(0, .055, 0), gold), new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .13, 6), lit));
-  group.add(shell, core, token); group.traverse(o => { o.layers.enable(world.MIRROR ?? 1); o.frustumCulled = false; }); shell.renderOrder = core.renderOrder = 22; group.visible = false; world.scene.add(group);
+  group.add(shell, core, token); group.traverse(o => { o.frustumCulled = false; }); token.traverse(o => o.layers.enable(world.MIRROR ?? 1)); /* a sphere of light is cut into steps by the small mirror */ shell.renderOrder = core.renderOrder = 22; group.visible = false; world.scene.add(group);
 
   let run = null, trail = 0; const orb = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), side = [0, 0, 0], tall = [0, 0, 0];
   const sphere = (mesh, p, size, gain) => { mesh.visible = size > .001 && gain > .001; mesh.position.copy(p); mesh.scale.setScalar(size); mesh.material.uniforms.gain.value = gain; };
@@ -46,7 +46,7 @@ export function createCapture(world, pools, props, light) {
     },
     contact(v) {
       if (!run) return;
-      run.hit = 0; world.focus?.(v.c, v.r + .9, .34, 1.7);
+      run.hit = 0; world.focus?.(v.c, v.r + .9, .3, 1.7, 2.7);
       pools.decal(SHAPE.star, to, [1.5, 0, 0], [0, 1.4, .3], '#ffc850', { life: .2, from: .6, to: 1.1, gain: world.calm ? .4 : .9 });
       pools.decal(SHAPE.beam, to, [3, 0, 0], [0, .1, 0], GOLD, { life: .28, gain: .8 });
       pools.burst(to, 36, [GOLD, GOLD, GREEN], { speed: 8, life: .9, size: .032, stretch: .07, g: 3, drag: 2.6 });

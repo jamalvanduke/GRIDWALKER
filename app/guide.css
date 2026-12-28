@@ -90,7 +90,7 @@ details ul{margin:0 0 14px;padding-left:28px}details li{margin:6px 0}
  #rAgain{grid-area:3/2/4/3}#rb{grid-area:3/3/4/4}#rAgain[hidden]+#rb{grid-area:3/2/4/4}
 }
 
-#cat .wide{font-style:normal}@media (max-width:759px){#cat .wide{display:none}}
+
 
 /* Pause */
 #pause{position:absolute;z-index:3;left:max(8px,env(safe-area-inset-left));top:62px;min-height:32px;padding:4px 14px;font:800 12px/1.2 Figtree,system-ui,sans-serif;color:#d6efff;background:#07101fd9;border:1.5px solid #5fc8f0aa;border-radius:8px;box-shadow:none;outline:0}
@@ -174,3 +174,6 @@ details ul{margin:0 0 14px;padding-left:28px}details li{margin:6px 0}
 #jr .stamp.got circle:first-child{stroke-dasharray:none;fill:#ffd23f1f}
 #jr .stamp b,#jr .stamp small{display:block;font-size:14px;line-height:1.25}#jr .stamp small{font-size:12px}
 #bQuest{position:relative}#bQuest.new::after{content:"";position:absolute;right:8px;top:8px;width:13px;height:13px;border-radius:50%;background:#ff4d5e;border:2px solid #fff}
+
+/* Shown when a file of the game did not arrive */
+#noload{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;background:#07121ff2;color:#eaf8ff;text-align:center;font:700 17px/1.4 Figtree,system-ui,sans-serif}#noload[hidden]{display:none}#noload p{max-width:340px;margin:0}

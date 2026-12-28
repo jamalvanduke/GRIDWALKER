@@ -20,7 +20,7 @@ export function createProps(world) {
     dart: [tris([.42, 0, 0, -.3, .1, -.26, -.3, .1, 0, .42, 0, 0, -.3, .1, 0, -.3, .1, .26, .42, 0, 0, -.3, .1, 0, -.3, -.14, 0], '#e8f6ff')],
     link: [paint(new THREE.TorusGeometry(.075, .024, 5, 9).scale(1.45, 1, 1), '#58ffa8')],
     hook: [box(.34, .07, .07, '#8a7bb0', -.1), ...[1, -1].flatMap(s => [paint(new THREE.TorusGeometry(.17, .035, 6, 12, 2.5).rotateZ(s > 0 ? -1.1 : 1.1 - 2.5).translate(.02, s * .15, 0), '#5dffa8'), paint(new THREE.ConeGeometry(.055, .17, 6).rotateZ(s > 0 ? 2.1 : 1.04).translate(-.07, s * .32, 0), '#d8ffe8')])],
-    ember: [box(.4, .24, .28, '#ff5a1c'), box(.42, .05, .3, '#ffd06a'), box(.05, .25, .29, '#ffd06a')],
+    ember: [box(.4, .13, .28, '#a8381a', 0, .075), box(.3, .13, .25, '#7a2412', -.05, -.075), box(.36, .03, .26, '#ffa53a')], // two bricks and hot mortar
     wall: [[-.3, 0], [.02, 0], [.32, 0], [-.16, 1], [.18, 1], [-.32, 2], [0, 2], [.3, 2], [-.15, 3], [.2, 3]].map(([z, y], i) => box(.2, .14, .29, i % 3 ? '#7a2a16' : '#a63c18', (i % 2) * .03, .08 + y * .16, z)).concat(box(.17, .6, .84, '#ff5a0c', 0, .33)),
     ice: [[0, 0, .95, 0], [.27, .1, .6, -.35], [-.27, .06, .68, .3], [.1, .27, .5, -.1], [-.12, -.26, .55, .12]].map(([x, z, h, a]) => paint(new THREE.ConeGeometry(.15, h, 5).translate(0, h / 2, 0).rotateZ(a).translate(x, 0, z), '#9fe9ff')),
     barrier: [cyl(.07, .1, .95, '#26364c', .48, 10), cyl(.085, .085, .1, '#7ff0ff', .72, 10), cyl(.085, .085, .06, '#7ff0ff', .42, 10), cyl(.14, .18, .08, '#1a2434', .04, 10)],

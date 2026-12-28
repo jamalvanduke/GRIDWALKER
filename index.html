@@ -91,4 +91,5 @@
 <aside id="explain" role="status" hidden><b></b><p></p><button>Stop explaining</button></aside>
 <section id="res" class="scr" role="dialog" aria-modal="true"><div><img id="ri" alt=""><h2 id="rt"></h2><div id="rp"></div><button id="rAgain" class="go" hidden>Try again</button><button id="rb" class="go">Back to map</button></div></section>
 
-<script type="module" src="app/main.js"></script></body></html>
+<div id="noload" role="alert" hidden><p>The game did not load all the way. Check your connection, then try again. Your progress is safe.</p><button class="go" onclick="location.reload()">Try again</button></div>
+<script type="module" src="app/main.js" onerror="document.getElementById('noload').hidden=false"></script></body></html>

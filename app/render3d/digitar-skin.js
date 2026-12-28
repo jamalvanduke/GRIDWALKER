@@ -81,7 +81,7 @@ vec3 base=diffuseColor.rgb;float gl=1.-roughnessFactor;
 if(lay<2.5){base*=.80+.44*(dn(vBind*10.)*.6+dn(vBind*27.)*.4);if(lay>.5&&lay<1.5)base=mix(base,base*1.45+.05,.5*smoothstep(.60,.72,dn(vBind*vec3(38.,13.,38.)+3.)));}
 // a small studio that travels with the fighter, painted in three flat values: shadow, body colour, light
 float nl=dot(N,normalize(vec3(.30,.66,.58))),sky=N.y*.5+.5;
-float band=.22+.34*smoothstep(-.06,.10,nl)+.40*smoothstep(.50,.66,nl)+.12*nl;
+float band=.15+.33*smoothstep(-.06,.10,nl)+.52*smoothstep(.50,.66,nl)+.14*nl;
 vec3 lit=base*(band*vec3(1.05,1.09,1.18)+sky*vec3(.035,.06,.11));
 lit*=.74+.36*smoothstep(.1,1.75,vBind.y);
 float bx=smoothstep(.86,.95,dot(R,normalize(vec3(.45,.72,.52)))),by=smoothstep(.62,.86,dot(R,normalize(vec3(-.55,.45,.15))));

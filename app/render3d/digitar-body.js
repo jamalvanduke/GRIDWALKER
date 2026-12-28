@@ -74,7 +74,7 @@ const mirror = pts => pts.map(([x, y]) => [-x, y]);
 /** `plain` leaves out every plate: a smooth figure for the echoes. */
 export function buildBody(parts, { rival = false, q = 1, plain = false, frame = 'runner' } = {}) {
   const b = Object.assign(new Builder(q), { plain }), h = Object.assign(new Builder(q), { taper: true }), B = BONE, low = q < .7, F = BUILD[frame], human = !F.head;
-  const suit = F.suit ? { ...F.suit, ...(rival && { glow: '#ff4a3c' }) } : rival ? { main: '#8c2434', trim: '#9c8c92', glow: '#ff5a4a' } : { main: '#3b6199', trim: '#cdd4df', glow: '#1fc4f0' };
+  const suit = F.suit ? { ...F.suit, ...(rival && { glow: '#ff4a3c' }) } : rival ? { main: '#8c2434', trim: '#9c8c92', glow: '#ff5a4a' } : { main: '#4d77ad', trim: '#cdd4df', glow: '#1fc4f0' };
   const UNDER = look(suit.under || '#1a2540', 0, .82, 0), SOFT = look(suit.soft || '#2f4a78', .15, .55, 2), MAIN = look(suit.main, .3, .52), TRIM = look(suit.trim, .12, .55), GLOW = look(suit.glow, 0, .3, 1, 1.5);
   const on = l => (b.look = l, b), info = {};
   const own = { M: MAIN, T: TRIM, G: GLOW, D: DARK, S: STEEL, soft: SOFT };
@@ -134,7 +134,7 @@ export function buildBody(parts, { rival = false, q = 1, plain = false, frame = 
     on(K.T).plate(pad, .15, .5, [[-.07, -.082], [.06, -.09], [.098, -.05], [.098, .05], [.06, .09], [-.07, .082]], { h: .012, b: .006, r: .02, crown: .006 });
     on(K.M).plate(pad, .245, .5, [[-.02, -.07], [.016, -.08], [.03, -.04], [.03, .04], [.016, .08], [-.02, .07]], { h: .01, lift: .012, r: .01 });
     b.skin = J('uarm');
-    on(K.M).sleeve(arm, .2, .43, 18, 3, .008);
+    on(K.M).sleeve(arm, .2, .36, 18, 3, .008); on(K.D).sleeve(arm, .36, .385, 18, 1, .006); on(K.T).sleeve(arm, .385, .43, 18, 1, .010);
     on(K.M).plate(arm, .25, .33, [[-.055, -.055], [.055, -.055], [.05, .03], [0, .06], [-.05, .03]], { h: .012, r: .012 });
     if (!low) on(SOFT).plate(arm, .0, .31, [[-.028, -.05], [.028, -.05], [.022, .045], [-.022, .045]], { h: .008 });
     b.skin = J('farm');
@@ -160,11 +160,11 @@ export function buildBody(parts, { rival = false, q = 1, plain = false, frame = 
     b.slot = 0; b.skin = chain([[B.pelvis, 9, 0], [J('thigh'), .99, .03], [J('shin'), .53, .055], [J('foot'), .095, .02]]);
     on(UNDER).cover(leg, -.11, 1, 22, 28, { ao: (a, t) => (t < .25 ? .72 : 1) * (a > .6 && a < .9 ? .7 : 1) });
     const Q = paint(parts.legs); b.slot = 4; b.skin = J('thigh');
-    on(Q.M).sleeve(leg, .13, .425, 24, 5, .008);
+    on(Q.M).sleeve(leg, .13, .335, 24, 4, .008); on(Q.D).sleeve(leg, .335, .365, 24, 1, .005); on(Q.T).sleeve(leg, .365, .425, 24, 1, .010);
     on(Q.M).plate(leg, .07, .21, [[-.07, -.1], [.03, -.125], [.075, -.06], [.06, .1], [.0, .135], [-.05, .1]], { h: .010, lift: .006, b: .006, r: .016, crown: .004 });
     on(Q.T).plate(leg, .225, .20, [[-.045, -.1], [.05, -.13], [.066, 0], [.034, .115], [-.03, .085]], { h: .016, lift: .008, r: .014, b: .006 });
     on(Q.M).plate(leg, .5, .25, [[-.05, -.07], [.05, -.07], [.04, .1], [-.04, .1]], { h: .008, lift: .006 });
-    b.skin = J('shin'); on(Q.M).sleeve(leg, .585, .93, 24, 6, .010);
+    b.skin = J('shin'); on(Q.T).sleeve(leg, .585, .625, 24, 1, .012); on(Q.D).sleeve(leg, .625, .645, 24, 1, .007); on(Q.M).sleeve(leg, .645, .87, 24, 4, .010); on(Q.D).sleeve(leg, .87, .93, 24, 1, .008);
     on(Q.T).plate(leg, 0, .505, [[-.032, -.058], [.032, -.058], [.05, -.012], [.034, .05], [0, .066], [-.034, .05], [-.05, -.012]], { h: .026, b: .009, r: .009, crown: .012 });
     on(Q.M).plate(leg, .02, .75, [[-.045, -.135], [.045, -.135], [.056, -.05], [.036, .15], [-.036, .15], [-.056, -.05]], { h: .014, lift: .009, b: .007, r: .012, crown: .006 });
     on(Q.M).plate(leg, .48, .715, [[-.055, -.1], [.055, -.1], [.062, 0], [.036, .11], [-.036, .11], [-.062, 0]], { h: .010, lift: .008, r: .016, crown: .003 });

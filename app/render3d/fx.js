@@ -26,7 +26,7 @@ export function createFx(world) {
   // A point on a fighter, or over its tile when it is not there.
   function point(id, name, c = 1, r = 1, y = .8) { const p = world.unit(id)?.anchor?.(name); return p && isFinite(p.x) ? p : new THREE.Vector3(X(r), y, Z(c)); }
 
-  let waits = [], shots = new Map(), slow = 0, threat = 0, struck = null;
+  let beams = [], caster = 0, waits = [], shots = new Map(), slow = 0, threat = 0, struck = null;
   const after = (t, f) => waits.push({ t, f });
 
   // ---------- The parts effects are built from
@@ -127,9 +127,14 @@ export function createFx(world) {
 
   // ---------- Scripts. s is +1 when fired from the left. Contact comes with the 'hit' events that follow.
   const CAST = {
-    beam(p, s, c, hue, height) { muzzle(p, hue, 1, s); const z = Z(c), end = s * 4.3, x = p.x - s * .22, y = p.y; /* from behind the hand, which recoils */ /* level, or it would seem to leave its lane */ at((x + end) / 2, y, (p.z + z) / 2, b_); decal(SHAPE.beam, b_, [(end - x) / 2, 0, (z - p.z) / 2], [0, height, 0], hue, { life: .5, gain: 1.35 }); for (let i = 0; i < 3; i++) { at(s * (1 + i), .04, z, b_); decal(SHAPE.floor, b_, [1.6, 0, 0], [0, 0, .7], hue, { life: .5, gain: 1.05 }); } for (let i = 0; i < 26; i++) spark(p.x + (end - p.x) * Math.random(), p.y + rnd(.15), z + rnd(.1), s * 3, rnd(1.5), rnd(.6), i % 3 ? hue : WHITE, { life: .3 + Math.random() * .5, size: .022, g: 2 }); },
+    // `id` is whose hand it streams from; without one it stays where it was drawn
+    beam(p, s, c, hue, height, id) {
+      muzzle(p, hue, 1, s); const z = Z(c), end = s * 4.3;
+      if (id !== undefined) beams.push({ id, s, c, hue, height, end, t: 0, seed: Math.random() * 40 });
+      else { at((p.x + end) / 2, p.y, (p.z + z) / 2, b_); decal(SHAPE.beam, b_, [(end - p.x) / 2, 0, (z - p.z) / 2], [0, height, 0], hue, { life: .5, gain: 1.35 }); }
+      for (let i = 0; i < 3; i++) { at(s * (1 + i), .04, z, b_); decal(SHAPE.floor, b_, [1.6, 0, 0], [0, 0, .7], hue, { life: .5, gain: 1.05 }); } for (let i = 0; i < 26; i++) spark(p.x + (end - p.x) * Math.random(), p.y + rnd(.15), z + rnd(.1), s * 3, rnd(1.5), rnd(.6), i % 3 ? hue : WHITE, { life: .3 + Math.random() * .5, size: .022, g: 2 }); },
     dart(p, s) { muzzle(p, HUE.dart, .5, s); },
-    lamp(p, s, c) { CAST.beam(p, s, c, HUE.lamp, .55); },
+    lamp(p, s, c) { CAST.beam(p, s, c, HUE.lamp, .55, caster); },
     puddle(p, s) { muzzle(p, HUE.puddle, .5, s); for (let i = 0; i < 3; i++) { at(s * 1.9, .05, 0, b_); decal(SHAPE.ring, b_, [2.6, 0, 0], [0, 0, 2.1], HUE.puddle, { life: .7, from: .1, to: 1, delay: i * .1, gain: 1.3 }); } for (let i = 0; i < 40; i++) spark(s * (.3 + Math.random() * 3.4), .05, rnd(1.7), 0, 2 + Math.random() * 2.5, 0, i % 2 ? '#9fd8ff' : HUE.puddle, { life: .6, size: .03, g: 9, hot: .4, delay: Math.random() * .2 }); },
     espresso(p, s, c, r) { heal(X(r), Z(c)); }, bollard(p, s, c) { guard(s, c); },
     sweep(p, s, c, r, B, foe) { const x = foe ? X(foe.r) : s * 1.9; at(x - s * .5, .75, 0); slash(a_, HUE.sweep, 1.7, s, .1, .42); for (let i = 0; i < 3; i++) { at(x, .6, Z(i)); slash(a_, i % 2 ? '#ffd23f' : HUE.sweep, .95, s, .5 - i * .4, .36, i * .04); ring(at(x, 0, Z(i)), HUE.sweep, .9, .4, { delay: i * .04 }); } muzzle(p, HUE.sweep, .5, s); },
@@ -309,7 +314,7 @@ export function createFx(world) {
     moved(v, B) { const u = v.side ? B.en[0] : B.p; if (u) { at(X(u.r), .05, Z(u.c)); ring(a_, BLUE, .75, .3, { gain: .7 }); burst(a_, 8, BLUE, { speed: 1.8, life: .35, size: .018 }); } },
     played(v, B) { const u = v.side ? B.en[0] : B.p, hue = HUE[v.card] || BLUE; if (u) charges.push({ id: u.id, c: u.c, r: u.r, hue, t: .17 }); },
     skill(v, B) { EVENTS.played(v, B); },
-    cast(v, B) { const s = v.side ? -1 : 1; CAST[v.card]?.(point(v.id, 'hand', v.c, v.r, 1), s, v.c, v.r, B, nearest(B, s)); },
+    cast(v, B) { const s = v.side ? -1 : 1; caster = v.id; CAST[v.card]?.(point(v.id, 'hand', v.c, v.r, 1), s, v.c, v.r, B, nearest(B, s)); },
     beam(v) {
       if (v.by == 'strike') struck = HUE[v.k];
       if (v.by == 'strike') return v.cells.forEach(([c, r], i) => erupt(v.k, c, r, i, v.cells.length));
@@ -347,7 +352,7 @@ export function createFx(world) {
     if (v.by == 'hook') for (let i = 0; i < 5; i++) { at(p.x, p.y, p.z, b_); const a = i * .63; decal(SHAPE.ring, b_, [Math.cos(a) * .85, Math.sin(a) * .85, 0], [-Math.sin(a) * .3, Math.cos(a) * .3, 0], GREEN, { life: .42, from: .35, to: 1.1, delay: i * .02, gain: .9 }); if (!i) burst(b_, 34, [GREEN, '#d8ffe0'], { speed: 5.5, life: .7, stretch: .09 }); }
     if (v.by == 'echo') { flash(p.clone(), VIOLET, .75, .2, 1.1); for (let i = 0; i < 30; i++) spark(p.x + rnd(.6), Math.random() * .3, p.z + rnd(.35), 0, 1 + Math.random() * 2.6, 0, i % 3 ? VIOLET : PINK, { life: .5 + Math.random() * .6, size: .04, shape: DOT.cube, drag: .8, stretch: 0, g: .4, delay: (i % 6) * .03 }); }
     impact(q, hue, mine ? .42 : k, way); // on the player it stays small: where you stand must stay readable
-    number((mine ? Math.max(-3.2, p.x - .72) : Math.min(v.d > 99 ? 2.95 : 3.2, p.x + .74)) + rnd(.05), (mine ? 1.05 : .85) + (nudge = (nudge + 1) % 3) * .13, p.z + .2, v.d, mine ? '#ff6a5a' : v.d >= 40 ? '#ffd84a' : WHITE, mine ? .3 : Math.min(.4, .2 + v.d * .003));
+    number((mine ? Math.max(-3.2, p.x - .72) : Math.min(v.d > 99 ? 2.95 : 3.2, p.x + .74)) + rnd(.05), (mine ? .6 : .85) + (nudge = (nudge + 1) % 3) * .13, p.z + .2, v.d, mine ? '#ff6a5a' : v.d >= 40 ? '#ffd84a' : WHITE, mine ? .3 : Math.min(.4, .2 + v.d * .003));
     if (mine) world.shake(.35 + Math.min(.4, v.d / 40)); else if (big) { world.shake(Math.min(.65, v.d / 110)); if (v.d >= 40) world.punch(Math.min(.8, v.d / 100), c, r); }
   }
   let nudge = 0;
@@ -361,7 +366,10 @@ export function createFx(world) {
       if (last !== B) reset(B);
       slow = Math.max(0, slow - dt); pools.begin(slow ? dt * .25 : dt); props.begin();
       if (waits.length) { const due = waits; waits = []; for (const w of due) if ((w.t -= dt) <= 0) w.f(); else waits.push(w); }
-      follow(B, dt); lasting(B, dt);
+      follow(B, dt); lasting(B, dt); pools.holes.value.set(tiles.broken);
+      // a beam streams from the hand that fired it, level, wherever the recoil carries that hand
+      beams = beams.filter(b => (b.t += dt) < .5);
+      for (const b of beams) { const p = point(b.id, 'hand', b.c, 1, 1), z = Z(b.c), x = p.x + b.s * .06; at((x + b.end) / 2, p.y, (p.z + z) / 2, b_); hold(SHAPE.beam, b_, [(b.end - x) / 2, 0, (z - p.z) / 2], [0, b.height, 0], b.hue, b.t / .5, 1.35, b.seed); }
       for (let i = charges.length - 1; i >= 0; i--) { const q = charges[i]; q.t -= dt; if (q.t <= 0) charges.splice(i, 1); else gather(point(q.id, 'hand', q.c, q.r, 1), q.hue, 1 - q.t / (q.time || .17), dt * 3, q.time ? 1.3 : .6); }
       if (capture.running) capture.update(dt, point(0, 'hand', B.p.c, B.p.r, 1.1), floor);
       tiles.update(B, dt); props.flush(dt); pools.flush();

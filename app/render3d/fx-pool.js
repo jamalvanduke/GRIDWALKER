@@ -78,17 +78,18 @@ export function createPools(world) {
   }
 
   // ---------- Decals. a: birth, life (or 0 for held), shape, seed. b: scale at start and end, ease, strength
+  const holes = { value: new Float32Array(18) }; // how far each tile is broken, 0 to 1
   const decals = pool(world, DECALS + HELD, { p0: 3, right: 3, up: 3, vel: 3, col: 3, a: 4, b: 4 }, `
-    uniform float now; attribute vec3 p0, right, up, vel, col; attribute vec4 a, b; varying vec2 q_; varying vec3 c; varying float k, shape, seed, gain, ratio, age;
+    uniform float now; attribute vec3 p0, right, up, vel, col; attribute vec4 a, b; varying vec3 at_; varying vec2 q_; varying vec3 c; varying float k, shape, seed, gain, ratio, age;
     void main() {
       float t = now - a.x; q_ = position.xy; c = col; shape = a.z; seed = a.w; gain = b.w;
       bool held = a.y < 0.; age = held ? .09 : t; k = held ? b.z : t / max(a.y, .001);
       if (gain <= 0. || (!held && (t < 0. || k >= 1.))) { gl_Position = vec4(2., 2., 2., 1.); return; }
       float grow = held ? 1. : mix(b.x, b.y, 1. - pow(1. - k, b.z));
       ratio = length(right) / max(length(up), .001);
-      gl_Position = projectionMatrix * viewMatrix * vec4(p0 + vel * (held ? 0. : t) + (right * position.x + up * position.y) * grow, 1.);
+      at_ = p0 + vel * (held ? 0. : t) + (right * position.x + up * position.y) * grow; gl_Position = projectionMatrix * viewMatrix * vec4(at_, 1.);
     }`, `
-    uniform float now, calm; varying vec2 q_; varying vec3 c; varying float k, shape, seed, gain, ratio, age;
+    uniform float now, calm, holes[18]; varying vec3 at_; varying vec2 q_; varying vec3 c; varying float k, shape, seed, gain, ratio, age;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
     void main() {
@@ -144,9 +145,11 @@ export function createPools(world) {
       float fresh = 1. - smoothstep(.075, .11, age);
       vec3 light = (c * i + mix(c, vec3(1.), .25 + .37 * fresh) * core * (.6 + .75 * fresh)) * gain;
       float peak = max(light.r, max(light.g, light.b));
-      if (peak > .85) light *= (.85 + (peak - .85) * .25) / peak; // too bright keeps its hue instead of going white
+      float cap = .85 + (calm > .5 ? 0. : fresh * 1.1); // the first frames of a blow may be white hot
+      if (peak > cap) light *= (cap + (peak - cap) * .25) / peak; // too bright keeps its hue instead of going white
+      if (at_.y < .07) { vec2 tile = floor(vec2(3. - at_.x / ${world.tileW.toFixed(4)}, at_.z / ${world.tileD.toFixed(4)} + 1.5)); if (tile.x >= 0. && tile.x < 6. && tile.y >= 0. && tile.y < 3.) light *= 1. - holes[int(tile.y * 6. + tile.x)]; } // nothing lies on a hole
       gl_FragColor = vec4(light, 0.);
-    }`, { now, calm: { value: world.calm ? 1 : 0 } }, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    }`, { now, holes, calm: { value: world.calm ? 1 : 0 } }, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   let nextDecal = 0, held = 0, wasHeld = 0;
   function write(i, p, right, up, hue, a0, a1, a2, a3, b0, b1, b2, b3, vel) {
     const color = paint(hue);
@@ -189,7 +192,7 @@ export function createPools(world) {
     }
   }
   return {
-    now, spark, burst, decal, hold, number, rnd,
+    now, holes, spark, burst, decal, hold, number, rnd,
     /** Call at the start of a frame, before anything is held, and flush() at the end. */
     begin(dt) { now.value += dt; held = 0; },
     flush() { for (let i = held; i < wasHeld; i++) decals.put('b', i, 0, 0, 0, 0); wasHeld = held; sparks.flush(); decals.flush(); digits.flush(); },

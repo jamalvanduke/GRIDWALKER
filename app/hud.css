@@ -233,3 +233,5 @@ button:not(:disabled):active{filter:brightness(1.25)}
 /* the narrowest phones, upright */
 @media (orientation:portrait) and (max-width:379px){#fight.deep .pad .act #shot{font-size:12px;letter-spacing:0;padding:2px}}
 @media (orientation:portrait) and (max-width:339px){#fight.deep .pad .act button{font-size:10px;padding:2px;letter-spacing:0}#fight.deep .pad .act #shot{font-size:9.5px}}
+/* three short lines in 44 px */
+@media (orientation:landscape){#fight.deep .pad .act #cat{font-size:10px;line-height:1.15;padding:0 2px}}

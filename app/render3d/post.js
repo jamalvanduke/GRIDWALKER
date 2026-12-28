@@ -23,7 +23,7 @@ export function createPost(renderer) {
   // a soft copy of a picture, for what lies out of focus
   const blur = pass(`uniform sampler2D map; uniform vec2 px;
     void main() { vec3 c = texture2D(map, vUv).rgb * 2.; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; c += texture2D(map, vUv + vec2(cos(a), sin(a)) * px * (i / 2 * 2 == i ? 1.3 : 2.2)).rgb; } gl_FragColor = vec4(c / 10., 1.); }`, { map: { value: null }, px: { value: px } });
-  const last = pass(`uniform sampler2D map, glow; uniform float k, dim, hurt, seed; uniform vec3 lift, hero;
+  const last = pass(`uniform sampler2D map, glow; uniform float k, hurt, seed; uniform vec3 lift, hero;
     vec3 film(vec3 v) { // the filmic curve three.js calls ACES
       v = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777) * v;
       v = (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .4329510) + .238081);
@@ -34,20 +34,19 @@ export function createPost(renderer) {
       vec3 c = clamp(texture2D(map, vUv).rgb, 0., 60.); // an endlessly bright pixel would come out black
       c /= 1. + guard * .45 * max(0., max(c.r, max(c.g, c.b)) - .7);
       c += texture2D(glow, vUv).rgb * k * (1. - .7 * guard);
-      float guardDim = 1. - .6 * guard;                                  // a held close-up dims the room round him
       vec2 q = vUv - vec2(.5, .47); float edge = smoothstep(.28, .82, length(q * vec2(1., .86)));
       c *= 1. - edge * .62;
-      c = film(c * .9) * (1. - dim * guardDim);
+      c = film(c * .9);
       float l = dot(c, vec3(.3, .59, .11));
       c = mix(vec3(l), c, 1.12) + lift * (1. - l) * (1. - l);          // richer colour, tinted shadows
       c = mix(c, vec3(.85, .06, .07), hurt * smoothstep(.34, .8, length(q)));
       c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c));
       float top = dot(c, vec3(.299, .587, .114));                       // highlights roll off and never reach white
-      if (top > .74) c *= (.74 + .18 * (1. - exp(-(top - .74) / .18))) / top;
+      if (top > .8) c *= (.8 + .18 * (1. - exp(-(top - .8) / .12))) / top;
       c = min(c, vec3(.97));
       c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + seed) * 43758.5453) - .5) / 255.; // no banding in the dark
       gl_FragColor = vec4(c, 1.);
-    }`, { map: { value: null }, glow: { value: null }, k: { value: .5 }, dim: { value: 0 }, hurt: { value: 0 }, seed: { value: 0 }, lift: { value: new THREE.Vector3(.004, .006, .014) }, hero: { value: new THREE.Vector3(-9, -9, 2) } });
+    }`, { map: { value: null }, glow: { value: null }, k: { value: .5 }, hurt: { value: 0 }, seed: { value: 0 }, lift: { value: new THREE.Vector3(.004, .006, .014) }, hero: { value: new THREE.Vector3(-9, -9, 2) } });
   const run = (material, from, to) => { material.uniforms.map.value = from.texture; px.set(1 / from.width, 1 / from.height); quad.material = material; renderer.setRenderTarget(to); quad.render(renderer); };
   const free = () => { scene?.dispose(); mips.forEach(m => m.dispose()); scene = null; mips = []; };
   return {

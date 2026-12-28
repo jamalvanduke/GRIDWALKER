@@ -3,7 +3,7 @@
 const RINGS = [ // seconds to vanish, radians a second, half the width of the wedge
   { time: 2.4, spin: 3.2, half: .55 }, { time: 2.1, spin: -4.2, half: .46 }, { time: 1.8, spin: 5.2, half: .38 }
 ];
-const TAU = Math.PI * 2, PAUSE = .45, GOLD = '#ffd23f', CYAN = '#3fd4f0', RED = '#ff5a4a';
+const TAU = Math.PI * 2, PAUSE = .28, GOLD = '#ffd23f', CYAN = '#3fd4f0', RED = '#ff5a4a';
 
 /** How far the middle of the wedge is from the pointer, `t` seconds into ring `n`. It starts opposite. */
 export const offset = (n, t, slow = 1) => { const a = (Math.PI + RINGS[n].spin * slow * t) % TAU; return Math.abs(a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a); };

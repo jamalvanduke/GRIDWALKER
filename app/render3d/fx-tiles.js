@@ -103,7 +103,7 @@ export function createTiles(world, now) {
             float rock = step(.55, n) * step(max(abs(f.x * cos(turn_) + f.y * sin(turn_)), abs(f.y * cos(turn_) - f.x * sin(turn_)) * 1.5), .36);
             pit += vec3(.04, .05, .085) * rock * (.6 + n) + vec3(.09, .016, .003) * (.6 + .4 * sin(now * 1.7 + S.y)) * (1. - rock) * step(n, .2); }
           vec3 hot = mix(vec3(1., .32, .06), vec3(.25, .85, 1.), A.w);
-          float left = 1. - gone, falling = 1. - smoothstep(.75, 1., A.z); vec3 edge = hot * (rim * left * (A.y * 1.6 + .4) * falling + lip * (.35 + A.y * 1.1 + A.w * 1.6));
+          float left = 1. - gone, falling = 1. - smoothstep(.75, 1., A.z); vec3 edge = hot * (rim * left * (A.y * 1.6 + .4) * falling + lip * (.12 + A.y * 1.1 + A.w * 1.6));
           light = mix(light * left * falling, pit, gone) + edge * step(.02, A.z) * step(box_, .97); cover = max(cover * left * falling, gone);
 
         }
@@ -112,7 +112,7 @@ export function createTiles(world, now) {
         else if (B.w < 0.) { float on = -B.w, jump = calm > .5 ? 0. : floor(now * 13.), arc = abs(sin(pos.x * 8. + sin(pos.y * 9. + jump * 2.3) * 1.9 + jump + S.y)), arc2 = abs(sin(pos.y * 10. + sin(pos.x * 7. + jump * 1.7) * 2.2 + S.y));
           float bars = step(.5, fract((q.x - q.y) * 2.5)) * step(abs(box_ - .86), .09); light = light * .25 + vec3(1., .74, .1) * (smoothstep(.12, .0, arc) * .9 + smoothstep(.07, .0, arc2) * .6 + bars * .9) * on; cover = max(cover, .86 * on); }
         // ---------- warning: hatching that fills from the middle, a frame, and a sign; brighter as the blow nears
-        if (B.x > 0.) {
+        if (B.x > 0. && A.z < .5) { // nobody can stand on a hole
           float near = B.x, pulse = calm > .5 ? .8 : .72 + .28 * sin(now * mix(7., 26., near * near)), hatch = smoothstep(.42, .5, abs(fract((pos.x + pos.y) * 4.2 - now * .5 * (1. - calm)) - .5) + .14);
           float fill = smoothstep(near * 1.12 + .02, near * 1.12 - .06, box_), frame_ = smoothstep(.05, .0, abs(box_ - .93));
           vec3 red = vec3(1., .05, .06);
@@ -129,7 +129,7 @@ export function createTiles(world, now) {
   const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; mesh.renderOrder = 4; world.scene.add(mesh);
   const crack = new Float32Array(18), heat = new Float32Array(18), broken = new Float32Array(18), flash = new Float32Array(18), warned = new Float32Array(18), ember = new Float32Array(18), off = new Float32Array(18);
   return {
-    mesh,
+    mesh, broken,
     crack(i) { crack[i] = Math.max(crack[i], .25); heat[i] = 1; },
     flash(i, k = 1) { flash[i] = Math.max(flash[i], k); ember[i] = 1; },
     clear() { for (const x of [crack, heat, broken, flash, warned, ember, off]) x.fill(0); },
