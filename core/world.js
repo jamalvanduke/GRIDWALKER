@@ -43,14 +43,14 @@ export function travel(w, metres, today, now) {
 export const startCharge = energy => 2.5 + 3.5 * Math.min(1, energy / ENERGY_MAX);
 
 /** Chips owned beyond the one in the folder, most duplicated first. */
-export function spares(own, folder) {
+export function spares(own) {
   return Object.keys(own).filter(k => ST[k])
-    .map(k => [k, own[k] - (folder.includes(k) ? 1 : 0)])
+    .map(k => [k, own[k] - 1]) // the last copy of a script is never a spare, in the toolkit or not
     .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 /** The chips a trade would take, or null when there are not enough spares. */
 export function tradeOffer(own, folder, size = TRADE_SIZE) {
-  const give = spares(own, folder).flatMap(([k, n]) => Array(n).fill(k)).slice(0, size);
+  const give = spares(own).flatMap(([k, n]) => Array(n).fill(k)).slice(0, size);
   return give.length == size ? give : null;
 }
 // Hexling chips are the rare rolls.

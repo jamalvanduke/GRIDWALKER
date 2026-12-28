@@ -29,7 +29,13 @@ let AC;function beep(f,t=.08,ty='square',v=.04){if(!S.snd)return;try{AC=AC||new 
 // In the Android app battles turn the screen sideways; a browser tab cannot, and asks the player instead.
 function orientation(s){window.Capacitor?.Plugins?.ScreenOrientation?.lock({orientation:s=='boot'||s=='fight'?'landscape':'portrait'}).catch(()=>{})}
 orientation('map');
-let scr='map';function show(s){scr=s;orientation(s);$('bot').classList.remove('open');for(const i of['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage','net'])$(i).classList.toggle('on',i==s);if(s=='map'){VAULT=null;hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='net')networks.render();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
+let scr='map',sure=0;
+// One-time help for a brand new player: S.coach holds what has not been shown yet.
+const COACH={map:['Find a Hexling','Tap a street to walk there. When a Hexling is close, tap the banner to meet it. To walk for real, turn on GPS in the Menu.'],
+ fight:['How to fight','Step off the glowing warning tiles. Tap a Script or the Blaster to attack, and hold the Blaster to charge it. When a Hexling is dazed, get in its lane and use the Debug Script to catch it.']};
+let coaching=null;function coach(k){if(!coaching&&S.coach?.[k]){coaching=k;$('coachT').textContent=COACH[k][0];$('coachP').textContent=COACH[k][1];$('coach').hidden=false}return !!coaching}
+$('coachOk').onclick=()=>{delete S.coach[coaching];coaching=null;$('coach').hidden=true;save()};
+function show(s){scr=s;sure=0;$('reset').textContent='Reset progress';if(coaching){coaching=null;$('coach').hidden=true}orientation(s);$('bot').classList.remove('open');for(const i of['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage','net'])$(i).classList.toggle('on',i==s);if(s=='map'){VAULT=null;hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='net')networks.render();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
 function fit(cv){const r=devicePixelRatio>2?2:devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);return[c,w,h]}
 // ---------- City
 // REAL holds a grid built from OpenStreetMap; without it the invented city is used.
@@ -41,7 +47,7 @@ KI.push({kind:'kiosk',x:18,y:20,cd:0},{kind:'shop',x:16,y:22,cd:0},{kind:'vault'
 const blockAt=(x,y)=>REAL?(REAL.water[y*N+x]?.95:REAL.park[y*N+x]?.1:.5):hsh(Math.floor(x/4)+50,Math.floor(y/4)+50);
 function zone(x,y){if(REAL)return zoneAt(REAL,x,y);const near=[-2,2].flatMap(i=>[-2,2].map(j=>blockAt(x+i,y+j)));return near.some(b=>b>.88)?'water':near.some(b=>b<.18)?'park':x%4==0&&y%4==0?'crossing':'street'}
 function spawn(x,y,k=hexlingFor(zone(x,y),Math.random())){W.mobs.push({kind:'mob',k,x,y,ph:rnd(6)})}
-spawn(22,20,'hexwall');spawn(20,17,'hextether');spawn(19,24,'hexchrono');
+spawn(22,20,'hexwall');spawn(20,17,'hextether');spawn(19,24,'hexburst');
 let gps=null;const near=(a,b=W)=>Math.hypot(a.x-b.x,a.y-b.y);
 function refill(){W.mobs=W.mobs.filter(m=>near(m)<13);let g=0;while(W.mobs.length<9&&g++<80){const x=clamp(Math.round(W.x)+ri(19)-9,0,N-1),y=clamp(Math.round(W.y)+ri(19)-9,0,N-1);if(road(x,y)&&near({x,y})>3&&free(x,y)&&Math.random()<DENSITY[zone(x,y)])spawn(x,y)}}
 const free=(x,y)=>![...KI,DEP,...W.mobs].some(m=>near(m,{x,y})<1.5);
@@ -78,7 +84,7 @@ function avatar(){const c=$('face').getContext('2d');c.clearRect(0,0,96,96);cons
 onPainted(avatar);
 // The banner that appears when a Hexling is within reach.
 let found=null;
-function detect(){const m=W.mobs.filter(o=>near(o)<=REACH).sort((a,b)=>near(a)-near(b))[0]||null;if(m==found)return;found=m;$('detect').hidden=!m;$('tip').hidden=!!m;if(m)$('detect').textContent=`${CR[m.k].n} Detected - Tap to Enter the Grid`}
+function detect(){const m=W.mobs.filter(o=>near(o)<=REACH).sort((a,b)=>near(a)-near(b))[0]||null;if(m==found)return;found=m;$('detect').hidden=!m;if(m)$('detect').textContent=`${CR[m.k].n} Detected - Tap to Enter the Grid`}
 $('detect').onclick=()=>{if(found)arrive(found)};
 $('ava').onclick=()=>show('hero');
 $('bTrader').onclick=()=>{if(trader()){SHOP=false;return show('trade')}tip(`No Script Trader yet. Walk ${DAILY_GOAL_M} m in a day and one sets up at a Data Node.`)};
@@ -213,7 +219,7 @@ function pano(c,w,h,yaw,hy){const sky=c.createLinearGradient(0,0,0,hy+8);sky.add
 function stepAR(dt){E.t+=dt;const v=look(),dx=ang(E.yaw-v.yaw),dy=E.pitch-v.pitch;if(Math.abs(dx)<8&&Math.abs(dy)<16){if(!E.lock){$('at').textContent=`Found ${CR[E.k].n}! Hold steady.`;beep(700,.1,'triangle')}E.lock+=dt/1.1;if(E.lock>=1)engage()}else{if(E.lock)$('at').textContent=`Lost it. ${CR[E.k].n} is to your ${dx<0?'left':'right'}.`;E.lock=0;if(E.t>2.5&&!E.h){E.h=1;$('at').textContent=(L.on?'Turn with your phone':'Drag the view')+`. It’s to your ${dx<0?'left':'right'}.`}}}
 function drawAR(){const[c,w,h]=fit($('ac'));if(!w)return;c.clearRect(0,0,w,h);const v=look(),pp=w/48,dx=ang(E.yaw-v.yaw),x=w/2+dx*pp,hy=h*.42+(v.pitch-(E.pitch+9))*pp*.8,y=hy+h*.22,s=Math.min(w*.5,h*.3)*(E.m.kind=='depot'?1.3:1);
  if(!document.body.classList.contains('cam'))pano(c,w,h,v.yaw,hy);
- if(x>-s&&x<w+s){c.strokeStyle='#ffd23f';c.lineWidth=5;c.setLineDash([12,9]);c.lineDashOffset=calm?0:-E.t*20;c.beginPath();c.ellipse(x,y,s*.58,s*.17,0,0,TAU);c.stroke();c.setLineDash([]);spr(c,E.k,x,y-(calm?0:Math.abs(Math.sin(E.t*3))*10),s,{sq:calm?1:1+Math.sin(E.t*6)*.03});
+ if(x>-s*.4&&x<w+s*.4){c.strokeStyle='#ffd23f';c.lineWidth=5;c.setLineDash([12,9]);c.lineDashOffset=calm?0:-E.t*20;c.beginPath();c.ellipse(x,y,s*.58,s*.17,0,0,TAU);c.stroke();c.setLineDash([]);spr(c,E.k,x,y-(calm?0:Math.abs(Math.sin(E.t*3))*10),s,{sq:calm?1:1+Math.sin(E.t*6)*.03});
   if(E.lock>0){c.strokeStyle='#fff';c.lineWidth=9;c.lineCap='round';c.beginPath();c.arc(x,y-s*.5,s*.72,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,E.lock));c.stroke()}}
  else{const d=Math.sign(dx),a=d>0?w-42:42;c.fillStyle='#ffd23f';c.strokeStyle=INK;c.lineWidth=4;c.lineJoin='round';c.beginPath();c.moveTo(a+d*22,h*.45);c.lineTo(a-d*14,h*.45-26);c.lineTo(a-d*14,h*.45+26);c.closePath();c.fill();c.stroke()}}
 let dr=null;$('ac').addEventListener('pointerdown',e=>{dr=[e.clientX,e.clientY];try{e.target.setPointerCapture(e.pointerId)}catch{}});
@@ -306,11 +312,11 @@ function stepFight(dt){for(const f of B.fx)f.t+=dt;B.fx=B.fx.filter(f=>f.t<(f.ce
  for(const o of[...B.en,...B.fork])if(o.x===undefined){o.x=o.c;o.y=o.r;o.fl=0} // copies and decoys join mid-battle
  const ease=1-Math.exp(-dt*26);for(const o of[B.p,...B.en,...B.fork]){o.x+=(o.c-o.x)*ease;o.y+=(o.r-o.y)*ease;o.fl=Math.max(0,o.fl-dt)}
  if(B.done)finish()}
-function finish(){const b=B;B=null;S.fights++;S.secs+=b.t;let t,x,k=b.m.k||'hexwall';if(b.lost){t='Signal lost';x='You were knocked back to the street. The Hexling is still there.'}else{S.wins++;const L=level(),had={...S.bits};let xp=0;for(const[q,c,n]of b.won){xp+=(b.m.kind=='depot'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;if(S.deck.length<FOLDER&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1}S.xp+=xp;const cg=b.won.filter(w=>w[1]),ks=[...new Set(b.won.map(w=>w[0]))];
+function finish(){const b=B;B=null;S.fights++;S.secs+=b.t;let t,x,k=b.m.k||'hexwall';if(b.lost){t='Signal lost';x=b.m.vault?'You were knocked back to the street.':'You were knocked back to the street. The Hexling is still there.'}else{S.wins++;const L=level(),had={...S.bits};let xp=0;for(const[q,c,n]of b.won){xp+=(b.m.kind=='depot'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;if(S.deck.length<FOLDER&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1}S.xp+=xp;const cg=b.won.filter(w=>w[1]),ks=[...new Set(b.won.map(w=>w[0]))];
   t=b.won.map(w=>`${CR[w[0]].n} ${w[1]?'debugged':'deleted'}`).join(', ')+'!';x=ks.map(q=>{const n=S.bits[q],c=cost(q);return `+${n-(had[q]||0)} ${CR[q].n} Bits (${n} of ${c}). `+(n>=c?`You can forge ${ST[q].n} under Crafting. `:'')}).join('')+(cg.length?cg.map(w=>`You got the ${ST[w[0]].n} script. `).join(''):'Use the Debug Script on a dazed Hexling to tame it and get its script. ')+`${xp} XP in ${Math.round(b.t)} seconds.`+(level()>L?` You reached level ${level()}.`:'');const got=[];for(const[q]of b.won){const slot=nextPart(S.ownP,q,Math.random());if(slot){(S.ownP[q]??=[]).push(slot);got.push(partName(q,slot))}}if(got.length)x+=` New Digitar part: ${got.join(' and ')}. Fit it in the Garage.`;W.mobs=W.mobs.filter(m=>m!=b.m);refill()}
  $('rb').textContent='Back to map';if(b.m.vault&&VAULT)x+=vaultResult(b);backTo=b.m.net?'net':null;if(backTo){const line=networks.finish(b);x=b.lost?line:`${x} ${line}`;$('rb').textContent='Back to the network'}
  save();$('ri').src=`app/art/cut/${k}.webp`;$('ri').className='painted';$('rt').textContent=t;$('rp').textContent=x;$('res').classList.add('on');$('rb').focus()}
-$('rb').onclick=()=>{$('res').classList.remove('on');if(VAULT?.next)return chamber();if(backTo){backTo=null;return show('net')}tip('Tap a street to walk. Tap a Hexling to meet it.');show('map')};
+$('rb').onclick=()=>{$('res').classList.remove('on');$('map').style.pointerEvents='none';setTimeout(()=>$('map').style.pointerEvents='',400);/* a double tap must not walk */if(VAULT?.next)return chamber();if(backTo){backTo=null;return show('net')}tip('Tap a street to walk. Tap a Hexling to meet it.');show('map')};
 // The battle is laid out on a small grid of units and painted at the screen's full resolution.
 const stage=document.createElement('canvas');
 // The 3D battle sits behind the flat canvas, which then only paints the HUD. Without WebGL 2 the flat battle stays.
@@ -381,7 +387,7 @@ let draft=null,heroTurn=-.35,heroDrag=null;
 function heroSheet(){heroTurn=-.35;draft={...HERO,name:'Wren',...S.hero,...settle(S.hero)};$('hname').value=draft.name;heroOptions()}
 function heroOptions(){setHero(draft);$('heroOpts').innerHTML=Object.keys(LABELS).map(k=>`<h2>${LABELS[k]}</h2><div class="picks" ${k=='model'?'style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px"':''}>${LOOKS[k].map((v,i)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${draft[k]==v}" ${v[0]=='#'?`style="background:${v}" aria-label="${LABELS[k]} ${i+1}"`:''}>${WORDS[v]?FACE(v):''}</button>`).join('')}</div>`).join('')}
 $('heroOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;draft[b.dataset.k]=b.dataset.v;if(b.dataset.k=='model')Object.assign(draft,settle({model:b.dataset.v}));beep(520,.04);heroOptions()};
-$('heroDone').onclick=()=>{S.hero={...draft,name:$('hname').value.trim().slice(0,12)||'Wren'};setHero(S.hero);save();show('map')};
+$('heroDone').onclick=()=>{if(!S.hero)S.coach={map:1,fight:1};S.hero={...draft,name:$('hname').value.trim().slice(0,12)||'Wren'};setHero(S.hero);save();show('map')};
 const stat=(slot,set)=>{const q=SETS[set][slot];return slot=='head'?`${ST[q.use].n}, ${q.uses} uses a battle`:slot=='larm'?`${ST[q.use].n}, every ${q.cd} s`:slot=='rarm'?`${q.dmg} damage, ${(1/q.cd).toFixed(1)} shots a second${q.spread?', three lanes':''}`:`${q.hp>0?'+':''}${q.hp} health, ${q.mv<.2?'quick':q.mv>.2?'heavy':'normal'} steps`};
 // The Digitar's body. The garage shows it in 3D; without WebGL 2 the painted robot stays.
 let bay=null,bayDead=false,bayAt=0;
@@ -418,12 +424,12 @@ $('beasts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
  save();album();beep(up?1040:880,.35,'triangle',.08);$('cm').textContent=t;$('cm').scrollIntoView({block:'center'})};
 $('bBook').onclick=()=>show('book');$('bAlb').onclick=()=>show('alb');$('bSnd').onclick=()=>{S.snd=S.snd?0:1;save();hud();beep(600)};
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('map'));
-let sure=0;$('reset').onclick=e=>{if(!sure){sure=1;e.target.textContent='Tap again to erase everything';return}sure=0;e.target.textContent='Reset progress';S=fresh();save();setHero();show('hero')};
+$('reset').onclick=e=>{if(!sure||Date.now()-sure<600){sure=sure||Date.now();e.target.textContent='Tap again to erase everything';return}sure=0;e.target.textContent='Reset progress';S=fresh();save();setHero();show('hero')};
 // ---------- Battles are played sideways on a phone. A browser tab cannot turn the screen, so ask, and wait.
 const phoneUpright=matchMedia('(orientation:portrait) and (pointer:coarse)');let upright=0;
 $('upright').onclick=()=>upright=1;
 // ---------- Loop
-let last=0;function frame(n){requestAnimationFrame(frame);/* first, so one bad frame cannot stop the game */const dt=Math.min(.05,(n-last)/1000||0);last=n;if(scr=='map'){stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait;if(B.duel)stepDuel(dt);else if(wait){held.shot=0;queue=[]}else stepFight(dt);if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n)}
+let last=0;function frame(n){requestAnimationFrame(frame);/* first, so one bad frame cannot stop the game */const dt=Math.min(.05,(n-last)/1000||0);last=n;if(scr=='map'){coach('map');stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait||!!B.duel;if(B.duel)stepDuel(dt);else if(wait||coach('fight')){held.shot=0;queue=[]}else stepFight(dt);if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n)}
 refill();hud();if(!S.hero)show('hero');requestAnimationFrame(frame);
 window.gridwalkers={VIEW,get deep(){return deep},get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
 }

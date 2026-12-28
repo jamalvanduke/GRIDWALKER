@@ -161,3 +161,10 @@
 #bay{touch-action:pan-y;cursor:grab;height:300px}#frames{margin-bottom:12px}
 #garage .preview[hidden]{display:none}
 .beast.no img.painted{background:none;box-shadow:none;border:0;filter:brightness(0) drop-shadow(0 0 5px #3fd4f0);object-fit:contain}
+
+/* First-time help, over the map or a waiting battle */
+#coach{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:#07121fbb}
+#coach[hidden]{display:none}
+#coach>div{max-width:420px;padding:18px;border:2px solid #3fd4f0;border-radius:14px;background:#10243a;color:#eaf8ff;text-align:center}
+#coach h2{margin:0 0 8px}#coach p{margin:0 0 14px;font-size:15px;line-height:1.45}#coach button{min-width:140px;min-height:44px}
+#heroDone{position:sticky;bottom:8px;z-index:3}

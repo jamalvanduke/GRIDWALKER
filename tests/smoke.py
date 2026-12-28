@@ -30,8 +30,10 @@ with sync_playwright() as p:
     # A new player makes a courier, then fits a part won in battle
     cx = b.new_context(viewport={"width": 390, "height": 700}); pg = cx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(URL); pg.wait_for_selector("#hero.on"); pg.fill("#hname", "Ada"); pg.click("#heroOpts [data-v=chloe]"); pg.click("#heroDone")
+    assert pg.is_visible("#coach"); pg.click("#coachOk")
     pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.hero.model]") == ["Ada", "chloe"]
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})")
+    pg.wait_for_selector("#coach:not([hidden])"); pg.click("#coachOk")
     win(pg)
     pg.wait_for_selector("#res.on"); assert "New Digitar part" in pg.inner_text("#rp"); pg.click("#rb")
     menu(pg, "#bAlb"); pg.wait_for_function("document.querySelector('#beasts img.painted')?.naturalWidth>0"); pg.click("#alb .back")

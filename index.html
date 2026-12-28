@@ -46,7 +46,7 @@
 <section id="book" class="scr sheet"><div><header><h1>Scripts</h1><button class="back go">Back to map</button></header>
   <h2 id="dh"></h2><div class="grid" id="deck"></div><h2>Tap to add from your collection</h2><div class="grid" id="own"></div><h2 id="ch"></h2><div class="grid" id="craft"></div></div></section>
 <section id="alb" class="scr sheet"><div><header><h1>Hexlings</h1><button class="back go">Back to map</button></header>
-  <h2>Your playtest numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Delete a Hexling to collect its Bits. Debugging one with the Debug Script also gives you its script. Forge a script first, then upgrade it: the script gets 25% stronger per level.</p><div class="grid" id="beasts"></div>
+  <h2>Your numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Delete a Hexling to collect its Bits. Debugging one with the Debug Script also gives you its script. Forge a script first, then upgrade it: the script gets 25% stronger per level.</p><div class="grid" id="beasts"></div>
   <h2>Start over</h2><p>This clears your scripts, catches and distance on this device.</p><button id="reset">Reset progress</button></div></section>
 <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
 <section id="stop" class="scr sheet"><div><header><h1>Data Node</h1><button class="back go">Back to map</button></header>
@@ -65,6 +65,7 @@
 <section id="garage" class="scr sheet" aria-label="Digitar garage"><div><header><h1>Your Digitar</h1><button class="back go">Back to map</button></header>
   <canvas id="botView" class="preview"></canvas><p>Your Courier walks the streets. Your Digitar is the digital avatar you fight with in the Grid. Delete a Hexling to win one of its parts.</p>
   <h2>Digitar</h2><div id="frames" class="grid"></div><div id="slots"></div><button id="editHero" class="wide">Change your courier</button></div></section>
+<div id="coach" role="dialog" aria-labelledby="coachT" hidden><div><h2 id="coachT"></h2><p id="coachP"></p><button id="coachOk" class="go">Got it</button></div></div>
 <section id="res" class="scr" role="dialog" aria-modal="true"><div><img id="ri" alt=""><h2 id="rt"></h2><p id="rp"></p><button id="rb" class="go">Back to map</button></div></section>
 
 <script type="module" src="app/main.js"></script></body></html>
