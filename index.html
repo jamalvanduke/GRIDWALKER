@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="app/styles.css">
 <link rel="stylesheet" href="app/hud.css">
+<link rel="stylesheet" href="app/dungeon.css">
 </head><body>
 
 <section id="map" class="scr on" aria-label="City map">
@@ -51,7 +52,9 @@
 <section id="stop" class="scr sheet"><div><header><h1>Data Node</h1><button class="back go">Back to map</button></header>
   <button id="disc" aria-label="Spin the post"><i></i></button><p id="got" role="status"></p></div></section>
 <section id="vault" class="scr sheet"><div><header><h1>Relay Vault</h1><button class="back go">Back to map</button></header>
-  <h2 id="vt"></h2><p id="vd"></p><button id="venter" class="go">Enter</button></div></section>
+  <h2 id="vt"></h2><p id="vd"></p><button id="venter" class="go">Enter</button>
+  <h2>Network port</h2><p>Send your Digitar into the network behind this Vault. Stay where you are: you can play it sitting down.</p><button id="vnet" class="go">Jack into the Sluice</button></div></section>
+<section id="net" class="scr sheet" aria-label="Network"></section>
 <section id="trade" class="scr sheet"><div><header><h1 id="th">Script Trader</h1><button class="back go">Back to map</button></header>
   <h2 id="tg"></h2><p id="tr" role="status"></p><button id="tgo" class="go">Trade</button><h2 id="trg"></h2><button id="trare" class="go">Rare trade</button><h2 id="fh">Forge a script</h2><div id="forge" class="grid"></div></div></section>
 <section id="duel" class="scr sheet"><div><header><h1>Duel</h1><button class="back go">Back to map</button></header>

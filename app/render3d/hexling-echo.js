@@ -4,7 +4,7 @@ import { pairs, blade } from './hexling-trim.js';
 const { sin, cos, PI, abs, max, min, pow, floor } = Math;
 
 export const hexecho = {
-  lesser: ['fork', 'echo'], height: 1.3, tall: 1.15, light: '#5ff5ea', glow: '#5ff5ea', pace: 15, wind: .9, rimA: '#3ff5ea', rimB: '#ff4fc0', rim: 1.9, grain: 2.6, turn: .02, scale: 1.14,
+  lesser: ['fork', 'echo'], height: 1.3, tall: 1.15, light: '#5ff5ea', glow: '#5ff5ea', pace: 15, wind: .9, rimA: '#3ff5ea', rimB: '#ff4fc0', rim: 1.9, face: .33, grain: 2.6, turn: .02, scale: 1.14,
   net: { light: '#9fe8ff', turn: .02 },
   anchors: { head: ['head', 0, 1.28, .42], muzzle: ['head', 0, .92, .74], chest: ['chest', 0, .68, .1], hand: ['pawL', .1, .1, .32] },
   build(look) {
@@ -23,7 +23,8 @@ export const hexecho = {
       s.limb('earL', [.075, 1.04, .37], [.115, 1.235, .33], .058, .008, coat, { ...o, k: .016 }); s.limb('earL', [.08, 1.075, .405], [.112, 1.19, .35], .034, .006, dark, { cut: true, k: .006, mirror: true }); s.limb('earL', [.105, 1.18, .338], [.117, 1.245, .328], .012, .003, teal, { ...o, k: .012 });
     });
     b.both(() => {
-      b.ball('head', .027, eye, { at: [.053, .977, .487], scale: [1.15, .5, .55], rot: [.1, .5, .35], seg: 14 });
+      b.ball('head', .036, eye, { at: [.056, .978, .488], scale: [1.2, .62, .55], rot: [.1, .5, .35], seg: 14 }); b.ball('head', .011, ink, { at: [.064, .977, .509], scale: [.55, 1.3, .6], rot: [.1, .5, .35], seg: 8, seg2: 6 });
+      b.tube('head', [[.078, .912, .47], [.046, .893, .55], [.014, .887, .655]], .0065, ink, { seg: 8, sides: 5 });
       for (let i = 0; i < 4; i++) blade(b, 'head', [.09, .95 - i * .022, .4 - i * .008], [.085 - i * .014, -.035 - i * .018, -.075], [0, .8, .4], .026, i % 2 ? white : coat, { nv: 3, nu: 2, ridge: .35 });
       for (let r = 0; r < 3; r++) for (let i = 0; i < 2 + r; i++) blade(b, 'chest', [.02 + i * .032, .79 - r * .07, .29 - i * .02 - r * .01], [.012 + i * .008, -.105, .025], [1, 0, -.3], .03, white, { nv: 3, nu: 2, ridge: .4, sway: .01 });
       for (let i = 0; i < 4; i++) blade(b, 'neck', [.085, .86 - i * .035, .24 - i * .03], [.035, -.03, -.13], [0, 1, 0], .036, i % 2 ? violet : coat, { nv: 3, nu: 2, ridge: .35 });
@@ -44,6 +45,7 @@ export const hexecho = {
     if (on < .02) return false; shift.set(e * (.14 + .5 * s.w + .8 * s.k) + s.sd * -.35 * (1 + i), .02 + .02 * sin(s.t * 2 + i), -.16 - .12 * i - .1 * s.w + .12 * s.k - .4 * s.f * (1 + i * .8)); return true; },
   pose(r, s) {
     const { t, w, k, o, h, d, m, f, sd, ph } = s, { v, j } = s, i = (1 - d) * (1 - w) * (1 - k)* (1 - s.v) * (1 - s.j), b = sin(t * 2.3), W = sin(t * 1.55), tl = (q, x, y = 0, z = 0) => r.r('tail' + q, x, y, z);
+    r.s('head', 1.22); // a big clear face, readable on a phone
     // idle: a stalking walk on the spot, shoulders rolling, brush writing slow waves
     r.p('hips', .012 * W * i, .012 * b * i - .01, 0); r.r('hips', 0, .06 * W * i, .04 * W * i); r.r('chest', .02 * b, -.1 * W * i, -.05 * W * i); r.r('neck', .06 * b * i, -.08 * W * i, 0); r.r('head', .04 * sin(t * 1.9) * i, .3 * sin(t * .8) * i, .16 * sin(t * .8 + .6) * i); r.r('armL', (-.12 + .26 * W) * i, 0, 0); r.r('foreL', .32 * max(0, W) * i); r.r('armR', (-.12 - .26 * W) * i); r.r('foreR', .32 * max(0, -W) * i); r.r('legL', -.2 * W * i); r.r('legR', .2 * W * i); r.r('shinL', .15 * W * i); r.r('shinR', -.15 * W * i);
     r.r('earL', 0, 0, -.45 * pow(max(0, sin(t * 2.1)), 14)); r.r('earR', 0, .5 * pow(max(0, sin(t * 1.7 + 1)), 14), 0); r.r('jaw', .05 + .05 * b * i); for (let q = 0; q < 4; q++) tl(q, .1 * sin(t * 1.7 - q * .8), .2 * sin(t * 1.35 - q * .75));

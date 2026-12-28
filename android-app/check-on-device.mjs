@@ -17,15 +17,15 @@ socket.onmessage = e => {
   pending.get(m.id)?.(m.result);
 };
 const call = (method, params = {}) => new Promise(r => { pending.set(++id, r); socket.send(JSON.stringify({ id, method, params })); });
-const run = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
+const run = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }))?.result?.value; // nothing while the page is changing
 const check = (ok, what) => { console.log(`::${ok ? 'notice' : 'error'}::${ok ? 'ok' : 'FAILED'}: ${what}`); if (!ok) process.exitCode = 1; };
 
 await call('Runtime.enable');
-for (let i = 0; i < 30 && !(await run('!!window.gridwalkers')); i++) await wait(1000);
-check(await run('!!window.gridwalkers'), 'game loads in the app');
+for (let i = 0; i < 60 && !(await run('!!window.gridwalkers')); i++) await wait(1000);
+check(await run('!!window.gridwalkers'), `game loads in the app (${await run('`${location.href} ${document.readyState} ${document.querySelector("h1")?.textContent || ""}`')})`);
 check(await run('!document.getElementById("bGPS").hidden'), 'GPS button is offered');
 check(await run('!!window.Capacitor?.Plugins?.ScreenOrientation'), 'screen rotation is available');
-await run("gridwalkers.startFight({kind:'mob',k:'conelet',x:22,y:20})");
+await run("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})");
 // a slow emulator takes a while to rotate, and the battle waits until it has
 const until = async expression => { for (let i = 0; i < 60; i++) { if (await run(expression)) return true; await wait(500); } return false; };
 check(await until('innerWidth > innerHeight'), 'battle turns the screen sideways');

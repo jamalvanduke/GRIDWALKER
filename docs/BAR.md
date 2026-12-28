@@ -6,6 +6,10 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 
 > A free-to-play, GPS-driven augmented reality (AR) creature-collecting game. Players explore the real world to discover and capture digital entities spawned at real-world locations, gather resources at public landmarks, and use those entities in cooperative group encounters, territorial faction battles, and competitive PvP.
 
+## Purpose
+
+The game exists to get people out into the real world, encourage domestic tourism (starting in South Africa) and build community. A feature that works against that, or rewards driving, spending money to win or going somewhere unsafe, is wrong for this game. See [GAME_DESIGN.md](GAME_DESIGN.md).
+
 ## Naming rules
 
 - Leave out other games' proper nouns, including: Pokémon, Pokémon GO, Niantic, Mega Man Battle Network, PokéStop, Poké Ball, Gym, Raid and Candy.
@@ -47,6 +51,19 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 - **Debug Script:** throwing one clears all shots and warnings and holds everyone for its 0.7 s flight. The battle then runs on for 1.9 s to show the capture before the result.
 - **Winning and capturing:** drain a Hexling's HP to defeat it (gives Bits), or use a Debug Script on a weakened one to tame it.
 
+## Graphics and animation
+
+The target is the owner's trailer video: painted anime 3D, weighty animation, a wet lit arena and readable effects. It is judged by a reviewer who scores the trailer and true-speed game footage without being told which is which, on 13 criteria. The game passes when no criterion trails the trailer by more than 1 point out of 10.
+
+## Story and quests
+
+- **Main story:** chapters with a season one arc, tied to real kinds of places. See [STORY.md](STORY.md) (proposed).
+- **Quests:** main quests work anywhere. Side quests lead to new places, local makers, history, care for a place and doing things together, and each has a way to finish without travelling far. See [QUESTS.md](QUESTS.md) (proposed).
+
+## Dungeons
+
+A Relay Vault opens a network that the Digitar explores while the Courier stays in the real world: branching paths, gates and keys, hazards, data caches, shortcuts, grid battles and a boss. It can be played sitting down. Everything in it is our own.
+
 ## 4. Progression and economy
 
 - **Getting scripts:** earn them by exploring, craft specific ones from dropped Bits, or roll at an unlocked Script Trader.
@@ -57,6 +74,7 @@ The owner's target for Gridwalkers. Where the game or `ARCHITECTURE.md` differs 
 
 - **Networking:** client-side prediction with server reconciliation, so local movement has no lag and PvP is validated fairly.
 - **Tick rate:** cooldown-gated grid steps limit how often packets are sent and reduce the effect of latency.
+- **PvP on phones:** two installed apps duel over mobile data through an online server, with no new install needed. See [server/README.md](../server/README.md).
 
 ## Where the game differs today
 

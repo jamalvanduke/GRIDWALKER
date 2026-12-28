@@ -4,6 +4,7 @@ import { createPools, SHAPE, DOT } from './fx-pool.js';
 import { createTiles } from './fx-tiles.js';
 import { createProps } from './fx-props.js';
 import { createCapture } from './fx-capture.js';
+import { BROKEN } from '../../core/battle.js';
 
 const RED = '#ff1e30', BLUE = '#3ab4ff', WHITE = '#ffffff', AMBER = '#ffb52e';
 // The colour of each script and of each Hexling's ground strike
@@ -24,7 +25,7 @@ export function createFx(world) {
   // A point on a fighter, or over its tile when it is not there.
   function point(id, name, c = 1, r = 1, y = .8) { const p = world.unit(id)?.anchor?.(name); return p && isFinite(p.x) ? p : new THREE.Vector3(X(r), y, Z(c)); }
 
-  let waits = [], shots = new Map(), slow = 0, threat = 0;
+  let waits = [], shots = new Map(), slow = 0, threat = 0, struck = null;
   const after = (t, f) => waits.push({ t, f });
 
   // ---------- The parts effects are built from
@@ -46,15 +47,18 @@ export function createFx(world) {
   }
   /** What every hit shares: white-hot flash, ring, a spray of sparks away from the blow, and light on the floor. */
   function impact(p, hue, k, way = 1) {
-    flash(p, hue, .5 + k * .8, .1 + k * .07, .8 + k * .4); glow(p, hue, .5 + k * .7, .3 + k * .2, .4);
+    flash(p, hue, .34 + k * .42, .1 + k * .07, .75 + k * .3); glow(p, hue, .4 + k * .5, .24 + k * .16, .28);
+    if (way) for (let i = 0, n = 3 + Math.round(k * 4); i < n; i++) { // blades of light thrown on past the target
+      const a = (i / (n - 1) - .5) * 2.1 + rnd(.12), len = (.34 + k * .55) * (.65 + Math.random() * .6), dx = Math.cos(a) * way, dy = Math.sin(a);
+      at(p.x + dx * (len + .12), p.y + dy * (len + .12), p.z + .1, b_); decal(SHAPE.spike, b_, [-dy * .07, dx * .07, 0], [dx * len, dy * len, 0], hue, { life: .18 + k * .08, from: .75, to: 1.2, gain: 1.25 }); }
     at(p.x, p.y, p.z, b_); decal(SHAPE.ring, b_, [.3 + k * .75, .06, 0], [0, .3 + k * .75, 0], hue, { life: .24 + k * .1, from: .2, to: 1.1, gain: .5 });
     burst(p, 22 + Math.round(k * 24), [hue, hue, WHITE], { speed: 3.4 + k * 3.6, dx: way * .7, life: .55 + k * .35, size: .024 + k * .012, stretch: .055, g: 6.5 });
     burst(p, 5 + Math.round(k * 6), hue, { speed: 2, life: .9, size: .04, shape: DOT.cube, stretch: 0, g: 3, hot: .3 });
-    spill(p, hue, 1.1 + k * 1.1, .45 + k * .3, 1.1 + k * .6); light(p.x, .9, p.z, hue, .35 + k * .75);
+    spill(p, hue, 1 + k * .8, .4 + k * .25, .85 + k * .4); light(p.x, .9, p.z, hue, .3 + k * .55);
     if (k > .55) { ring(p, hue, .9 + k * .7, .4, { gain: .7 }); props.debris(p.x, .1, p.z, 5, { size: .06, flat: 6, speed: 2.4, lift: 3, dx: way }); slow = calm ? 0 : .05; }
   }
   function muzzle(p, hue, k, way) {
-    flash(p, hue, .42 + k * .4, .12 + k * .05, 1.5); at(p.x + way * (.25 + k * .2), p.y, p.z, b_);
+    flash(p, hue, .28 + k * .3, .1 + k * .04, 1.15); at(p.x + way * (.25 + k * .2), p.y, p.z, b_);
     decal(SHAPE.trail, b_, [-way * (.4 + k * .3), 0, 0], [0, .2 + k * .12, 0], hue, { life: .12, gain: 1.3 });
     burst(p, 8 + Math.round(k * 12), [hue, WHITE], { speed: 4 + k * 3, dx: way * 1.2, life: .24, size: .02, stretch: .06, g: 2 });
     light(p.x, p.y, p.z, hue, .25 + k * .4); spill(p, hue, .9 + k * .5, .2);
@@ -72,27 +76,27 @@ export function createFx(world) {
     if (v.shot || !t) return;
     const lanes = [...new Set(t.cells.map(q => q[0]))], near = Math.max(...t.cells.map(q => X(q[1]))), front = X(v.r) - .5;
     if (v.a == 'claw' || v.a == 'pounce') {
-      at(front, .85, Z(v.c) + .2); slash(a_, hue, 1.1, way, .5, .4); slash(a_, v.a == 'pounce' ? TEAL : RED, .9, way, -.6, .36, .05);
-      burst(a_, 24, [RED, hue], { speed: 6, dx: -1.2, life: .4 });
+      at(front, .85, Z(v.c) + .2); slash(a_, hue, 1.1, way, .5, .4); slash(a_, v.a == 'pounce' ? TEAL : hue, .9, way, -.6, .36, .05);
+      burst(a_, 24, hue, { speed: 6, dx: -1.2, life: .4 });
       for (const c of lanes) wave(p.x - .3, near + .2, Z(c), hue, .13);
     } else if (v.a == 'charge' || v.a == 'stampede') { // a wall of heat runs ahead of the boar
       for (const c of lanes) { shaft(front, -4.2, .5, Z(c), FIRE, .7, .45, .75); wave(front, -3.4, Z(c), FIRE, .2, .7); at(front, .5, Z(c), b_); decal(SHAPE.fire, b_, [.6, 0, 0], [0, .75, 0], FIRE, { life: .32, vel: [-19, 0, 0] }); }
       burst(at(front, .4, Z(v.c)), 30, [FIRE, '#ffd06a'], { speed: 6, dx: -1.4, life: .6 }); props.debris(front, .3, Z(v.c), 7, { size: .1, flat: 2, dx: -2 }); world.shake(.4);
     } else if (v.a == 'burst') { flash(p, hue, 1.1); for (const [c, r] of t.cells) { at(X(r), .1, Z(c)); bolt(p, a_, VOLT, .5, .28, 1.4); } burst(p, 20, [VOLT, WHITE], { speed: 5, life: .35 }); }
-    else { flash(p, hue, .8); burst(p, 18, [hue, WHITE], { speed: 4, life: .4 }); at(p.x, p.y, p.z, b_); decal(SHAPE.clock, b_, [.9, 0, 0], [0, .9, 0], hue, { life: .3, from: .4, to: 1.5, gain: .8 }); }
+    else { flash(p, hue, .45); burst(p, 18, [hue, WHITE], { speed: 4, life: .4 }); at(p.x, p.y, p.z - .55, b_); decal(SHAPE.clock, b_, [.75, 0, 0], [0, .75, 0], hue, { life: .24, from: .4, to: 1.4, gain: .45 }); } // behind the caster, so its face stays clear
     light(p.x, p.y, p.z, hue, .7); spill(p, hue, 1.8, .4, 1.6);
   }
   function erupt(kind, c, r, i, count) {
     const x = X(r), z = Z(c), hue = HUE[kind] || RED, big = count < 3 ? 1 : .7, p = at(x, .12, z, new THREE.Vector3());
     after(Math.min(.12, i * .018), () => {
-      tiles.flash(c * 6 + r, .8); spill(p, hue, 1.4, .6, 1.2); ring(p, hue, 1.05, .38, { gain: .7 });
-      burst(p, Math.round(20 * big), [RED, hue, WHITE], { speed: 4.4, lift: 3.4, life: .8, spread: .25, g: 8 });
+      tiles.flash(c * 6 + r, .8); spill(p, hue, 1.2, .45, .6); ring(p, hue, 1.05, .34, { gain: .5 });
+      burst(p, Math.round(13 * big), [hue, hue, WHITE], { speed: 4.4, lift: 3.4, life: .8, spread: .25, g: 8 });
       if (kind != 'clock' && kind != 'burst') props.debris(x, .1, z, Math.round(4 * big), { size: .06, lift: 4, flat: 5 });
-      if (kind == 'clock' || kind == 'tick') { frost.push({ x, z, t: 0, time: kind == 'clock' ? .95 : .5, s: kind == 'clock' ? 1 : .75, turn: i * 1.7 }); pillar(x, z, hue, .7, .3, .35, 0, .9); for (let n = 0; n < 8; n++) spark(x + rnd(.5), .3 + Math.random() * .6, z + rnd(.4), rnd(.3), -.2, rnd(.2), '#d8f8ff', { life: 1 + Math.random() * .5, size: .045, shape: DOT.star, g: .3, drag: 1, stretch: 0 }); }
+      if (kind == 'clock' || kind == 'tick') { frost.push({ x, z, t: 0, time: kind == 'clock' ? .95 : .5, s: kind == 'clock' ? 1 : .75, turn: i * 1.7 }); pillar(x, z, hue, .4, .2, .25, 0, .6); for (let n = 0; n < 8; n++) spark(x + rnd(.5), .3 + Math.random() * .6, z + rnd(.4), rnd(.3), -.2, rnd(.2), '#d8f8ff', { life: 1 + Math.random() * .5, size: .045, shape: DOT.star, g: .3, drag: 1, stretch: 0 }); }
       else if (kind == 'charge' || kind == 'stampede') { at(x, .62, z); decal(SHAPE.fire, a_, [.62, 0, 0], [0, .8, 0], FIRE, { life: .55, from: .7, to: 1.15 }); pillar(x, z, '#ffb03a', .7, .35, .35); for (let n = 0; n < 4; n++) spark(x + rnd(.3), .4, z + rnd(.3), rnd(.3), 1.2, 0, '#5a1a08', { life: 1, size: .3, shape: DOT.smoke, drag: 1, stretch: 0 }); }
       else if (kind == 'burst') { const top = at(x + rnd(.3), 1.5, z, new THREE.Vector3()); bolt(top, p, VOLT, .3, .3, 1.5); pillar(x, z, VOLT, .8, .35, .3); bolt(p, at(x + .5, .15, z + rnd(.4)), WHITE, .2, .4, .9); }
       else if (kind == 'pounce') { at(x, .75, z); slash(a_, PINK, .85, 1, .9, .34); slash(a_, TEAL, .8, -1, .9, .34, .05); burst(p, 14, [PINK, TEAL], { speed: 3, lift: 3, life: .6, shape: DOT.cube, size: .045, stretch: 0 }); }
-      else { at(x, .5, z); slash(a_, hue, .95, 1, -.4, .36); flash(at(x, .3, z), RED, .95, .2); pillar(x, z, hue, .55, .4, .4); }
+      else { at(x, .5, z); slash(a_, hue, .95, 1, -.4, .36); flash(at(x, .3, z), hue, .5, .14); pillar(x, z, hue, .45, .3, .3, 0, .9); }
       light(x, .6, z, hue, .7);
     });
   }
@@ -100,7 +104,7 @@ export function createFx(world) {
 
   // ---------- Scripts. s is +1 when fired from the left. Contact comes with the 'hit' events that follow.
   const CAST = {
-    beam(p, s, c, hue, height) { muzzle(p, hue, 1, s); const z = Z(c), end = s * 4.3, x = p.x + s * .1; at((x + end) / 2, (p.y + .62) / 2, z, b_); decal(SHAPE.beam, b_, [(end - x) / 2, (.62 - p.y) / 2, 0], [0, height, 0], hue, { life: .5, gain: 1.35 }); for (let i = 0; i < 3; i++) { at(s * (1 + i), .04, z, b_); decal(SHAPE.floor, b_, [1.7, 0, 0], [0, 0, .75], hue, { life: .55, gain: 1.7 }); } for (let i = 0; i < 26; i++) spark(p.x + (end - p.x) * Math.random(), p.y + rnd(.15), z + rnd(.1), s * 3, rnd(1.5), rnd(.6), i % 3 ? hue : WHITE, { life: .3 + Math.random() * .5, size: .022, g: 2 }); },
+    beam(p, s, c, hue, height) { muzzle(p, hue, 1, s); const z = Z(c), end = s * 4.3, x = p.x + s * .1; at((x + end) / 2, (p.y + .62) / 2, z, b_); decal(SHAPE.beam, b_, [(end - x) / 2, (.62 - p.y) / 2, 0], [0, height, 0], hue, { life: .5, gain: 1.35 }); for (let i = 0; i < 3; i++) { at(s * (1 + i), .04, z, b_); decal(SHAPE.floor, b_, [1.6, 0, 0], [0, 0, .7], hue, { life: .5, gain: 1.05 }); } for (let i = 0; i < 26; i++) spark(p.x + (end - p.x) * Math.random(), p.y + rnd(.15), z + rnd(.1), s * 3, rnd(1.5), rnd(.6), i % 3 ? hue : WHITE, { life: .3 + Math.random() * .5, size: .022, g: 2 }); },
     dart(p, s) { muzzle(p, HUE.dart, .5, s); },
     lamp(p, s, c) { CAST.beam(p, s, c, HUE.lamp, .55); },
     puddle(p, s) { muzzle(p, HUE.puddle, .5, s); for (let i = 0; i < 3; i++) { at(s * 1.9, .05, 0, b_); decal(SHAPE.ring, b_, [2.6, 0, 0], [0, 0, 2.1], HUE.puddle, { life: .7, from: .1, to: 1, delay: i * .1, gain: 1.3 }); } for (let i = 0; i < 40; i++) spark(s * (.3 + Math.random() * 3.4), .05, rnd(1.7), 0, 2 + Math.random() * 2.5, 0, i % 2 ? '#9fd8ff' : HUE.puddle, { life: .6, size: .03, g: 9, hot: .4, delay: Math.random() * .2 }); },
@@ -163,7 +167,7 @@ export function createFx(world) {
     if (Math.random() < dt * 45 * big) spark(q.x - way * .2, q.y + rnd(.06 * big), q.z + rnd(.05 * big), way * 1.2, rnd(.8 * big), rnd(.5), hue, { life: .4, size: .02 + big * .004, g: 1.5 });
     q.spin += dt * 9;
     if (blast) { // a white-hot head with rings peeling off it and arcs along the tail
-      a_.set(q.x, q.y, q.z); hold(SHAPE.glow, a_, [.42, 0, 0], [0, .42, 0], WHITE, .2, 1.1); hold(SHAPE.trail, a_.set(q.x - way * .9, q.y, q.z), [way * 1.2, 0, 0], [0, .16, 0], WHITE, .3, 1.3, 3);
+      a_.set(q.x, q.y, q.z); hold(SHAPE.glow, a_, [.34, 0, 0], [0, .34, 0], hue, .2, .8); hold(SHAPE.trail, a_.set(q.x - way * .9, q.y, q.z), [way * 1.2, 0, 0], [0, .16, 0], WHITE, .3, 1.3, 3);
       b_.set(q.x - way * long * .4, q.y, q.z); hold(SHAPE.bolt, b_, [way * long * .4, 0, 0], [0, .45, 0], hue, .2, .9, q.n);
       if ((q.puff = (q.puff || 0) + dt) > .035) { q.puff = 0; at(q.x, q.y, q.z, b_); decal(SHAPE.ring, b_, [.12, 0, .04], [0, .5, 0], hue, { life: .3, from: .5, to: 1.5, gain: .8 }); }
     } else if (q.k == 'dart') props.show('dart', q.x, q.y, q.z, Math.sin(q.spin) * .3, way < 0 ? Math.PI : 0, 0, 1);
@@ -190,7 +194,7 @@ export function createFx(world) {
       if (!u || u.hp <= 0) continue;
       if (u.hold > .06) charging(u, dt);
       if (!(u.st > .05) || u.held) continue;
-      if (u.stk == 'freeze') { const x = X(u.y ?? u.r), z = Z(u.x ?? u.c), s = Math.min(1, u.st * 6); props.show('ice', x, 0, z, 0, .4, 0, 1.25, 1.35 * s, 1.25); at(x, .75, z + .3); hold(SHAPE.glow, a_, [.75, 0, 0], [0, .9, 0], ICE, .3, .45); hold(SHAPE.floor, floor(a_), [1.1, 0, 0], [0, 0, .9], ICE, .2, 1.1); at(x, 1.75, z); hold(SHAPE.clock, a_, [.24, 0, 0], [0, .24, 0], ICE, 1 - Math.min(1, u.st / 2.5), 1.2); if (Math.random() < dt * 14) spark(x + rnd(.6), 1.2 * Math.random(), z + rnd(.4), 0, .1, 0, '#d8f8ff', { life: .9, size: .04, shape: DOT.star, g: .4, stretch: 0 }); }
+      if (u.stk == 'freeze') { const x = X(u.y ?? u.r), z = Z(u.x ?? u.c), s = Math.min(1, u.st * 6); props.show('ice', x, 0, z, 0, .4, 0, 1.2, .72 * s, 1.2); at(x, .55, z - .3); hold(SHAPE.glow, a_, [.6, 0, 0], [0, .7, 0], ICE, .3, .22); hold(SHAPE.floor, floor(a_), [1, 0, 0], [0, 0, .8], ICE, .2, .5); at(x, 1.75, z); hold(SHAPE.clock, a_, [.24, 0, 0], [0, .24, 0], ICE, 1 - Math.min(1, u.st / 2.5), 1.2); if (Math.random() < dt * 14) spark(x + rnd(.6), 1.2 * Math.random(), z + rnd(.4), 0, .1, 0, '#d8f8ff', { life: .9, size: .04, shape: DOT.star, g: .4, stretch: 0 }); }
       else { const p = point(u.id, 'head', u.c, u.r, 1.3); for (let i = 0; i < 3; i++) { const a = pools.now.value * 5 + i * 2.1; at(p.x + Math.cos(a) * .42, p.y + .05, p.z + Math.sin(a) * .3); hold(SHAPE.star, a_, [.16, 0, 0], [0, .16, 0], VOLT, .3, .9, i); } at(X(u.y ?? u.r), .7, Z(u.x ?? u.c) + .25); hold(SHAPE.bolt, a_, [.1, .6, 0], [-.4, .1, 0], VOLT, .2, .55, u.id + 3); }
     }
     for (let i = 0; i < 18; i++) if (B.off?.[i] > 0) { // the burning barricade
@@ -198,8 +202,9 @@ export function createFx(world) {
       for (let n = 0; n < 2; n++) { at(x - .2 + n * .3, .62 * s, z + .3 - n * .35); hold(SHAPE.fire, a_, [.5, 0, 0], [0, .62 * s, 0], FIRE, .3, .28, i * 3.1 + n * 7); }
       hold(SHAPE.floor, at(x, .03, z), [1.2, 0, 0], [0, 0, 1], FIRE, .2, .7); if (Math.random() < dt * 12) spark(x + rnd(.4), .6, z + rnd(.3), rnd(.3), 1.2 + Math.random(), 0, '#ffb03a', { life: .9, size: .03, g: -.5, drag: .6 });
     }
+    for (let i = 0; i < 18; i++) if (B.tiles?.[i] > 0) rubble(i, B.tiles[i]);
     for (const q of B.fork || []) { const x = X(q.r), z = Z(q.c); hold(SHAPE.ring, at(x, .03, z), [.8, 0, 0], [0, 0, .66], q.side ? RED : PINK, .3, q.t < 1.5 ? .35 + .35 * Math.sin(q.t * 14) : .7); if (Math.random() < dt * 10) spark(x + rnd(.4), Math.random(), z + rnd(.2), rnd(1), 0, 0, Math.random() < .5 ? PINK : TEAL, { life: .3, size: .035, shape: DOT.cube, stretch: 0 }); }
-    for (let i = frost.length - 1; i >= 0; i--) { const q = frost[i]; q.t += dt; if (q.t > q.time) { frost.splice(i, 1); continue; } const k = Math.min(1, q.t * 14, (q.time - q.t) * 5); props.show('ice', q.x, 0, q.z, 0, q.turn, 0, q.s * .95, q.s * k * .7, q.s * .85); }
+    for (let i = frost.length - 1; i >= 0; i--) { const q = frost[i]; q.t += dt; if (q.t > q.time) { frost.splice(i, 1); continue; } const k = Math.min(1, q.t * 14, (q.time - q.t) * 5); props.show('ice', q.x, 0, q.z, 0, q.turn, 0, q.s, q.s * k * .42, q.s * .9); }
     for (let i = chains.length - 1; i >= 0; i--) { // out in a flash, then reeling in whoever it caught
       const q = chains[i]; q.t += dt; const e = world.unit(q.to) && point(q.to, 'chest', q.c, q.r); if (q.t > q.time || !e) { chains.splice(i, 1); continue; }
       const h = point(q.from, 'hand', q.hc, q.hr, 1), k = Math.min(1, q.t / .14), x = h.x + (e.x - h.x) * k, y = h.y + (e.y - h.y) * k, z = h.z + (e.z - h.z) * k; chain(h, x, y, z, .1 * (1 - k)); props.show('hook', x, y, z, 0, e.x < h.x ? Math.PI : 0, 0, 1.2);
@@ -208,11 +213,25 @@ export function createFx(world) {
     if (drop) { drop.t += dt; const k = Math.min(1, drop.t / drop.time); if (drop.t > drop.time + .55) drop = null; else { const y = k < 1 ? 5.5 - 4.5 * k * k * k : 1; props.show('girder', drop.x, y, drop.z, 0, k < 1 ? drop.t * 5 : 2.2, 0, 1, Math.min(1, (drop.time + .55 - drop.t) * 5)); if (k < 1) { at(drop.x, y + 1.4, drop.z); hold(SHAPE.trail, a_, [0, -1.5, 0], [.3, 0, 0], HUE.roadworks, .3, 1.2); at(drop.x, .04, drop.z); hold(SHAPE.ring, a_, [1.1 - k * .4, 0, 0], [0, 0, .9 - k * .35], HUE.roadworks, .2, 1); } } }
   }
 
+  // Where the slabs of a broken tile came to rest: x and z in half tiles, size, height, two tilts.
+  // Some hang over the hole, some lie on the neighbours; each tile turns the set its own way.
+  const SLABS = [[-.82, -.7, .3, .05, .5, -.3], [.1, -.92, .24, .03, .65, .1], [.86, -.55, .34, .06, .2, .55], [.9, .45, .22, .04, -.15, .6], [.35, .9, .3, .07, -.55, .15], [-.55, .86, .2, .03, -.4, -.35], [-.95, .1, .26, .05, .1, -.6],
+    [-1.18, -.25, .11, .035, 1.1, .4], [1.15, .85, .1, .03, .3, -1], [-.3, -1.15, .13, .04, -.8, .5]];
+  function rubble(i, left, x = X(i % 6), z = Z(Math.floor(i / 6))) {
+    const k = Math.min(1, Math.max(0, BROKEN - left - .12) * 5), end = Math.min(1, Math.max(0, left - .3) * 3); // lands after the fall, leaves as the tile mends
+    const flip = i % 2 ? -1 : 1, swap = i % 3 == 1;
+    for (const [u, w, size, y, a, b] of SLABS) {
+      const dx = (swap ? w : u) * flip, dz = (swap ? u : w) * (i % 4 < 2 ? 1 : -1), s = size * k * end * (.85 + ((i * 7 + u * 13) % 3 + 3) % 3 * .1);
+      if (s > .01) props.show('rubble', x + dx * W * .46, y + (1 - k) * .4, z + dz * D * .45, a * flip, i * 1.7 + u * 9, b, s, s * .9, s * .85);
+    }
+    if (k >= 1 && Math.random() < .12) spark(x + rnd(.35), .03, z + rnd(.3), rnd(.15), .35 + Math.random() * .5, 0, '#ff7a2a', { life: 1.3, size: .022, g: -.1, drag: .3, stretch: 0, hot: .2 });
+  }
+
   // Energy drawn into the muzzle while the blaster button is held: thin and blue, then bright, then arcing white
   function charging(u, dt) {
     const p = point(u.id, 'muzzle', u.c, u.r, .95), full = u.hold >= 1, lit = u.hold >= .4166, hue = u.side ? RED : full ? HUE.blast : lit ? HUE.bolt : BLUE, s = .1 + u.hold * .2, beat = calm ? 1 : 1 + .14 * Math.sin(pools.now.value * (full ? 34 : 16));
     for (let n = dt * (18 + 70 * u.hold); n > Math.random(); n--) { const a = Math.random() * 6.28, d = .35 + u.hold * .55, v = d / .22; spark(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, p.z + rnd(.2), -Math.cos(a) * v, -Math.sin(a) * v, 0, hue, { life: .21, size: .016 + u.hold * .012, drag: .1, stretch: .05 }); }
-    at(p.x, p.y, p.z); hold(SHAPE.glow, a_, [s * 1.5 * beat, 0, 0], [0, s * 1.5 * beat, 0], hue, .2, .5 + u.hold * .6);
+    at(p.x, p.y, p.z); hold(SHAPE.glow, a_, [s * 1.3 * beat, 0, 0], [0, s * 1.3 * beat, 0], hue, .2, .4 + u.hold * .4);
     if (lit) { hold(SHAPE.star, a_, [s * 1.7 * beat, 0, 0], [0, s * 1.7 * beat, 0], hue, .3, .7, calm ? 1 : Math.floor(pools.now.value * 18)); hold(SHAPE.floor, floor(p), [.9 + u.hold * .5, 0, 0], [0, 0, .75], hue, .2, u.hold); }
     if (full) { hold(SHAPE.ring, a_, [.36 * beat, 0, 0], [0, .36 * beat, 0], WHITE, .15, .7); hold(SHAPE.bolt, a_, [.42, .1, 0], [-.05, .3, 0], hue, .2, .9, 4); hold(SHAPE.ring, at(X(u.y ?? u.r), .03, Z(u.x ?? u.c)), [.85, 0, 0], [0, 0, .7], hue, .2, .8); }
   }
@@ -220,7 +239,7 @@ export function createFx(world) {
   const nearest = (B, s) => s > 0 ? [...B.en].filter(e => e.hp > 0).sort((a, b) => b.r - a.r)[0] : B.p;
   const EVENTS = {
     charged(v) { const p = point(v.id, 'muzzle', v.c, v.r, .95).clone(), top = v.level == 2, hue = v.side ? RED : top ? HUE.blast : HUE.bolt; flash(p, hue, top ? .95 : .55, .18); at(p.x, p.y, p.z, b_); decal(SHAPE.ring, b_, [top ? .9 : .55, 0, 0], [0, top ? .9 : .55, 0], hue, { life: .3, from: 1.3, to: .2, gain: 1.2 }); ring(at(X(v.r), 0, Z(v.c)), hue, top ? 1.5 : 1, .4); burst(p, top ? 24 : 10, [hue, WHITE], { speed: top ? 4 : 2.5, life: .4, size: .02 }); if (top) light(p.x, p.y, p.z, hue, .7); },
-    status(v) { const x = X(v.r), z = Z(v.c), ice = v.kind == 'freeze', hue = ice ? ICE : VOLT; ring(at(x, 0, z), hue, 1.4, .45); burst(at(x, .8, z), 26, [hue, WHITE], { speed: 3.2, life: .8, shape: ice ? DOT.star : DOT.spark, size: ice ? .05 : .026, stretch: ice ? 0 : .05, g: 3 }); at(x, .8, z + .2, b_); decal(ice ? SHAPE.clock : SHAPE.ring, b_, [.95, 0, 0], [0, .95, 0], hue, { life: .4, from: 1.2, to: .75, gain: 1.1 }); light(x, .8, z, hue, .6); },
+    status(v) { const x = X(v.r), z = Z(v.c), ice = v.kind == 'freeze', hue = ice ? ICE : VOLT; ring(at(x, 0, z), hue, 1.4, .45); burst(at(x, .8, z), 16, [hue, WHITE], { speed: 3.2, life: .8, shape: ice ? DOT.star : DOT.spark, size: ice ? .05 : .026, stretch: ice ? 0 : .05, g: 3 }); at(x, .9, z - .4, b_); decal(ice ? SHAPE.clock : SHAPE.ring, b_, [.75, 0, 0], [0, .75, 0], hue, { life: .3, from: 1.2, to: .75, gain: .4 }); light(x, .8, z, hue, .6); },
     pull(v, B) { const x0 = X(v.from[1]), x1 = X(v.r), z = Z(v.c); at((x0 + x1) / 2, .05, z, b_); decal(SHAPE.trail, b_, [(x1 - x0) * .7, 0, 0], [0, 0, .4], GREEN, { life: .5, gain: 1.5 }); for (let i = 0; i < 24; i++) spark(x0 + (x1 - x0) * Math.random(), .06, z + rnd(.3), (x1 - x0) * 1.5, 1 + Math.random() * 1.5, rnd(.6), i % 2 ? GREEN : '#ffd8a0', { life: .5, size: .022, g: 6, delay: Math.random() * .12 }); const e = v.id === 0 && !B.duel && B.en.find(e => e.k == 'hextether'); if (e) chains.push({ from: e.id, to: 0, t: .14, time: .42, c: v.c, r: v.r, hc: e.c, hr: e.r }); world.shake(.35); },
     fork(v) { const x = X(v.r), z = Z(v.c), x0 = X(v.from[1]), z0 = Z(v.from[0]); for (const [hue, y] of [[PINK, .5], [TEAL, .85]]) { at((x + x0) / 2, y, (z + z0) / 2, b_); decal(SHAPE.trail, b_, [(x - x0) / 2, 0, (z - z0) / 2], [0, .3, 0], hue, { life: .4, gain: 1.4 }); } glitch(x, z, 1); },
     decoy(v) { glitch(X(v.r), Z(v.c), 1.2); },
@@ -237,6 +256,7 @@ export function createFx(world) {
     skill(v, B) { EVENTS.played(v, B); },
     cast(v, B) { const s = v.side ? -1 : 1; CAST[v.card]?.(point(v.id, 'hand', v.c, v.r, 1), s, v.c, v.r, B, nearest(B, s)); },
     beam(v) {
+      if (v.by == 'strike') struck = HUE[v.k];
       if (v.by == 'strike') return v.cells.forEach(([c, r], i) => erupt(v.k, c, r, i, v.cells.length));
       if (v.by == 'roadworks' && v.col == '#fff') { const x = X(v.cells[0][1]), z = Z(v.cells[0][0]); impact(at(x, .35, z).clone(), HUE.roadworks, 1, 0); ring(at(x, 0, z), HUE.roadworks, 2, .5); props.debris(x, .1, z, 10, { size: .09, lift: 5, speed: 2.5 }); world.shake(.6); }
     },
@@ -266,8 +286,8 @@ export function createFx(world) {
     const c = v.c ?? B.p.c, r = v.r ?? B.p.r, p = point(mine ? 0 : v.id, 'chest', c, r), foe = mine || (B.duel && r > 2), big = v.d >= 15, k = v.by == 'ball' ? .12 : v.by == 'bolt' ? .4 : v.by == 'blast' ? .95 : Math.min(1, .35 + v.d / 90), way = mine ? -1 : 1;
     if (v.by && v.by != 'strike') claim(c, X(r));
     p.x = X(r); p.z = Z(c); // where the rules say it stands, even if it is still being pushed there
-    at(p.x - way * .28, p.y, p.z + .15); const q = a_.clone(), hue = HUE[v.by] || (mine ? RED : BLUE);
-    impact(q, hue, mine ? .7 : k, way);
+    at(p.x - way * .28, p.y, p.z + .15); const q = a_.clone(), hue = HUE[v.by] || (v.by == 'strike' && struck) || (mine ? RED : BLUE);
+    impact(q, hue, mine ? .42 : k, way); // on the player it stays small: where you stand must stay readable
     number((mine ? Math.max(-3.2, p.x - .72) : Math.min(v.d > 99 ? 2.95 : 3.2, p.x + .74)) + rnd(.05), (mine ? 1.05 : .85) + (nudge = (nudge + 1) % 3) * .13, p.z + .2, v.d, mine ? '#ff6a5a' : v.d >= 40 ? '#ffd84a' : WHITE, mine ? .3 : Math.min(.4, .2 + v.d * .003));
     if (mine) world.shake(.35 + Math.min(.4, v.d / 40)); else if (big) { world.shake(Math.min(.65, v.d / 110)); if (v.d >= 40) world.punch(Math.min(.8, v.d / 100), c, r); }
   }

@@ -7,7 +7,8 @@ import { createDigitar } from './digitar.js';
 import { createHexling, prepareHexling } from './hexling.js';
 import { createFx } from './fx.js';
 
-export const TILE_W = 1.25, TILE_D = 1.15;
+// Small tiles against 1.9 m fighters: the camera comes in to fit the board, so the fighters fill the screen.
+export const TILE_W = 1.07, TILE_D = 1;
 const MIRROR = 1; // layer of everything the wet floor reflects
 
 // What a slow phone gives up, best picture first. `mirror` is the size of the floor's reflection against the screen.
@@ -19,9 +20,17 @@ const LEVELS = [
 ];
 let level = matchMedia('(pointer:coarse)').matches ? 2 : 3; // kept from one battle to the next
 
-/** Throws when the phone has no WebGL 2; the caller then keeps the flat battle. */
+// Tests set this to run the 3D battle on a software renderer.
+const forced = () => { try { return localStorage.getItem('gridwalkers-3d') == '1'; } catch { return false; } };
+
+/** Throws when the phone has no WebGL 2 or no graphics chip; the caller then keeps the flat battle. */
 export function createStage(canvas, { calm = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+  // Without a graphics chip a frame takes seconds and the queued work can crash the tab: keep the flat battle.
+  const chip = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
+  if (chip && /swiftshader|llvmpipe|software|basic render/i.test(renderer.getContext().getParameter(chip.UNMASKED_RENDERER_WEBGL)) && !forced()) {
+    renderer.dispose(); renderer.forceContextLoss(); throw new Error('software renderer');
+  }
   renderer.toneMapping = THREE.NoToneMapping; // post.js does it, after the glow
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.info.autoReset = false;
@@ -54,7 +63,7 @@ export function createStage(canvas, { calm = false } = {}) {
     /** A quick jump towards tile (l, r), or the middle. */
     punch(k, l = 1, r = 2.5) { if (calm || k < punch) return; punch = k; at.set((2.5 - r) * TILE_W, .8, (l - 1) * TILE_D); },
     /** A held push-in: k 0-1 of the way, for so many seconds. */
-    focus(l, r, k, seconds) { if (!calm) { focus = { k, left: seconds }; spot.set((2.5 - r) * TILE_W, .9, (l - 1) * TILE_D); } },
+    focus(l, r, k, seconds) { if (!calm) { focus = { k: k * .7, left: seconds }; spot.set((2.5 - r) * TILE_W, 1.6, (l - 1) * TILE_D); } },
     /** One shared burst of coloured light on the floor and fighters. A bad number is refused: it would spoil everything that is lit. */
     light(x, y, z, color, k) { if (calm || k * 14 < flash.intensity || !Number.isFinite(x + y + z + k)) return; flash.position.set(x, y, z); flash.color.set(color); flash.intensity = k * 14; },
     /** Where a point in the world is on the canvas, in CSS pixels. */
@@ -138,17 +147,17 @@ export function createStage(canvas, { calm = false } = {}) {
   const base = new THREE.Vector3(), aim = new THREE.Vector3(), edge = new THREE.Vector3();
   let zoom = 0, kick = 0;
   function frame(w, h, open) { // open: how much of the height, from the top, no control covers
-    const tall = w < h, pitch = (tall ? 38 : 20.5) * Math.PI / 180, far = tall ? 11 : 9.2, board = 6 * TILE_W;
+    const tall = w < h, pitch = (tall ? 38 : 18) * Math.PI / 180, far = tall ? 11 : 9.2, board = 6 * TILE_W;
     aim.set(0, .35, 0); base.set(0, Math.sin(pitch), Math.cos(pitch)).multiplyScalar(far).add(aim);
     camera.clearViewOffset(); camera.aspect = w / h;
-    const front = far - Math.cos(pitch) * 1.5 * TILE_D; let half = Math.max(board / 2 / (tall ? .965 : .95), w / h * 1.83);
-    const want = tall ? open * .8 : Math.min(h * .765, open), down = (y, z) => (1 - edge.set(0, y, z).project(camera).y) / 2 * h;
+    const front = far - Math.cos(pitch) * 1.5 * TILE_D; let half = Math.max(board / 2 / (tall ? .965 : .94), w / h * 1.55);
+    const want = tall ? open * .84 : Math.min(h * .78, open), down = (y, z) => (1 - edge.set(0, y, z).project(camera).y) / 2 * h;
     camera.position.copy(base); camera.lookAt(aim); camera.updateMatrixWorld();
-    // step back until the tallest fighter, on the back lane with its tag above it, is on the screen
+    // the front edge of the tiles sits just above the controls; step back only if the tallest fighter would leave the screen
     let now = 0;
-    for (let i = 0; i < 12; i++, half *= 1.03) {
+    for (let i = 0; i < 14; i++, half *= 1.03) {
       camera.fov = 2 * Math.atan(half / front / camera.aspect) * 180 / Math.PI; camera.updateProjectionMatrix();
-      now = down(0, 1.5 * TILE_D); if (down(tallest, -TILE_D) - now + want > 26) break;
+      now = down(0, 1.5 * TILE_D); if (down(Math.min(tallest, 2.6) * .92, 0) - now + want > 2) break;
     }
     camera.setViewOffset(w, h, 0, now - want, w, h);
   }
@@ -162,7 +171,7 @@ export function createStage(canvas, { calm = false } = {}) {
     camera.position.copy(base); camera.lookAt(aim);
     if (calm) return;
     // moving along the line to a point keeps that point still on the screen, so a lean never throws the board about
-    camera.position.lerp(spot, near).lerp(at, kick * .085);
+    camera.position.lerp(spot, near).lerp(at, kick * .06);
     camera.position.addScaledVector(base, intro * .32);
     camera.position.x += Math.sin(time * .31) * .2 - intro * .8; camera.position.y += Math.sin(time * .23 + 1) * .07;
     camera.rotation.y += Math.sin(time * .31) * .0205; // the drift turns about the board, so only the room slides
@@ -219,9 +228,6 @@ export function createStage(canvas, { calm = false } = {}) {
   const ready = [];
   const idle = () => new Promise(go => (window.requestIdleCallback || (f => setTimeout(f, 60)))(go, { timeout: 1500 }));
   async function prepare() {
-    // without a graphics chip this would freeze the map for seconds and save nothing
-    const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
-    if (info && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) return;
     await idle(); if (units.size || lost) return;
     ready.push(createDigitar(world, {})); await idle(); ready.push(createHexling(world, 'hexecho')); await idle();
     if (units.size || lost) return;
@@ -248,7 +254,11 @@ export function createStage(canvas, { calm = false } = {}) {
       sync(B, dt); world.arena.update(B, dt, B.t, units); look(B, dt); world.fx.update(B, dt, B.t);
       flash.intensity *= Math.exp(-dt * 11); if (flash.intensity < .02) flash.intensity = 0;
       post.uniforms.hurt.value = calm ? 0 : Math.min(.24, (B.p.fl || 0) / .15 * .24); post.uniforms.seed.value = calm ? 0 : B.t % 7;
+      // the room steps back when something bright fills the screen: a held close-up, or a burst of light
+      post.uniforms.dim.value = Math.min(.55, near * 2.2 + Math.min(.2, flash.intensity * .03));
       if (LEVELS[level].mirror && (level > 2 || (turn ^= 1))) reflect(); // every second frame unless the phone is quick
+      const me = units.get(0)?.unit.group.position;
+      if (me) { head.set(me.x, 1, me.z).project(camera); post.uniforms.hero.value.set((head.x + 1) / 2, (head.y + 1) / 2, w / h); }
       renderer.setRenderTarget(post.target); renderer.clear(); renderer.render(scene, camera); post.render();
     },
     /** Where each fighter's head is on the canvas, for the tags: id -> { x, y }. */

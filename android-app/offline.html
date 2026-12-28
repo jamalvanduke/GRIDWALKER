@@ -7,3 +7,10 @@
 <h1>No signal</h1>
 <p>Gridwalkers needs an internet connection to start.</p>
 <a href="https://jamalvanduke.github.io/GRIDWALKER/">Try again</a>
+<script>
+// Start the game as soon as the connection is back, without waiting for a tap.
+const game = document.querySelector('a').href;
+const retry = () => fetch(game, { mode: 'no-cors', cache: 'no-store' }).then(() => location.replace(game), () => {});
+addEventListener('online', retry);
+setInterval(retry, 3000);
+</script>

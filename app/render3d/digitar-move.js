@@ -46,6 +46,14 @@ const CWIND = G({ p: [-.08, .80, .03], pr: [-1.02, .02, 0], s: [-.10, .05, 0], c
 const CPUSH = G({ p: [.13, .79, -.02], pr: [-1.12, .16, 0], s: [-.12, .10, 0], c: [-.18, .06, 0], h: [-.22, .04, 0], lh: [.555, .03, .06], le: [-.1, -.9, -.4], lw: [-1.05, 0, 1.35, .02], rh: [-.02, -.24, .12], re: [-.9, -.2, .4], rw: [0, 0, .1, 1.3], rf: [-.36, 0, .17, -1.0, .25] });
 const CHOLD = from(CPUSH, { p: [.10, .80, -.02], lh: [.53, .01, .06], lw: [-.9, 0, 1.3, .1] });
 
+// A flicked dart: the lead hand drawn across to the far shoulder, then snapped out high on a long front leg, rear arm thrown back.
+const FWIND = G({ p: [-.14, .80, .03], pr: [-1.30, -.06, 0], s: [-.12, -.10, 0], c: [-.18, -.14, 0], h: [-.10, .10, 0], lh: [-.02, .10, .26], le: [.6, -.2, -.8], lw: [0, 0, .5, 1.2], rh: [.26, -.22, .12], lf: [.30, 0, -.12, -.1, 0] });
+const FLICK = G({ p: [.24, .72, -.03], pr: [-.20, .30, 0], s: [.10, .22, 0], c: [.14, .20, 0], h: [-.14, .02, 0], lh: [.56, .10, -.02], le: [-.1, .2, -1], lw: [-.5, 0, 1.2, 0], rh: [-.40, -.04, .30], re: [-.9, .4, .5], rw: [0, 0, .4, .8], lf: [.58, 0, -.12, -.1, 0], rf: [-.50, .02, .17, -.9, .7] });
+// A held beam: both hands at the hip, then both thrust out from a wide, sunken stance that the beam drives backwards.
+const BWIND = G({ p: [-.14, .72, .05], pr: [-1.15, -.05, 0], s: [-.04, -.10, 0], c: [-.08, -.14, 0], h: [-.14, .10, 0], lh: [.00, -.36, .30], le: [-.4, -.5, -.8], lw: [0, 0, .5, .6], rh: [-.16, -.34, .22], re: [-.9, 0, .5], lf: [.50, 0, -.20, -.15, 0], rf: [-.54, 0, .24, -1.2, .2] });
+const BPUSH = G({ p: [.08, .66, 0], pr: [-.55, .26, 0], s: [.04, .14, 0], c: [.06, .12, 0], h: [-.16, 0, 0], lh: [.54, -.02, .16], le: [-.1, -.6, -.9], lw: [-1.1, 0, 1.3, .1], rh: [.48, -.10, -.14], re: [-.1, -.6, .9], rw: [1.1, 0, 1.2, .1], lf: [.58, 0, -.20, -.15, 0], rf: [-.60, 0, .24, -1.1, .2] });
+const BKICK = from(BPUSH, { p: [-.12, .68, 0], pr: [-.60, -.06, 0], s: [-.10, .02, 0], c: [-.16, 0, 0], h: [-.24, .10, 0], lh: [.44, .06, .18], rh: [.38, -.02, -.12] });
+
 // The heavy throw: weight back over the right leg, hips turn first, then the shoulders, then the arm.
 const TREADY = G({ p: [-.04, .82, .02], pr: [-.92, .02, 0], s: [-.04, .04, 0], c: [-.05, .06, 0], h: [-.38, .08, 0], rh: [.28, -.14, .04], re: [-.3, -.6, .8], rw: [-.5, 0, .9, .3], lh: [.44, .02, .02], lw: [-.4, 0, .9, .2] });
 const TWIND = G({ p: [-.17, .775, .05], pr: [-1.32, -.04, -.05], s: [-.18, -.04, -.03], c: [-.30, .02, 0], h: [-.26, .08, 0], rh: [-.22, -.12, .26], re: [-.8, -.1, .6], rw: [-.7, 0, .7, .25], lh: [.50, .08, .04], le: [-.1, -.6, -.7], lw: [-.6, 0, 1.0, .15], lf: [.36, .03, -.12, -.05, -.25], gun: -.05 });
@@ -59,7 +67,7 @@ const throwClip = r => { const k = r / RELEASE; return clip([[0, TREADY], [.05 *
 const HIT = G({ p: [-.36, .82, .04], pr: [-1.0, -.36, -.06], s: [.02, -.22, -.06], c: [.05, -.16, -.08], h: [-.55, -.42, -.14], lh: [.42, .16, -.22], le: [-.2, -.4, -.9], lw: [.3, 0, .2, .15], rh: [.24, .12, .36], re: [-.4, -.4, .85], rw: [.3, 0, .1, .3], lf: [.20, .11, -.12, -.12, -.5], rf: [-.60, 0, .20, -1.05, .15] });
 const FOLD = G({ p: [-.30, .70, .03], pr: [-.86, .24, 0], s: [.06, .32, 0], c: [.10, .28, 0], h: [-.35, .36, 0], lh: [.32, -.28, .04], rh: [.24, -.30, -.06], lf: [.16, 0, -.12, -.15, 0], rf: [-.62, 0, .20, -1.1, .15] });
 
-const WUP = G({ p: [-.02, .885, .02], pr: [-1.15, -.02, 0], s: [-.05, -.05, 0], c: [-.05, -.08, 0], h: [.10, -.12, .04], lf: [.20, 0, -.12, -.75, 0], rf: [-.20, 0, .16, -1.45, 0], rh: [-.24, .50, .14], re: [-1, .1, .2], rw: [0, 0, .1, 1.45], lh: [.20, -.36, .02], le: [.9, -.1, -.3], lw: [0, 0, .4, 1.3], gun: -.05 });
+const WUP = G({ p: [-.02, .885, .02], pr: [-1.15, -.02, 0], s: [-.05, -.05, 0], c: [-.05, -.08, 0], h: [.10, -.12, .04], lf: [.20, 0, -.12, -.75, 0], rf: [-.20, 0, .16, -1.45, 0], rh: [.20, .08, .24], re: [-.3, -1, .5], rw: [0, 0, .1, 1.45], lh: [.20, -.36, .02], le: [.9, -.1, -.3], lw: [0, 0, .4, 1.3], gun: -.05 });
 const WDOWN = from(WUP, { p: [0, .84, 0], s: [.05, .16, 0], c: [.02, .14, 0], h: [-.4, .2, 0], rh: [.20, -.10, .06], re: [-.4, -.7, .6] });
 const KNEEL = pose(GUARD, { p: [-.04, .52, 0], pr: [-.55, .10, 0], lf: [.30, 0, -.12, -.12, 0], rf: [-.36, .02, .14, -.4, 1.1], s: [.05, .30, .04], c: [.05, .32, .05], h: [-.35, .75, .06], lh: [.18, -.42, -.02], le: [-.6, -.4, -.6], lw: [.1, 0, 0, .5], rh: [.04, -.50, .08], re: [-.8, -.2, .5], rw: [.2, 0, 0, .5], gun: -.1 });
 const SLUMP = from(KNEEL, { p: [.02, .47, 0], pr: [-.55, .24, .05], s: [.05, .46, .06], c: [.05, .48, .06], h: [-.30, 1.15, .1], lh: [.10, -.52, -.02], rh: [.10, -.53, .02] });
@@ -72,6 +80,8 @@ const CLIPS = {
   roll: clip([[0, TUCK], [.28, TUCK, 'l'], [.38, landF, 'o'], [.60, GUARD, 's']], { blend: .08 }),
   shoot: clip([[0, AIM]], { hold: true, blend: .045 }),
   cast: clip([[0, CWIND], [.09, CWIND, 'o'], [.16, CPUSH, 'o'], [.42, CHOLD, 's'], [.70, GUARD, 's']], { blend: .07, free: .3 }),
+  flick: clip([[0, FWIND], [.05, FWIND, 'o'], [.10, FLICK, 'i'], [.30, FLICK, 'l'], [.58, GUARD, 's']], { blend: .05, free: .24 }),
+  beam: clip([[0, BWIND], [.06, BWIND, 'o'], [.12, BPUSH, 'o'], [.24, BKICK, 'o'], [.40, from(BKICK, { p: [-.15, .67, 0] }), 's'], [.52, BPUSH, 's'], [.82, GUARD, 's']], { blend: .06, free: .45 }),
   windup: clip([[0, TREADY], [.18, TWIND, 's']], { hold: true, blend: .1 }),
   hurt: clip([[0, HIT], [.10, HIT, 'o'], [.24, FOLD, 's'], [.56, GUARD, 's']], { blend: .045, free: .2 }),
   win: clip([[0, WDOWN], [.14, WDOWN, 's'], [.36, WUP, 'b'], [1, WUP]], { hold: true, blend: .16 }),
@@ -156,11 +166,16 @@ export function createMover(bones, calm, { rest, len, frame = 'runner' }) {
   function act(name, o = {}) {
     if (up.name == 'defeat' || (up.name == 'win' && name != 'defeat')) return;
     if (name == 'shoot') {
-      const big = o.level || 0; shotAge = -.10 * big; if (big) { pend = big; pendAt = up.name == 'shoot' ? 0 : .075; } else kick.v += 26;
+      const big = o.level || 0; shotAge = -.10 * big; if (big) { pend = big; pendAt = up.name == 'shoot' ? 0 : .075; } else { kick.v += 40; shove.v += .55; heave.v -= 1.5; }
       if (up.name == 'shoot') return;
       if ((up.name == 'hurt' && up.t < .27) || (up.name == 'throw' && up.t < up.clip.free) || (up.name == 'cast' && up.t < up.clip.free)) return;
       layer(up, 'shoot'); if (!stepping()) layer(low, 'shoot');
-    } else if (name == 'cast') { if (up.name == 'throw' && up.t < up.clip.free) return; layer(up, 'cast'); if (!stepping()) layer(low, 'cast'); }
+    } else if (name == 'cast') {
+      if (up.name == 'throw' && up.t < up.clip.free) return;
+      // a dart is flicked, a beam is braced against; everything else is pushed out by the frame's own cast
+      const n = o.card == 'dart' ? 'flick' : o.card == 'lamp' || o.card == 'hexburst' ? 'beam' : 'cast'; shotAge = 9; layer(up, n); if (!stepping()) layer(low, n);
+      if (n == 'beam') { pend = .7; pendAt = .13; }
+    }
     else if (name == 'throw' || name == 'attack') {
       const wound = up.name == 'windup', c = throwClip(name == 'attack' ? (wound ? .1 : .22) : Math.max(.12, Math.min(.6, o.time ? o.time * LEAVES - .02 : RELEASE)));
       both('throw', c); if (wound) up.t = low.t = c.keys[3][0];
@@ -237,11 +252,13 @@ export function createMover(bones, calm, { rest, len, frame = 'runner' }) {
       const hov = float * (low.name == 'roll' ? .4 : 1), y = style.hover * hov + Math.sin(clock * 2.3) * .030 * quiet * hov, dang = [[-.13, .02, .06, -.9, 1.0], [-.02, .20, -.06, -.5, .85]];
       P[1] += y; [AT.rf, AT.lf].forEach((o, i) => { for (let k = 0; k < 5; k++) P[o + k] += (dang[i][k] + (k == 1 ? y : k == 0 ? -(vel.x - lx) * .02 - vel.x * .03 : 0) - P[o + k]) * .88 * hov; });
     }
+    // on its toes: weight rocking between the feet, hips springing, lead hand circling
+    if (up.name == 'idle' && low.name == 'idle' && !style.hover) { const q = quiet * (1 - tired * .7), a = clock * 5.2 * (style.rate || 1); P[0] += Math.sin(a * .5) * .034 * q; P[1] += (Math.abs(Math.sin(a * .5)) - .6) * .036 * q; P[4] += Math.sin(a * .5 + .8) * .06 * q; P[AT.s + 1] += Math.sin(a * .5 - .4) * .05 * q; P[AT.lh] += Math.sin(a) * .030 * q; P[AT.lh + 1] += Math.cos(a) * .030 * q; P[AT.rh] -= Math.sin(a) * .018 * q; P[AT.rh + 1] -= Math.cos(a - .6) * .024 * q; }
     const px = P[0] + sway * .012 * quiet * slow + blow * .08 - push * .012, py = P[1] + br * .0065 * quiet - tired * .03 - dip, pz = P[2] + Math.sin(clock * .83 + 1) * .008 * quiet * slow;
     const dx = Math.max(-.16, Math.min(.16, (vel.x - lx) * .02)), dz = Math.max(-.16, Math.min(.16, (vel.z - lz) * .02)); // drag of the loose parts
     ypr(qp, P[3] + sway * .02 * quiet, P[4] + tired * .06, P[5] + limp * .06 + (style.stomp ? sway * .03 * quiet : 0));
-    ypr(q1, P[AT.s] - push * .05, P[AT.s + 1] - br * .012 * quiet - dx * .5 + tired * .10 + blow * .2, P[AT.s + 2] - dz * .5); qs.multiplyQuaternions(qp, q1);
-    ypr(q1, P[AT.c] - push * .09, P[AT.c + 1] - br2 * .02 * quiet - dx * .5 - push * .05 + blow * .2, P[AT.c + 2] - dz * .4); qc.multiplyQuaternions(qs, q1);
+    ypr(q1, P[AT.s] - push * .09, P[AT.s + 1] - br * .012 * quiet - dx * .5 + tired * .10 + blow * .2, P[AT.s + 2] - dz * .5); qs.multiplyQuaternions(qp, q1);
+    ypr(q1, P[AT.c] - push * .15, P[AT.c + 1] - br2 * .02 * quiet - dx * .5 - push * .05 + blow * .2, P[AT.c + 2] - dz * .4); qc.multiplyQuaternions(qs, q1);
     ypr(qh, P[AT.h] + Math.sin(clock * .61) * .05 * quiet, P[AT.h + 1] - br2 * .012 + dx * .5 + tired * .1 - blow * .35, P[AT.h + 2] + dz * .3); qn.slerpQuaternions(qc, qh, .45);
 
     // Feet: planted on the board while the body leaves them behind, then swung to the new stance
@@ -265,7 +282,7 @@ export function createMover(bones, calm, { rest, len, frame = 'runner' }) {
     tmp.copy(chest).add(offset(t1, B.neck, B.chest, qc)); set(B.neck, tmp, qn); tmp.add(offset(t1, B.head, B.neck, qn)); set(B.head, tmp, qh);
 
     // Tails, scarves and wings: each link repeats the one before it a little later
-    const act = up.name == 'cast' || up.name == 'throw' || up.name == 'win' ? 1 : 0; spring(flare, act + Math.min(1, surge) * .5, 13, .45, dt); spring(trail, vel.x, 8, .4, dt);
+    const act = up.name == 'beam' || up.name == 'flick' || up.name == 'cast' || up.name == 'throw' || up.name == 'win' ? 1 : 0; spring(flare, act + Math.min(1, surge) * .5, 13, .45, dt); spring(trail, vel.x, 8, .4, dt);
     const chain = (first, n, st, parent, qBase, yaw0) => {
       const w = st.wag * quiet, pull = Math.max(-.5, Math.min(.5, trail.x * .10)), side = Math.max(-.6, Math.min(.6, -lz * .10));
       ypr(q1, yaw0 + Math.sin(clock * st.speed) * w + side, st.base * (1 - Math.abs(pull)) + pull * .1 + Math.sin(clock * st.speed * .7 + 1) * w * .35, 0); qk.copy(q1);

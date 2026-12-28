@@ -1,5 +1,16 @@
 // The phone's end of a duel: the socket, the predicted copy and the view of it.
 import { createClient } from '../core/netcode.js';
+import { DUEL_SERVER } from './config.js';
+
+let server = ''; // empty: the site the game came from
+/** Looks for a duel server: this site first, then the online one. Resolves to true if there is one. */
+export async function findDuels(online = DUEL_SERVER) {
+  for (const base of online ? ['', online] : ['']) {
+    const info = await fetch(base ? base + '/duel-info' : 'duel-info').then(r => r.ok && r.json()).catch(() => null);
+    if (info?.duels) { server = base; return true; }
+  }
+  return false;
+}
 
 /** Each player sees themselves on their own side as player 0, so side 1 gets the board mirrored. */
 export function view(state, side) {
@@ -29,7 +40,8 @@ export function mirror(v, side) {
 
 /** `on` has waiting(), start(), events(list, fromServer), over(won) and lost(reason). */
 export function joinDuel(code, deck, on) {
-  const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/duel?room=${encodeURIComponent(code)}`);
+  const at = new URL(server || location.origin);
+  const socket = new WebSocket(`${at.protocol === 'https:' ? 'wss' : 'ws'}://${at.host}/duel?room=${encodeURIComponent(code)}`);
   const duel = { side: 0, client: null, done: false,
     send(input) {
       if (!duel.client || duel.done || socket.readyState !== 1) return;

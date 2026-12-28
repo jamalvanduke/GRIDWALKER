@@ -13,7 +13,7 @@ The core target is in [BAR.md](BAR.md). These are its wishes.
 | Wish | Size | Done when |
 |---|---|---|
 | Decide how toolkits are balanced | S | One of toolkit limits, point budget or rarity cooldowns is chosen. Today: 6 scripts, one of each |
-| Put duels online | L | Two phones on mobile data finish a duel, not only on one home network |
+| Put duels online | L | Two phones on mobile data finish a duel. The server is written (`server/`); it needs a Cloudflare account, a deploy and its address in `app/config.js` |
 
 The rest of The Bar is built. See the [gap report](GAP_REPORT.md).
 
@@ -49,6 +49,49 @@ The overworld is real-time AR map navigation, like the best location-based creat
 | Relay Vaults and Workshops | M | Built: check they appear at sensible landmarks near you |
 | Buddy rewards for distance | S | The robot finds Bits as you walk |
 
+## Cinematic overworld
+
+| Wish | Size | Done when |
+|---|---|---|
+| A cinematic, rain-soaked dusk overworld built from your real streets (brief below) | L | A real phone shows the scene below on real OpenStreetMap streets and stays smooth |
+
+**The brief.** An elevated, tilted third-person camera (3/4 view) follows the Courier Kai and the Digitar Volt-Pup, a cyber-canine companion, through real streets at dusk after rain.
+
+- **Streets:** built from OpenStreetMap geometry: street grids, crosswalks, brick and asphalt paving, curbs, traffic lights, bus stops, chain-link fences and blocks raised from building footprints. Street names sit in the ground itself. Park slopes, contour lines, stepped river embankments and distant bridges over a wide river.
+- **Instanced props:** streetlights, parking meters, bins, bike racks, bus shelters and trees repeating into the distance.
+- **Materials:** cracked wet asphalt with an oil sheen, porous wet concrete, weathered damp brick, matte waterproof fabric with reflective stitching on Kai's orange and charcoal jacket, and brushed, scratched, worn metal on Volt-Pup's armour.
+- **Reflections:** puddles, wet paving and the river mirror headlights, streetlights, windows and data anomalies.
+- **Light:** warm sodium streetlights, lit windows and shopfronts, traffic signals, a pulsing amber Bits cache at a corner, a blue Terminal beacon on the park plaza and a cyan 25 m scanning ring at Kai's feet.
+- **Haze:** soft mist after rain that catches the coloured light and fades distant blocks.
+- **Grade:** film-like shadows, warm sunset rim light against a cool sky, bloom on glowing points, faint grain, and slight motion blur on cars and Volt-Pup's walk.
+- **Encounter:** 45 m ahead on a plaza, `HEX-CHRONO.py [0x2F]` glitches as an unstable red and orange anomaly with clock fragments and a pulsing warning boundary that lights the wet ground and trees.
+- **HUD:** top bar `SECTOR_04 // OSM GPS SYNC // 24 SAT` and `LV. 08 KAI`, compass and radar minimap in a bottom corner, and the prompt `[!] ANOMALY DETECTED: JACK IN // 45m`.
+
+**To settle before building**
+
+- Volt-Pup walking beside Kai changes the earlier rule that the Digitar never walks the overworld.
+- OpenStreetMap asks for visible credit on the map.
+- "Photorealistic" differs from the painted anime art direction above.
+- A phone will need lighter versions of the reflections, haze and blur than a rendered still shows.
+
+## Graphics
+
+| Wish | Size | Done when |
+|---|---|---|
+| Battles match the trailer | L | The blind review finds no criterion more than 1 point behind. Characters and their animation trail most |
+| Smooth on a real phone | M | A battle holds a steady frame rate on a mid-range Android phone |
+
+## Story, community and places
+
+| Wish | Size | Done when |
+|---|---|---|
+| Quest log and stamp book | M | The main story in [QUESTS.md](QUESTS.md) can be followed in the game |
+| Walking only counts at walking speed | S | A car ride earns no metres, Hexlings or Script Trader. Today it does |
+| Five season Hexlings (coast, mountain, farmland, heritage, market) | L | Each one in [GAME_DESIGN.md](GAME_DESIGN.md) is built and plays differently |
+| First town trail with checked places | L | One town's places are visited, permitted and playable |
+| A province passport and in-person swap cards | M | Both work without a server |
+| Replay a network, and more networks | M | The Sluice can be run again and a second network exists |
+
 ## Now
 
 | Wish | Size | Done when |
@@ -64,7 +107,7 @@ The overworld is real-time AR map navigation, like the best location-based creat
 | Wish | Size | Done when |
 |---|---|---|
 | TypeScript and a build step | M | `core/` and `app/` are type-checked and the tests still pass |
-| Android app | M | The game installs on a phone and uses its location |
+| Android app | M | Built: check GPS and camera on a phone |
 | Demo server | L | Two phones see the same Hexling and a faked result is refused |
 | Tune duel health and script strength | M | Playtesters find duels fair and worth replaying |
 | Upgradeable starter scripts | S | There is a way to upgrade the seven starting scripts |

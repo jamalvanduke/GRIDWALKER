@@ -44,9 +44,9 @@ float dn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(d
 export function armourMaterial(rival) {
   const u = {
     uMap: { value: detail() }, uBroken: { value: new THREE.Vector4() }, uTime: { value: 0 }, uHit: { value: 0 }, uPower: { value: 1 }, uCharge: { value: 0 },
-    uRimA: { value: new THREE.Color(rival ? '#ff5a68' : '#5cc4ff') }, uRimB: { value: new THREE.Color(rival ? '#6aa8ff' : '#ff6a8a') }, uStudio: { value: 1.45 }
+    uRimA: { value: new THREE.Color(rival ? '#ff5a68' : '#5cc4ff') }, uRimB: { value: new THREE.Color(rival ? '#6aa8ff' : '#ff6a8a') }, uStudio: { value: 1.15 }
   };
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .7 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .3 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;attribute vec3 aInfo;varying vec4 vMat;varying vec3 vInfo;varying vec2 vDuv;varying vec3 vBind;')
@@ -73,18 +73,21 @@ diffuseColor.rgb*=shade;`)
       .replace('#include <normal_fragment_maps>', `
 if(lay<2.5){vec2 nt=(tx.rg*2.-1.)*.55;vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(vDuv),s1=dFdy(vDuv);
 vec3 a1=cross(q1,normal),a0=cross(normal,q0),T=a1*s0.x+a0*s1.x,Bt=a1*s0.y+a0*s1.y;float dt2=max(dot(T,T),dot(Bt,Bt));float sc=dt2==0.?0.:inversesqrt(dt2);normal=normalize(normal+(T*nt.x+Bt*nt.y)*sc);}`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=.42;reflectedLight.indirectDiffuse*=.42;reflectedLight.directSpecular*=.35;reflectedLight.indirectSpecular*=.45;')
       .replace('#include <emissivemap_fragment>', `
 {vec3 V=normalize(vViewPosition),N=normal,R=reflect(-V,N);float nv=max(dot(N,V),0.),fr=pow(1.-nv,3.);
 vec3 base=diffuseColor.rgb;float gl=1.-roughnessFactor;
-// a small studio that travels with the fighter, so it never sinks into a dark arena
-float key=max(0.,dot(N,normalize(vec3(.38,.78,.5)))*.8+.2),sky=N.y*.5+.5;
-vec3 lit=base*(key*key*vec3(1.08,1.12,1.2)*.55+sky*vec3(.12,.17,.27)+.04);
-float bx=smoothstep(.80,.97,dot(R,normalize(vec3(.45,.72,.52)))),by=smoothstep(.55,.9,dot(R,normalize(vec3(-.55,.45,.15))));
-vec3 f0=mix(vec3(.05),base*1.4+.12,metalnessFactor);
-lit+=(bx*vec3(1.,1.04,1.1)*.9+by*uRimA*.5)*f0*gl*(1.6+fr*2.);
-float edge=pow(1.-nv,2.6)*vInfo.z;
-lit+=uRimA*edge*smoothstep(-.15,.75,-N.x*.85+N.y*.45)*1.15;
-lit+=uRimB*edge*smoothstep(.1,.95,N.x*.9+N.y*.1)*.38;
+// a small studio that travels with the fighter, painted in three flat values: shadow, body colour, light
+float nl=dot(N,normalize(vec3(.30,.66,.58))),sky=N.y*.5+.5;
+float band=.17+.34*smoothstep(-.04,.05,nl)+.50*smoothstep(.55,.63,nl);
+vec3 lit=base*(band*vec3(1.05,1.09,1.18)+sky*vec3(.035,.06,.11));
+lit*=.74+.36*smoothstep(.1,1.75,vBind.y);
+float bx=smoothstep(.86,.95,dot(R,normalize(vec3(.45,.72,.52)))),by=smoothstep(.62,.86,dot(R,normalize(vec3(-.55,.45,.15))));
+vec3 f0=mix(vec3(.04),base+.08,metalnessFactor);
+lit+=(bx*vec3(1.,1.04,1.1)*.55+by*uRimA*.22)*f0*gl*(1.3+fr);
+float edge=smoothstep(.42,.80,1.-nv)*vInfo.z;
+lit+=uRimA*edge*smoothstep(.0,.6,-N.x*.85+N.y*.45)*.55;
+lit+=uRimB*edge*smoothstep(.3,.9,N.x*.9+N.y*.1)*.14;
 totalEmissiveRadiance+=lit*uStudio;
 float live=uPower*(1.-broke*(.75+.25*step(.45,dn(vec3(uTime*9.,float(slot),0.)))));
 if(lay>4.5)totalEmissiveRadiance+=vec3(1.,.42,.1)*burn*1.1;

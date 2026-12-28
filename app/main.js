@@ -7,7 +7,8 @@ import { snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
 import { onPainted, settle, liveHero } from './render/hero.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
-import { joinDuel, view, mirror } from './duel.js';
+import { joinDuel, findDuels, view, mirror } from './duel.js';
+import { createNetworkView } from './dungeon.js';
 import { ground, scenery, setNight } from './render/scene.js';
 import { camera, sky, haze, post, turned, radar, tower, dataNode, cubes, dial, terminal } from './render/overworld.js';
 import { paintBattle, paintHud } from './render/battle.js';
@@ -17,7 +18,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,INK='#33121f';
 // ---------- Rules
 // Painted portraits, for the places a Hexling is shown large. Sprites are used everywhere else.
 const painted=k=>`app/art/${k}.webp`;
-const fresh=()=>({v:1,streets:0,hero:null,frame:'runner',parts:{...STOCK},ownP:{stock:[...SLOTS]},own:{dart:3,bollard:1,puddle:1,espresso:1,lamp:1,sweep:1,roadworks:1},deck:['dart','bollard','puddle','espresso','lamp','sweep'],xp:0,m:0,seen:{},got:{},fights:0,wins:0,secs:0,boost:0,snd:1,ar:0,bits:{},bug:{},lv:{},energy:0,day:'',today:0,traderDay:'',traderUntil:0});
+const fresh=()=>({v:1,streets:0,hero:null,frame:'runner',parts:{...STOCK},ownP:{stock:[...SLOTS]},own:{dart:3,bollard:1,puddle:1,espresso:1,lamp:1,sweep:1,roadworks:1},deck:['dart','bollard','puddle','espresso','lamp','sweep'],xp:0,m:0,seen:{},got:{},fights:0,wins:0,secs:0,boost:0,snd:1,ar:0,bits:{},bug:{},lv:{},energy:0,day:'',today:0,traderDay:'',traderUntil:0,net:{}});
 const lvl=k=>S.lv[k]||1,upc=k=>cost(k)*lvl(k),pw=(k,d,l=lvl(k))=>scale(d,l),desc=(k,l=lvl(k))=>describe(k,l);
 let S=fresh();const hot=window.claude?.hot;
 function load(d){try{const j=d?.v?d:JSON.parse(localStorage.getItem('gridwalkers')||'null');if(j?.v===1){let q=j;if(ST.hexwall&&isOld(j)){if(!localStorage.getItem('gridwalkers-before-roster'))localStorage.setItem('gridwalkers-before-roster',JSON.stringify(j));q=migrate(j)}S={...fresh(),...q};S.deck=[...new Set(S.deck.filter(k=>ST[k]))].slice(0,FOLDER);if(!S.deck.length)S.deck=fresh().deck;S.parts=loadout(S.parts);S.ownP={...S.ownP,stock:[...SLOTS]}}}catch{}}
@@ -28,7 +29,7 @@ let AC;function beep(f,t=.08,ty='square',v=.04){if(!S.snd)return;try{AC=AC||new 
 // In the Android app battles turn the screen sideways; a browser tab cannot, and asks the player instead.
 function orientation(s){window.Capacitor?.Plugins?.ScreenOrientation?.lock({orientation:s=='boot'||s=='fight'?'landscape':'portrait'}).catch(()=>{})}
 orientation('map');
-let scr='map';function show(s){scr=s;orientation(s);$('bot').classList.remove('open');for(const i of['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage'])$(i).classList.toggle('on',i==s);if(s=='map'){VAULT=null;hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
+let scr='map';function show(s){scr=s;orientation(s);$('bot').classList.remove('open');for(const i of['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage','net'])$(i).classList.toggle('on',i==s);if(s=='map'){VAULT=null;hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='net')networks.render();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
 function fit(cv){const r=devicePixelRatio>2?2:devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);return[c,w,h]}
 // ---------- City
 // REAL holds a grid built from OpenStreetMap; without it the invented city is used.
@@ -91,6 +92,8 @@ let VAULT=null,SHOP=false;
 function openVault(v){VAULT={post:v,stage:0,hp:null,next:false};show('vault');const wait=v.cd>W.t;$('vt').textContent=spotName(v);$('vd').textContent=wait?`Sealed. It opens again in ${Math.ceil((v.cd-W.t)/60)} min.`:'Three chambers, each harder than the last. Your health carries over. Clear all three for a rare script.';$('venter').disabled=wait}
 function chamber(){const v=VAULT.post;VAULT.next=false;startFight({kind:'mob',k:hexlingFor(zone(v.x,v.y),Math.random()),x:v.x,y:v.y,vault:true});msg(`Chamber ${VAULT.stage+1} of 3.`)}
 $('venter').onclick=chamber;
+// ---------- Networks: a Relay Vault is also a way in to a map the Digitar explores
+let backTo=null;const networks=createNetworkView($('net'),{state:()=>S,save,show,fight:startFight,say:()=>beep(620,.08,'triangle')});$('vnet').onclick=()=>networks.open('sluice');
 // Called after a battle inside a vault; returns the line to add to the result.
 function vaultResult(b){if(b.lost){VAULT=null;return ' The vault threw you out.'}if(VAULT.stage<2){VAULT.stage++;VAULT.hp=b.p.hp;VAULT.next=true;$('rb').textContent=`Chamber ${VAULT.stage+1}`;return ''}
  const k=rareRoll(Math.random());S.own[k]=(S.own[k]||0)+1;VAULT.post.cd=W.t+600;VAULT=null;return ` Vault cleared! Rare script: ${ST[k].n}.`}
@@ -103,7 +106,7 @@ function stepMap(dt){W.t+=dt;let go=dt*3.2;W.mv=W.path.length>0;
 // The camera's facing (degrees clockwise from north): from the compass when there is one, plus any dragging.
 const VIEW={th:0,turn:0,compass:null,ar:false};
 // Which way the courier looks, as seen on screen.
-function heading(dx,dy){if(Math.hypot(dx,dy)<.01)return;const[u,v]=turned(dx,dy,VIEW.th*DEG_);if(Math.abs(u)>Math.abs(v)){W.flip=u>0?1:-1;W.face='s'}else{W.flip=1;W.face=v>0?'':'b'}}
+function heading(dx,dy){if(Math.hypot(dx,dy)<.01)return;const[u,v]=turned(dx,dy,VIEW.th*DEG_);const was=[W.face??'b',W.flip||1];if(Math.abs(u)>Math.abs(v)*(was[0]=='s'?.8:1.25)/* hold a view near the diagonals */){W.flip=u>0?1:-1;W.face='s'}else{W.flip=1;W.face=v>0?'':'b'}if(W.face!=was[0]||W.flip!=was[1]){W.was=was;W.turnAt=W.t}}
 const DEG_=Math.PI/180;
 let cam=null,shown=[];const street=document.createElement('canvas'),REACH=2.5;
 function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.transform=`rotate(${-VIEW.th}deg)`;const t=calm?0:W.t,hour=new Date().getHours(),th=VIEW.th*DEG_;setNight(hour>=19||hour<6);if(VIEW.ar)return drawNav(c,w,h,t,th);cam=camera(w,h);
@@ -122,11 +125,13 @@ function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.tran
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inside(x,y)&&!road(x,y)){put(x,y+.3,c=>scenery(c,0,-T*.3,T,blockAt(x,y),hsh(x,y),t),1)}
  shown=[];
  for(const m of [...targets(),{kind:'me',x:W.x,y:W.y}]){const bob=calm?0:Math.sin(W.t*4+(m.ph||0));
-  if(m.kind=='me'){const key='wren'+(W.face??'b')+(W.mv&&!calm?1:'');put(m.x,m.y,c=>{c.scale(W.flip,1);spr(c,key,0,0,112,{t:W.t})})}
+  if(m.kind=='me'){const k=calm?1:Math.min(1,(W.t-(W.turnAt??-9))/.22),[face,flip]=k<.5?W.was:[W.face??'b',W.flip||1],key='wren'+face+(W.mv&&!calm?1:'');put(m.x,m.y,c=>{c.scale(flip*(.3+.7*Math.abs(2*k-1))/* a turn narrows the figure, then opens on the new view */,1);spr(c,key,0,0,112,{t:W.t})})}
   else{const[u,v]=turned((m.x-W.x)*T,(m.y-W.y)*T,th);if(v<cam.vFar||v>cam.vNear)continue;const[X,Y,s]=cam.project(u,v),tall=m.kind=='depot'?96:76;shown.push({m,X,Y,s,v});
    put(m.x,m.y,c=>drawSpot(c,m,t,tall,m.kind=='mob'&&bob>.4?-3:0),m.kind!='mob')}}
  up.sort((a,b)=>a.v-b.v);for(const o of up)o.draw();
- for(const{m,X,Y,s}of shown){if(s<.6||X<0||X>w)continue;const n=spotName(m).toUpperCase();c.font='800 11px Figtree,sans-serif';c.textAlign='center';const tw=c.measureText(n).width+14,y=Y+6*s;c.fillStyle='#1d3a52e0';c.strokeStyle='#8fe9ff';c.lineWidth=1;c.beginPath();c.roundRect(X-tw/2,y,tw,19,5);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,X,y+14)}
+ for(const{m,X,Y,s}of shown){if(s<.6||X<0||X>w)continue;const n=spotName(m).toUpperCase();c.font='800 11px Figtree,sans-serif';c.textAlign='center';const tw=c.measureText(n).width+14,y=Y+6*s;
+  // a label never covers you: it moves aside of your figure
+  const[mx,my]=cam.project(0,0),x=y+19>my-104&&y<my+4&&Math.abs(X-mx)<tw/2+26?mx+(X<mx?-1:1)*(tw/2+28):X;c.fillStyle='#1d3a52e0';c.strokeStyle='#8fe9ff';c.lineWidth=1;c.beginPath();c.roundRect(x-tw/2,y,tw,19,5);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,x,y+14)}
  tracker();detect()}
 // The three Hexlings closest to you, tappable.
 let trackerKey='';
@@ -195,7 +200,7 @@ $('bAR').onclick=async()=>{$('bot').classList.remove('open');if(S.ar){S.ar=0;sav
  try{await camOn();if(scr=='map')camOff();S.ar=1;tip('AR camera on. Walk to a Hexling, then look around to find it.')}
  catch(e){S.ar=0;tip(e.name=='NotFoundError'?'No camera found on this device. You can still drag to look around.':'Camera access is blocked. Allow the camera for this site in your browser settings. You can still drag to look around.')}save();hud()};
 let E=null;
-function meet(m){camOff();const k=m.k||'hexwall',v=look();E={m,k,yaw:v.yaw+(Math.random()<.5?-1:1)*(45+rnd(50)),pitch:v.pitch-9,lock:0,t:0};L.vx=0;S.seen[k]=1;show('ar');$('at').textContent=`${CR[k].n} is close. Look around to find it.`;beep(420,.2,'triangle');
+function meet(m){camOff();const k=m.k||'hexwall',v=look();E={m,k,yaw:v.yaw+(Math.random()<.5?-1:1)*(45+rnd(50)),pitch:v.pitch-9,lock:0,t:0};L.vx=0;S.seen[k]=1;show('ar');setTimeout(()=>deep?.expect(k,m),400);/* built while you look around, so the battle opens at once */$('at').textContent=`${CR[k].n} is close. Look around to find it.`;beep(420,.2,'triangle');
  if(S.ar)camOn().catch(()=>{if(E)$('at').textContent='The camera didn’t start. Drag to look around instead.'})}
 // Selecting a Hexling boots into the Grid, then battle leaves AR for a flat grid.
 function engage(){const{m,k}=E;E=null;camOff();show('boot');const lines=['> link established',`> target: ${CR[k].n.toLowerCase()}.hex`,`> grid energy ${Math.round(S.energy)}%`,'> jack in'];const el=$('boot-log');el.textContent='';$('boot-face').src=painted(k);$('boot-name').textContent=CR[k].n;
@@ -254,11 +259,11 @@ $('bStreets').onclick=()=>{
 setStreets();
 // ---------- Battle
 let B=null,queue=[],acc=0;const held={};
-function startFight(m){const boss=m.kind=='depot';camOff();
- B=createBattle({seed:crypto.getRandomValues(new Uint32Array(1))[0],kind:boss?'hexwall':m.k,boss,level:level()+(m.vault?VAULT.stage:0),deck:S.deck,levels:S.lv,parts:S.parts,charge:S.boost?Math.max(5,startCharge(S.energy)):startCharge(S.energy)});
+function startFight(m){const boss=m.kind=='depot'||!!m.boss;camOff();
+ B=createBattle({seed:m.seed??crypto.getRandomValues(new Uint32Array(1))[0],kind:boss?'hexwall':m.k,boss,level:m.level??level()+(m.vault?VAULT.stage:0),deck:S.deck,levels:S.lv,parts:S.parts,charge:m.charge??(S.boost?Math.max(5,startCharge(S.energy)):startCharge(S.energy))});if(m.hp!=null)B.p.hp=Math.min(B.p.max,m.hp);
  if(m.vault&&VAULT.hp!=null)B.p.hp=VAULT.hp;
- B.p.frame=S.frame;Object.assign(B,{m,fx:[],sh:0,zone:boss?'depot':zone(Math.round(m.x),Math.round(m.y))});queue=[];acc=0;for(const o of[B.p,...B.en]){o.x=o.c;o.y=o.r;o.fl=0}
- for(const e of B.en)S.seen[e.k]=1;S.boost=0;S.energy=0;save();for(const k in held)held[k]=0;show('fight');hand();msg(boss?'The giant Hex-Wall! Watch for the charge.':`${CR[m.k].n}! ${CR[m.k].d.split('. ').pop()}`);beep(300,.25,'sawtooth')}
+ B.p.frame=S.frame;Object.assign(B,{m,fx:[],sh:0,zone:boss?'depot':m.zone??zone(Math.round(m.x),Math.round(m.y))});queue=[];acc=0;for(const o of[B.p,...B.en]){o.x=o.c;o.y=o.r;o.fl=0}
+ for(const e of B.en)S.seen[e.k]=1;if(!m.net){S.boost=0;S.energy=0}save();for(const k in held)held[k]=0;show('fight');hand();msg(boss?'The giant Hex-Wall! Watch for the charge.':`${CR[m.k].n}! ${CR[m.k].d.split('. ').pop()}`);beep(300,.25,'sawtooth')}
 const msg=t=>$('msg').textContent=t;
 function hand(){$('hand').innerHTML=B.p.folder.map((k,i)=>`<button class="card" data-i="${i}"><img src="${icon(k)}" alt=""><span>${ST[k].n}<small>${ST[k].c} energy${lvl(k)>1?`, L${lvl(k)}`:''}</small></span></button>`).join('')}
 const fx=(x,y,s,c='#fff')=>B.fx.push({x,y,s,c,t:0});
@@ -303,9 +308,9 @@ function stepFight(dt){for(const f of B.fx)f.t+=dt;B.fx=B.fx.filter(f=>f.t<(f.ce
  if(B.done)finish()}
 function finish(){const b=B;B=null;S.fights++;S.secs+=b.t;let t,x,k=b.m.k||'hexwall';if(b.lost){t='Signal lost';x='You were knocked back to the street. The Hexling is still there.'}else{S.wins++;const L=level(),had={...S.bits};let xp=0;for(const[q,c,n]of b.won){xp+=(b.m.kind=='depot'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;if(S.deck.length<FOLDER&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1}S.xp+=xp;const cg=b.won.filter(w=>w[1]),ks=[...new Set(b.won.map(w=>w[0]))];
   t=b.won.map(w=>`${CR[w[0]].n} ${w[1]?'debugged':'deleted'}`).join(', ')+'!';x=ks.map(q=>{const n=S.bits[q],c=cost(q);return `+${n-(had[q]||0)} ${CR[q].n} Bits (${n} of ${c}). `+(n>=c?`You can forge ${ST[q].n} under Crafting. `:'')}).join('')+(cg.length?cg.map(w=>`You got the ${ST[w[0]].n} script. `).join(''):'Use the Debug Script on a dazed Hexling to tame it and get its script. ')+`${xp} XP in ${Math.round(b.t)} seconds.`+(level()>L?` You reached level ${level()}.`:'');const got=[];for(const[q]of b.won){const slot=nextPart(S.ownP,q,Math.random());if(slot){(S.ownP[q]??=[]).push(slot);got.push(partName(q,slot))}}if(got.length)x+=` New Digitar part: ${got.join(' and ')}. Fit it in the Garage.`;W.mobs=W.mobs.filter(m=>m!=b.m);refill()}
- $('rb').textContent='Back to map';if(b.m.vault&&VAULT)x+=vaultResult(b);
+ $('rb').textContent='Back to map';if(b.m.vault&&VAULT)x+=vaultResult(b);backTo=b.m.net?'net':null;if(backTo){const line=networks.finish(b);x=b.lost?line:`${x} ${line}`;$('rb').textContent='Back to the network'}
  save();$('ri').src=`app/art/cut/${k}.webp`;$('ri').className='painted';$('rt').textContent=t;$('rp').textContent=x;$('res').classList.add('on');$('rb').focus()}
-$('rb').onclick=()=>{$('res').classList.remove('on');if(VAULT?.next)return chamber();tip('Tap a street to walk. Tap a Hexling to meet it.');show('map')};
+$('rb').onclick=()=>{$('res').classList.remove('on');if(VAULT?.next)return chamber();if(backTo){backTo=null;return show('net')}tip('Tap a street to walk. Tap a Hexling to meet it.');show('map')};
 // The battle is laid out on a small grid of units and painted at the screen's full resolution.
 const stage=document.createElement('canvas');
 // The 3D battle sits behind the flat canvas, which then only paints the HUD. Without WebGL 2 the flat battle stays.
@@ -313,7 +318,7 @@ let deep=null,deepB=null,drawn=0;
 import('./render3d/stage.js').then(m=>{deep=m.createStage($('b3'),{calm});$('b3').hidden=false}).catch(e=>console.warn('No 3D battle:',e.message));
 // Returns where each fighter's head is, for the tags. `open` is the height that no control covers.
 function drawDeep(dpr){if(deepB!=B){deep.clear();deepB=B;drawn=performance.now()}const n=performance.now(),dt=Math.min(.05,(n-drawn)/1000);drawn=n;
- const v=$('b3'),pad=$('hand').getBoundingClientRect(),top=v.getBoundingClientRect().top;deep.draw(B,dt,v.clientWidth,v.clientHeight,dpr,Math.round(pad.top-top)-24);return deep.heads(B)}
+ const v=$('b3'),top=v.getBoundingClientRect().top,controls=Math.min(...['ram','dp'].map(id=>$(id).getBoundingClientRect().top));deep.draw(B,dt,v.clientWidth,v.clientHeight,dpr,Math.round(controls-top)-9);/* the tiles end above every control */return deep.heads(B)}
 // The message line steps aside once it has been read.
 let noted='',noteAt=0;function note(){const el=$('msg'),t=performance.now();if(el.textContent!=noted){noted=el.textContent;noteAt=t}el.classList.toggle('read',t-noteAt>2600)}
 function drawFight(){const[c,w,h]=fit($('bc'));if(!w)return;const dpr=c.getTransform().a,p=B.p,solid=!!deep?.ready;$('b3').hidden=!solid;$('fight').classList.toggle('deep',solid);$('fight').classList.toggle('over',!!B.over);note();
@@ -333,7 +338,7 @@ for(const[id,part]of[['pHead','head'],['pArm','larm']])$(id).addEventListener('p
 // ---------- Duel: the same screen, fed by the server's battle and our prediction of it
 let D=null;
 function leaveDuel(){if(D){D.leave();D=null}}
-fetch('duel-info').then(r=>r.ok&&r.json()).then(j=>{if(j?.duels)$('bDuel').hidden=false}).catch(()=>{});
+findDuels().then(found=>{if(found)$('bDuel').hidden=false});
 $('bDuel').onclick=()=>{$('ds').textContent='';show('duel')};
 $('join').onclick=()=>{const code=$('room').value.trim();if(!/^[a-z0-9]{1,12}$/i.test(code))return $('ds').textContent='Use 1 to 12 letters or numbers.';leaveDuel();
  D=joinDuel(code,S.deck,{waiting:()=>$('ds').textContent=`Waiting for the other player in room ${code}.`,

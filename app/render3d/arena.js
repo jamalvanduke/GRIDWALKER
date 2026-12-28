@@ -106,7 +106,7 @@ export function createArena(world) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec4 vPond; uniform mat4 uMirror;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xyz; vPond = uMirror * vec4(vAt.x, 0., vAt.z, 1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vAt; varying vec4 vPond; uniform sampler2D uSkin, uPond; uniform vec4 uState[18], uTint[18], uFeet[4]; uniform float uWet, uTime, uCalm;
-      vec4 skin; vec3 lit; float wetHere;
+      vec4 skin; vec3 lit; float wetHere, away;
       float line(float d, float w) { float a = fwidth(d) * .9; return smoothstep(w + a, w - a, abs(d)); }
       float box(vec2 p, vec2 b) { vec2 q = abs(p) - b; return max(q.x, q.y); }`)
       .replace('#include <map_fragment>', `
@@ -116,6 +116,7 @@ export function createArena(world) {
       float side = smoothstep(-.02, .02, vAt.x);                               // 0 yours, 1 theirs
       vec3 hue = mix(vec3(.10, .52, 1.), vec3(1., .07, .10), side), pale = mix(vec3(.50, .88, 1.), vec3(1., .50, .50), side);
       float outer = box(vAt.xz, size * vec2(3., 1.5));
+      away = smoothstep(.02, .7, outer); ground *= 1. - .5 * away;
       if (g.x > 0. && g.x < 6. && g.y > 0. && g.y < 3.) {
         int id = int(floor(g.y)) * 6 + 5 - int(floor(g.x)); vec4 st = uState[id], tn = uTint[id];
         vec2 p = (fract(g) - .5) * size, b = size * .5 - vec2(.045); float d = box(p, b), chamfer = (abs(p.x) + abs(p.y)) - (b.x + b.y - .10); d = max(d, chamfer * .7071);
@@ -152,34 +153,61 @@ export function createArena(world) {
         sum += texture2D(uPond, at).rgb * .28 + texture2D(uPond, at + vec2(.0025, .008)).rgb * .22 + texture2D(uPond, at + vec2(-.0025, .017)).rgb * .18 + texture2D(uPond, at + vec2(.003, -.008)).rgb * .18 + texture2D(uPond, at + vec2(-.003, -.017)).rgb * .14;
         lit += min(sum, vec3(3.)) * (.10 + .42 * wetHere) * (1. - skin.b * .7);
       }
-      totalEmissiveRadiance = lit;`);
+      totalEmissiveRadiance = lit;`)
+      .replace('#include <opaque_fragment>', 'outgoingLight *= 1. - .5 * away;\n#include <opaque_fragment>');
   };
   const floor = add(new THREE.Mesh(keep(new THREE.PlaneGeometry(40, 25.4).rotateX(-Math.PI / 2).translate(0, 0, 5.3)), stone)); floor.receiveShadow = true;
 
-  // ---------- Monitors and consoles. Each entry: x, z, turn, width, height, height off the floor, page.
-  const RING = [[-6.1, -2.7, .85, 1.7, 1.05, .5, 0], [-4.2, -4.6, .42, 2., 1.22, .42, 1], [-1.85, -5.5, .16, 1.35, .7, .38, 5], [.3, -5.8, 0, 1.6, .86, .38, 6], [2.3, -5.5, -.16, 1.15, .66, .38, 4], [4.4, -4.6, -.42, 2., 1.22, .42, 2], [6.2, -2.7, -.85, 1.7, 1.05, .5, 3], [-2.95, -6.5, .25, 1.1, .7, 1.05, 7], [3.35, -6.5, -.25, 1.1, .7, 1.05, 5]];
-  const body = [], glass = [], spin = new THREE.Matrix4(), col = new THREE.Color();
+  // ---------- Monitors and consoles. Each entry: x, z, turn, width, height, height off the floor, page, build, lean.
+  // Builds: 0 flat panel, 1 deep tube set, 2 panel with a small one above, 3 panel with side wings.
+  const RING = [[-5.3, -2.7, .85, 1.35, 1.0, .5, 0, 1, .05], [-3.75, -4.3, .42, 1.8, 1.0, .5, 1, 3, -.03], [-1.75, -5.2, .2, 1.0, .8, .42, 5, 1, .07], [.2, -5.9, 0, 1.9, .8, .55, 6, 2, 0], [2.2, -5.1, -.2, .9, 1.15, .3, 4, 0, -.06], [3.9, -4.4, -.45, 1.6, .9, .55, 2, 1, .04], [5.5, -2.7, -.85, 1.25, 1.2, .45, 3, 2, -.05], [-2.95, -6.5, .25, 1.1, .7, 1.35, 7, 0, -.1], [3.1, -6.5, -.25, .8, .95, 1.2, 5, 3, .09]];
+  const body = [], glass = [], spin = new THREE.Matrix4(), tip = new THREE.Matrix4(), col = new THREE.Color();
   const part = (geo, colour, place, glow = 0) => { // merged parts share one material: colour and glow live in the corners
     const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, c = new Float32Array(n * 3), e = new Float32Array(n); col.set(colour);
     for (let i = 0; i < n; i++) { c.set([col.r, col.g, col.b], i * 3); e[i] = glow; }
     g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(e, 1)); g.applyMatrix4(place); body.push(g);
   };
   const boxAt = (w, h, d, x, y, z, turn = 0) => new THREE.BoxGeometry(w, h, d).rotateX(turn).translate(x, y, z);
-  RING.forEach(([x, z, turn, w, h, y, page], n) => {
+  const rodAt = (r0, r1, h, x, y, z, sides = 10) => new THREE.CylinderGeometry(r0, r1, h, sides).translate(x, y, z);
+  const screen = (w, h, x, y, z, page, seed, place) => {
+    const g = new THREE.PlaneGeometry(w, h).translate(x, y, z), uv = g.attributes.uv, cell = new Float32Array(uv.count * 3);
+    for (let i = 0; i < uv.count; i++) cell.set([page % 4, page >> 2, some(seed, 12)], i * 3);
+    g.setAttribute('aPage', new THREE.BufferAttribute(cell, 3)); g.applyMatrix4(place); glass.push(g);
+  };
+  RING.forEach(([x, z, turn, w, h, y, page, build, lean], n) => {
     spin.makeRotationY(turn).setPosition(x, 0, z);
-    const mid = y + h / 2;
-    part(boxAt(w + .16, h + .16, .1, 0, mid, 0), '#20242d', spin); part(boxAt(w * .7, h * .7, .22, 0, mid, -.14), '#14171e', spin);
-    part(boxAt(w + .16, .035, .13, 0, y + h + .075, .01), '#333945', spin); part(boxAt(.035, .035, .02, w / 2 - .02, y - .045, .055), n % 3 ? '#5dff9a' : '#ff7a3c', spin, 2);
-    const page2 = new THREE.PlaneGeometry(w, h).translate(0, mid, .056), uv = page2.attributes.uv, cell = new Float32Array(uv.count * 3);
-    for (let i = 0; i < uv.count; i++) cell.set([page % 4, page >> 2, some(n, 12)], i * 3);
-    page2.setAttribute('aPage', new THREE.BufferAttribute(cell, 3)); page2.applyMatrix4(spin); glass.push(page2);
-    if (n > 6) { part(boxAt(.07, 1.1, .07, 0, y - .55, -.1), '#1a1d25', spin); return; }
-    // the console under it: a cabinet, a sloped desk, keys and a few lamps
-    part(boxAt(w * .92, y - .14, .62, 0, (y - .14) / 2, .02), '#171a22', spin); part(boxAt(w * 1.02, .06, .74, 0, y - .16, .3, .24), '#262b36', spin);
+    const mid = y + h / 2; // the picture leans a little; its desk stays level
+    tip.makeRotationZ(lean).setPosition(mid * Math.sin(lean), mid * (1 - Math.cos(lean)), 0).premultiply(spin);
+    const rim = build == 1 ? .26 : .12;
+    part(boxAt(w + rim, h + rim, .1, 0, mid, 0), build == 1 ? '#2b2a2c' : '#20242d', tip);
+    if (build == 1) { part(boxAt(w * .8, h * .82, .3, 0, mid, -.2), '#1b1c20', tip); part(boxAt(w * .5, h * .5, .24, 0, mid, -.45), '#121318', tip); part(rodAt(.035, .035, .05, w * .42, y - .09, .05).rotateX(0), '#565c68', tip); }
+    else part(boxAt(w * .7, h * .7, .16, 0, mid, -.11), '#14171e', tip);
+    part(boxAt(w * (build == 1 ? .4 : 1) + rim, .035, .13, 0, y + h + rim / 2 + .012, .01), '#333945', tip);
+    part(boxAt(.035, .035, .02, w / 2 - .02, y - .045, .055), n % 3 ? '#5dff9a' : '#ff7a3c', tip, 2);
+    screen(w, h, 0, mid, .056, page, n, tip);
+    if (build == 2) { part(boxAt(w * .42 + .08, h * .4 + .08, .07, w * .22, y + h + h * .26 + .1, -.02), '#262a34', tip); screen(w * .42, h * .4, w * .22, y + h + h * .26 + .1, .02, (page + 3) % 8, n + 9, tip); }
+    if (build == 3) for (const s of [-1, 1]) { part(boxAt(.2, h * .7, .08, s * (w / 2 + .2), mid - h * .08, .07), '#242934', tip); for (let k = 0; k < 4; k++) part(boxAt(.11, .025, .02, s * (w / 2 + .2), mid - h * .3 + k * .11, .12), k % 2 ? '#5cc4ff' : '#ffb23c', tip, .7); }
+    if (n > 6) { part(boxAt(.07, 1.4, .07, 0, y - .7, -.1), '#1a1d25', spin); return; }
+    // the desk under it, in the same spirit as its screen
+    if (build == 2) { for (const s of [-1, 1]) part(boxAt(.09, y, .5, s * w * .4, y / 2, -.02), '#171a22', spin); }
+    else if (build == 3) { part(rodAt(.14, .3, y, 0, y / 2, -.05, 8), '#171a22', spin); }
+    else part(boxAt(w * (build == 1 ? 1.05 : .8), y - .14, .62, 0, (y - .14) / 2, .02), '#171a22', spin);
+    part(boxAt(w * 1.02, .06, .74, 0, y - .16, .3, .24), '#262b36', spin);
     for (let i = 0; i < 9; i++) part(boxAt(w * .072, .03, .1, (i - 4) * w * .085, y - .125 - (i % 2) * .028, .3 + (i % 2) * .13, .24), '#3b4250', spin);
     for (let i = 0; i < 4; i++) part(boxAt(.05, .03, .04, w * (.3 + i * .05), y - .07, .13, .24), ['#ffb23c', '#5dff9a', '#ff4a4a', '#5cc4ff'][(i + n) % 4], spin, some(n, i) > .35 ? 1.6 : .1);
-    part(boxAt(w * .3, .05, .02, -w * .25, y * .45, .34), '#5cc4ff', spin, .22);
   });
+  // the middle distance, between the board and the desks: posts, a cable drum, cases, an aerial
+  spin.identity();
+  for (const [x, h] of [[-4.05, .95], [-2.5, .5], [-.85, .34], [1.15, .42], [2.8, .62], [4.2, 1.05]]) { const z = -2.55 - some(x * 9 | 0, 3) * .4; part(rodAt(.045, .075, h, x, h / 2, z, 7), '#171b25', spin); part(rodAt(.062, .062, .05, x, h + .02, z, 8), x < 0 ? '#3aa8ff' : '#ff5a6a', spin, 1.3); part(rodAt(.16, .19, .05, x, .03, z, 9), '#1d222d', spin); }
+  part(rodAt(.34, .34, .42, 0, 0, 0, 14).rotateZ(Math.PI / 2).translate(-3.4, .34, -3.3), '#1a1e28', spin); for (const s of [-.24, .24]) part(rodAt(.42, .42, .05, 0, 0, 0, 16).rotateZ(Math.PI / 2).translate(-3.4 + s, .42, -3.3), '#2a303c', spin);
+  for (const [x, y, z, w, h, turn] of [[3.3, 0, -3.2, .7, .32, -.3], [3.42, .32, -3.22, .45, .22, .2], [.55, 0, -3.5, .5, .2, .5], [-1.5, 0, -3.7, .9, .16, -.15]]) { part(new THREE.BoxGeometry(w, h, w * .7).rotateY(turn).translate(x, y + h / 2, z), '#1b202b', spin); part(new THREE.BoxGeometry(w * 1.03, .025, w * .72).rotateY(turn).translate(x, y + h * .8, z), '#3a4352', spin); }
+  part(rodAt(.02, .025, 1.5, 4.75, .75, -3.4, 6), '#222835', spin); for (let k = 0; k < 4; k++) part(boxAt(.34 - k * .06, .018, .018, 4.75, .8 + k * .2, -3.4), '#2c3444', spin); part(rodAt(.03, .03, .05, 4.75, 1.52, -3.4, 6), '#ff5a4a', spin, 2);
+  // the near ground: dark kit at both front corners, to look past
+  for (const s of [-1, 1]) {
+    part(new THREE.BoxGeometry(.6, .5, .7).rotateY(s * .35).translate(s * 3.92, .25, .75), '#0b0d13', spin); part(new THREE.BoxGeometry(.62, .03, .72).rotateY(s * .35).translate(s * 3.92, .5, .75), '#1d2330', spin);
+    part(rodAt(.05, .08, 1.7 + s * .25, s * 4.3, (1.7 + s * .25) / 2, -.6, 7), '#090b10', spin); part(boxAt(.3, .07, .14, s * 4.2, 1.7 + s * .25, -.6), '#141924', spin); part(boxAt(.2, .02, .1, s * 4.18, 1.655 + s * .25, -.6), s < 0 ? '#3aa8ff' : '#ff5a6a', spin, 1.2);
+    part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s * 4.6, .05, 2.6), new THREE.Vector3(s * 3.75, .06, 1.9), new THREE.Vector3(s * 3.55, .04, .9), new THREE.Vector3(s * 3.9, .04, -.3)]), 18, .05, 6), '#07090d', spin);
+  }
   // server racks at the far sides, crates, and cables along the floor
   spin.identity();
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (6.9 + i * 1.3), z = -5.2 - i * .7; part(boxAt(1.1, 2.6, .9, x, 1.3, z), '#12151c', spin); for (let k = 0; k < 9; k++) part(boxAt(.06, .03, .02, x - s * (.35 - some(k, i) * .5), .3 + k * .25, z + .46), some(k, i + 5) > .6 ? '#ffb23c' : '#4affb0', spin, 1.1); }

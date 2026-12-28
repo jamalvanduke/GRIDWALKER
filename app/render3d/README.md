@@ -3,6 +3,8 @@
 `stage.js` owns the renderer, camera, lights, quality and the frame; everything else plugs into it. `app/main.js` loads it
 on demand. Without WebGL 2, while the phone has taken the graphics away, or after an error, the flat battle in
 `app/render/battle.js` is drawn instead.
+A software renderer also gets the flat battle (its frames take seconds and can crash the tab); `localStorage['gridwalkers-3d']='1'`
+forces 3D there, as `tests/smoke.py` does once.
 
 Coordinates: metres. Tile (l, r) from the rules has its centre at `world.at(l, r)`. The player side is
 -x and the enemy side is +x; lane 0 is at the back (-z), lane 2 at the front (+z); y is up. A tile is
@@ -17,7 +19,7 @@ Coordinates: metres. Tile (l, r) from the rules has its centre at `world.at(l, r
 | `hexling.js` | `createHexling(world, kind, state)` returning a unit (`state.boss`, `state.clone`), `prepareHexling(kind, state)` | the creatures |
 | `fx.js` | `createFx(world)` returning `{ update(B, dt, t), event(v, B) }` | shots, scripts, hits, tile damage, capture |
 
-The HUD (health, tags, RAM Bar, banners) is `paintHud()` in `app/render/battle.js`, drawn on the flat canvas on top.
+The HUD (health and parts top left, rival plates top right, RAM Bar, banners) is `paintHud()` in `app/render/battle.js`, drawn on the flat canvas on top.
 
 ## Units
 `{ group, height, update(state, dt, t), act(name, opts), anchor(name), linger, dispose() }`

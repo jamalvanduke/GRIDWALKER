@@ -18,14 +18,15 @@ export function createProps(world) {
     ice: [[0, 0, .95, 0], [.27, .1, .6, -.35], [-.27, .06, .68, .3], [.1, .27, .5, -.1], [-.12, -.26, .55, .12]].map(([x, z, h, a]) => paint(new THREE.ConeGeometry(.15, h, 5).translate(0, h / 2, 0).rotateZ(a).translate(x, 0, z), '#9fe9ff')),
     barrier: [cyl(.07, .1, .95, '#26364c', .48, 10), cyl(.085, .085, .1, '#7ff0ff', .72, 10), cyl(.085, .085, .06, '#7ff0ff', .42, 10), cyl(.14, .18, .08, '#1a2434', .04, 10)],
     girder: [box(.2, 1.5, .2, '#ffb52e'), box(.215, .16, .215, '#15181f', 0, .45), box(.215, .16, .215, '#15181f', 0, .1), box(.215, .16, .215, '#15181f', 0, -.25), cyl(.0, .15, .4, '#cfd8e4', 0, 8).rotateX(Math.PI).translate(0, -.9, 0)],
-    shard: [box(1, .12, 1, '#33425f'), box(1.02, .03, 1.02, '#a8380c', 0, -.05)]
+    shard: [box(1, .12, 1, '#33425f'), box(1.02, .03, 1.02, '#a8380c', 0, -.05)],
+    rubble: [cyl(.5, .42, .2, '#31436a', 0, 5), cyl(.42, .3, .14, '#0e1420', -.17, 5), cyl(.425, .425, .025, '#c0480f', -.1, 5)] // a broken corner of tile
   };
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .25, roughness: .45, emissive: '#ffffff', emissiveIntensity: .16, side: THREE.DoubleSide, flatShading: true });
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .3, emissive: '#ff5a1a', emissiveIntensity: .05 });
-  const ice = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .1, roughness: .12, emissive: '#3ac8ff', emissiveIntensity: .35, transparent: true, opacity: .72, flatShading: true, depthWrite: false });
-  const MANY = { shard: DEBRIS, link: 64 };
+  const ice = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .1, roughness: .12, emissive: '#3ac8ff', emissiveIntensity: .2, transparent: true, opacity: .46, flatShading: true, depthWrite: false });
+  const MANY = { shard: DEBRIS, link: 64, rubble: 72 };
   for (const [name, list] of Object.entries(shapes)) {
-    const count = MANY[name] || 10, mesh = new THREE.InstancedMesh(mergeGeometries(list), name == 'shard' ? stone : name == 'ice' ? ice : material, count);
+    const count = MANY[name] || 10, mesh = new THREE.InstancedMesh(mergeGeometries(list), name == 'shard' || name == 'rubble' ? stone : name == 'ice' ? ice : material, count);
     mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.layers.enable(world.MIRROR ?? 1); world.scene.add(mesh); kinds[name] = mesh;
   }
   const bits = Array.from({ length: DEBRIS }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, b: 0, va: 0, vb: 0, s: .1, flat: 1, sink: false })); let next = 0;
@@ -50,7 +51,7 @@ export function createProps(world) {
         if (q.life <= 0) continue;
         q.life -= dt; q.vy -= 9.5 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.a += q.va * dt; q.b += q.vb * dt;
         if (!q.sink && q.y < q.s * .3 && q.vy < 0) { q.y = q.s * .3; q.vy *= -.32; q.vx *= .5; q.vz *= .5; q.va *= .4; q.vb *= .4; }
-        const s = q.s * Math.min(1, q.life * 4); show('shard', q.x, q.y, q.z, q.a, q.b, 0, s, s * q.flat, s * .8);
+        const s = q.s * Math.min(1, q.life * 4); if (q.s > .12) show('rubble', q.x, q.y, q.z, q.a, q.b, 0, s * 1.2, s * q.flat * .7, s); else show('shard', q.x, q.y, q.z, q.a, q.b, 0, s, s * q.flat, s * .8);
       }
       for (const n in kinds) { const m = kinds[n]; m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; }
     },

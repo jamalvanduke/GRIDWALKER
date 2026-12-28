@@ -20,24 +20,31 @@ export function createPost(renderer) {
     void main() { gl_FragColor = vec4((texture2D(map, vUv).rgb * 4. + texture2D(map, vUv + px).rgb + texture2D(map, vUv - px).rgb + texture2D(map, vUv + vec2(px.x, -px.y)).rgb + texture2D(map, vUv - vec2(px.x, -px.y)).rgb) / 8., 1.); }`, { map: { value: null }, px: { value: px } });
   const up = pass(`uniform sampler2D map; uniform vec2 px; uniform float k;
     void main() { vec3 c = vec3(0.); for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) c += texture2D(map, vUv + vec2(x, y) * px).rgb * (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); gl_FragColor = vec4(c / 16. * k, 1.); }`, { map: { value: null }, px: { value: px }, k: { value: 1 } }, THREE.AdditiveBlending);
-  const last = pass(`uniform sampler2D map, glow; uniform float k, dim, hurt, seed; uniform vec3 lift;
+  const last = pass(`uniform sampler2D map, glow; uniform float k, dim, hurt, seed; uniform vec3 lift, hero;
     vec3 film(vec3 v) { // the filmic curve three.js calls ACES
       v = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777) * v;
       v = (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .4329510) + .238081);
       return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * v, 0., 1.);
     }
     void main() {
-      vec3 c = clamp(texture2D(map, vUv).rgb, 0., 60.) + texture2D(glow, vUv).rgb * k; // an endlessly bright pixel would come out black
+      vec2 me = (vUv - hero.xy) * vec2(hero.z / .13, 1. / .24); float guard = exp(-dot(me, me)); // round the hero, less glow and softer flashes
+      vec3 c = clamp(texture2D(map, vUv).rgb, 0., 60.); // an endlessly bright pixel would come out black
+      c /= 1. + guard * .45 * max(0., max(c.r, max(c.g, c.b)) - .7);
+      c += texture2D(glow, vUv).rgb * k * (1. - .7 * guard);
+      float guardDim = 1. - .6 * guard;                                  // a held close-up dims the room round him
       vec2 q = vUv - vec2(.5, .47); float edge = smoothstep(.28, .82, length(q * vec2(1., .86)));
       c *= 1. - edge * .62;
-      c = film(c * 1.25) * (1. - dim);
+      c = film(c * .9) * (1. - dim * guardDim);
       float l = dot(c, vec3(.3, .59, .11));
       c = mix(vec3(l), c, 1.12) + lift * (1. - l) * (1. - l);          // richer colour, tinted shadows
       c = mix(c, vec3(.85, .06, .07), hurt * smoothstep(.34, .8, length(q)));
       c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c));
+      float top = dot(c, vec3(.299, .587, .114));                       // highlights roll off and never reach white
+      if (top > .74) c *= (.74 + .18 * (1. - exp(-(top - .74) / .18))) / top;
+      c = min(c, vec3(.97));
       c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + seed) * 43758.5453) - .5) / 255.; // no banding in the dark
       gl_FragColor = vec4(c, 1.);
-    }`, { map: { value: null }, glow: { value: null }, k: { value: .5 }, dim: { value: 0 }, hurt: { value: 0 }, seed: { value: 0 }, lift: { value: new THREE.Vector3(.004, .006, .014) } });
+    }`, { map: { value: null }, glow: { value: null }, k: { value: .5 }, dim: { value: 0 }, hurt: { value: 0 }, seed: { value: 0 }, lift: { value: new THREE.Vector3(.004, .006, .014) }, hero: { value: new THREE.Vector3(-9, -9, 2) } });
   const run = (material, from, to) => { material.uniforms.map.value = from.texture; px.set(1 / from.width, 1 / from.height); quad.material = material; renderer.setRenderTarget(to); quad.render(renderer); };
   const free = () => { scene?.dispose(); mips.forEach(m => m.dispose()); scene = null; mips = []; };
   return {
@@ -51,7 +58,7 @@ export function createPost(renderer) {
         for (let i = 1; i < STEPS; i++) run(down, mips[i - 1], mips[i]);
         for (let i = STEPS - 1; i > 0; i--) { up.uniforms.k.value = .9; run(up, mips[i], mips[i - 1]); }
       }
-      last.uniforms.glow.value = this.bloom ? mips[0].texture : null; last.uniforms.k.value = this.bloom ? .34 : 0;
+      last.uniforms.glow.value = this.bloom ? mips[0].texture : null; last.uniforms.k.value = this.bloom ? .28 : 0;
       run(last, scene, null); renderer.autoClear = auto;
     },
     free, dispose() { free(); quad.dispose(); for (const m of [bright, down, up, last]) m.dispose(); }

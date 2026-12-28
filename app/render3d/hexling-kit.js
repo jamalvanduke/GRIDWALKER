@@ -310,8 +310,8 @@ export function decals(size, front, side) {
 let blank;
 const none = () => { if (!blank) { blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; } return blank; };
 
-const SWAY = `
-  { float gh = fract(sin(floor(position.y * 24.) * 12.9898 + floor(uT * 15.) * 78.233) * 43758.5453); if (gh > .7) transformed.z += uGlitch * (gh - .85) * 3.; }
+export const SWAY = `
+  { float gh = fract(sin(floor(position.y * 24.) * 12.9898 + floor(uT * 15.) * 78.233) * 43758.5453); if (gh > .7 && position.z < uFace) transformed.z += uGlitch * (gh - .85) * 3.; }
   float ph = aFx.w + position.y * 3.;
   transformed += (vec3(sin(uT * 1.9 + ph), sin(uT * 2.6 + ph * 1.3) * .35, cos(uT * 1.5 + ph)) * .45 * uWind + uLag) * aFx.x;`;
 /** Uniforms shared by both materials of one creature. */
@@ -319,19 +319,19 @@ export const uniforms = def => ({
   uT: { value: 0 }, uWind: { value: 1 }, uLag: { value: new THREE.Vector3() }, uDetail: { value: detailMaps() }, uScale: { value: def.grain || 2.2 },
   uPaint: { value: def.paint?.tex || none() }, uSize: { value: def.paint?.size || 1 }, uGlow: { value: new THREE.Color(def.glow || '#fff') }, uPower: { value: 1 }, uNoFlash: { value: def.noFlash ?? -9 }, uH: { value: def.tall || 1.3 },
   uGlitch: { value: 0 }, uFlash: { value: 0 }, uTint: { value: new THREE.Color('#fff') }, uCharge: { value: 0 }, uGone: { value: 0 }, uLight: { value: new THREE.Color('#fff') }, uRise: { value: 0 },
-  uRimA: { value: new THREE.Color(def.rimA || '#7fc4ff') }, uRimB: { value: new THREE.Color(def.rimB || '#ff5f8a') }, uRimK: { value: def.rim ?? 1 }
+  uRimA: { value: new THREE.Color(def.rimA || '#7fc4ff') }, uRimB: { value: new THREE.Color(def.rimB || '#ff5f8a') }, uRimK: { value: def.rim ?? 1 }, uFace: { value: def.face ?? 99 } // nothing in front of uFace is torn: a face must stay readable
 });
 export function solidMaterial(u) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aMat, aFx; uniform float uT, uWind, uGlitch; uniform vec3 uLag; varying vec4 vMat; varying vec2 vFx; varying vec3 vBind, vNb; varying mat3 vRot;`)
+      attribute vec4 aMat, aFx; uniform float uT, uWind, uGlitch, uFace; uniform vec3 uLag; varying vec4 vMat; varying vec2 vFx; varying vec3 vBind, vNb; varying mat3 vRot;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vMat = aMat; vFx = aFx.yz; vBind = position; vNb = normal; vRot = normalMatrix * mat3(skinMatrix);${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
-      uniform sampler2DArray uDetail; uniform sampler2D uPaint; uniform float uNoFlash, uScale, uSize, uPower, uFlash, uCharge, uGone, uRise, uRimK, uH, uT;
+      uniform sampler2DArray uDetail; uniform sampler2D uPaint; uniform float uNoFlash, uScale, uSize, uPower, uFlash, uCharge, uGone, uRise, uRimK, uH, uT, uFace;
       uniform vec3 uGlow, uTint, uLight, uRimA, uRimB; varying vec4 vMat; varying vec2 vFx; varying vec3 vBind, vNb; varying mat3 vRot;
       float hash3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }`)
       .replace('#include <color_fragment>', `
@@ -347,7 +347,7 @@ export function solidMaterial(u) {
         vec4 pa = texture2D(uPaint, a + vec2(0., .5)) * wf + texture2D(uPaint, b + vec2(0., .5)) * ws; base = base * (1. - pa.a) + pa.rgb;
         lit += (texture2D(uPaint, a).rgb * wf + texture2D(uPaint, b).rgb * ws) * 1.7;
       }
-      if (layer == 11.) { // broken picture: rows of the wrong colour slide over the coat
+      if (layer == 11. && vBind.z < uFace) { // broken picture: rows of the wrong colour slide over the coat
         float row = floor(vBind.y * 52.), h = hash3(vec3(row, 3., 7.)), run = floor(vBind.z * 6. + h * 17. - uT * (h - .5) * 5.), n = hash3(vec3(row, run, 1.));
         vec3 teal = vec3(.07, .85, .78), violet = vec3(.32, .13, .8), rose = vec3(1., .2, .5);
         base = mix(base, dt.b > .55 ? mix(base, violet, .65) : base, .8); if (n > .8) { base = mix(base, n > .93 ? teal : n > .87 ? violet : rose, .85); lit += (n > .93 ? teal : rose) * (n > .93 ? .55 : .12); }
@@ -381,7 +381,7 @@ export function clearMaterial(u) {
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
-      attribute vec4 aMat, aFx; attribute vec3 color; uniform float uT, uWind, uGlitch; uniform vec3 uLag; varying vec4 vMat, vFx; varying vec3 vC, vN, vV, vB; varying vec2 vU;
+      attribute vec4 aMat, aFx; attribute vec3 color; uniform float uT, uWind, uGlitch, uFace; uniform vec3 uLag; varying vec4 vMat, vFx; varying vec3 vC, vN, vV, vB; varying vec2 vU;
       void main() {
         #include <beginnormal_vertex>
         #include <skinbase_vertex>
@@ -414,6 +414,7 @@ export function clearMaterial(u) {
         } else if (kind < 4.5) { c = vC * vMat.z * pow(max(0., 1. - vU.y), 1.6) * (.35 + .65 * pow(abs(dot(n, v)), .6)) * uPower; a = 0.; // light rising from the floor
         } else { // jelly: thin blue glass, gold edge, lightning crawling through it
           float ang = vU.x * 18., z1 = n2(vec2(ang + uT * .5, vU.y * 7. - uT * .3)) + .5 * n2(vec2(ang * 2.3, vU.y * 15. + uT * .8)), crack = pow(max(0., 1. - abs(z1 - .75) * 14.), 2.), pulse = .55 + .45 * sin(uT * 3. + vU.y * 6.);
+          crack *= 1. - .85 * smoothstep(.55, .9, nv); // clear in the middle, so the heart inside reads
           c = mix(vec3(.04, .08, .18), vec3(.16, .27, .5), pow(1. - nv, 1.5)) + vec3(1., .72, .18) * (pow(1. - nv, 4.) * .8 + crack * (.8 + uCharge * .9) * pulse * uPower) + vec3(1.) * pow(max(0., dot(reflect(-v, n), normalize(vec3(-.5, .75, .45)))), 40.) * .7;
           a = mix(vFx.y, .85, max(pow(1. - nv, 3.), crack));
         }
@@ -430,7 +431,7 @@ export function wireMaterial(u, ink) {
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
-      attribute vec4 aMat, aFx; uniform float uT, uWind, uGlitch; uniform vec3 uLag, uShift; varying vec3 vN, vV, vB, vNb; varying float vHot;
+      attribute vec4 aMat, aFx; uniform float uT, uWind, uGlitch, uFace; uniform vec3 uLag, uShift; varying vec3 vN, vV, vB, vNb; varying float vHot;
       void main() {
         #include <beginnormal_vertex>
         #include <skinbase_vertex>

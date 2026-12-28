@@ -65,7 +65,7 @@ export function createPools(world) {
     const i = nextSpark; nextSpark = (nextSpark + 1) % SPARKS;
     const color = paint(hue), gain = o.gain ?? 1;
     sparks.put('p0', i, x, y, z); sparks.put('v0', i, vx, vy, vz); sparks.put('col', i, color.r * gain, color.g * gain, color.b * gain);
-    sparks.put('a', i, now.value + (o.delay || 0), o.life ?? .5, o.size ?? .03, o.shape ?? 0); sparks.put('b', i, o.g ?? 0, o.drag ?? 2, o.stretch ?? .04, o.hot ?? 1);
+    sparks.put('a', i, now.value + (o.delay || 0), o.life ?? .5, o.size ?? .03, o.shape ?? 0); sparks.put('b', i, o.g ?? 0, o.drag ?? 2, o.stretch ?? .04, o.hot ?? .55);
   }
   /** n sparks thrown out of a point. dir leans them one way; up lifts them. */
   function burst(p, n, hue, o = {}) {
@@ -73,22 +73,22 @@ export function createPools(world) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, z = rnd(1), r = Math.sqrt(1 - z * z), s = speed * (.25 + Math.random() * .75);
       spark(p.x + rnd(o.spread || 0), Math.max(.03, p.y + rnd(o.spread || 0)), p.z + rnd(o.spread || 0), Math.cos(a) * r * s + (o.dx || 0) * speed * Math.random(), Math.abs(z) * s * (o.up ?? 1) + (o.lift || 0) * Math.random(), Math.sin(a) * r * s * .8, Array.isArray(hue) ? hue[i % hue.length] : hue,
-        { life: (o.life ?? .6) * (.5 + Math.random() * .7), size: (o.size ?? .03) * (.6 + Math.random() * .8), shape: o.shape, g: o.g ?? 7, drag: o.drag ?? 2.2, stretch: o.stretch ?? .045, hot: o.hot ?? 1, delay: (o.delay || 0) + Math.random() * (o.over || 0), gain: o.gain });
+        { life: (o.life ?? .6) * (.5 + Math.random() * .7), size: (o.size ?? .03) * (.6 + Math.random() * .8), shape: o.shape, g: o.g ?? 7, drag: o.drag ?? 2.2, stretch: o.stretch ?? .045, hot: o.hot ?? .55, delay: (o.delay || 0) + Math.random() * (o.over || 0), gain: o.gain });
     }
   }
 
   // ---------- Decals. a: birth, life (or 0 for held), shape, seed. b: scale at start and end, ease, strength
   const decals = pool(world, DECALS + HELD, { p0: 3, right: 3, up: 3, vel: 3, col: 3, a: 4, b: 4 }, `
-    uniform float now; attribute vec3 p0, right, up, vel, col; attribute vec4 a, b; varying vec2 q_; varying vec3 c; varying float k, shape, seed, gain, ratio;
+    uniform float now; attribute vec3 p0, right, up, vel, col; attribute vec4 a, b; varying vec2 q_; varying vec3 c; varying float k, shape, seed, gain, ratio, age;
     void main() {
       float t = now - a.x; q_ = position.xy; c = col; shape = a.z; seed = a.w; gain = b.w;
-      bool held = a.y < 0.; k = held ? b.z : t / max(a.y, .001);
+      bool held = a.y < 0.; age = held ? .09 : t; k = held ? b.z : t / max(a.y, .001);
       if (gain <= 0. || (!held && (t < 0. || k >= 1.))) { gl_Position = vec4(2., 2., 2., 1.); return; }
       float grow = held ? 1. : mix(b.x, b.y, 1. - pow(1. - k, b.z));
       ratio = length(right) / max(length(up), .001);
       gl_Position = projectionMatrix * viewMatrix * vec4(p0 + vel * (held ? 0. : t) + (right * position.x + up * position.y) * grow, 1.);
     }`, `
-    uniform float now, calm; varying vec2 q_; varying vec3 c; varying float k, shape, seed, gain, ratio;
+    uniform float now, calm; varying vec2 q_; varying vec3 c; varying float k, shape, seed, gain, ratio, age;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
     void main() {
@@ -141,8 +141,11 @@ export function createPools(world) {
         core = max(hand, hour) + smoothstep(.02, .0, abs(d - .95)) * .4; i *= step(d, 1.); }
       else { // floor: light spilled over nearby tiles, brightest where their faces are
         i = pow(max(0., 1. - d), 1.7) * out_ * .55; core = 0.; }
-      vec3 light = c * i + mix(c, vec3(1.), .62) * core * 1.35;
-      gl_FragColor = vec4(light * gain, 0.);
+      float fresh = 1. - smoothstep(.075, .11, age);
+      vec3 light = (c * i + mix(c, vec3(1.), .25 + .37 * fresh) * core * (.6 + .75 * fresh)) * gain;
+      float peak = max(light.r, max(light.g, light.b));
+      if (peak > .85) light *= (.85 + (peak - .85) * .25) / peak; // too bright keeps its hue instead of going white
+      gl_FragColor = vec4(light, 0.);
     }`, { now, calm: { value: world.calm ? 1 : 0 } }, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   let nextDecal = 0, held = 0, wasHeld = 0;
   function write(i, p, right, up, hue, a0, a1, a2, a3, b0, b1, b2, b3, vel) {

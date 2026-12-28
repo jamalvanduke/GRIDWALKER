@@ -290,7 +290,7 @@ test('in a duel, freezes and stuns are short and cannot be chained', () => {
 });
 test('the depot boss is a tougher Hex-Wall', () => {
   const s = createBattle({ seed: 1, kind: 'hexwall', deck, boss: true }), usual = createBattle({ seed: 1, kind: 'hexwall', deck });
-  assert.ok(s.en[0].boss && s.en[0].max > usual.en[0].max * 1.3 && BOSS.moves.includes('stampede'));
+  assert.ok(s.en[0].boss && s.en[0].max > usual.en[0].max && BOSS.moves.includes('stampede'));
 });
 
 test('a struck tile cracks, breaks when stepped off, blocks steps, then repairs itself', () => {

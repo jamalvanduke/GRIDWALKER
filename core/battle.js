@@ -67,7 +67,7 @@ export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost =
   const kinds = [kind];
   if (!boss && level > 2 && rand(s) < .45) kinds.push(pick(s, ['hextether', 'hexchrono', 'hexburst'].filter(k => k != kind)));
   s.en = kinds.map((k, i) => {
-    const hp = Math.round(CR[k].hp * HP_SCALE * (boss ? BOSS.hp : i ? .6 : 1) * (1 + (level - 1) * .06));
+    const hp = Math.round(CR[k].hp * HP_SCALE * (boss ? BOSS.hp : i ? .6 : 1) * (1 + (level - 1) * .02));
     return { ...hexling(i + 1, k, i ? 0 : 1, i ? 0 : 1, hp), level, at: .6 + i, ...boss && { boss } };
   });
   const frame = parts ? SETS[loadout(parts).legs].legs.hp : 0;

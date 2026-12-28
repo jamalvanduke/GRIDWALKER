@@ -6,6 +6,7 @@ import { buildBody, proportions, BONE, side } from './digitar-body.js';
 import { FRAMES, BUILD } from './digitar-frames.js';
 import { armourMaterial, ghostMaterial, lightMaterial } from './digitar-skin.js';
 import { createMover } from './digitar-move.js';
+import { outlineMaterial } from './digitar-outline.js';
 
 export { FRAMES };
 const ECHOES = 4, ECHO_LIFE = .34;
@@ -27,6 +28,7 @@ export function createDigitar(world, { parts, rival = false, frame = 'runner' } 
   const { material, u } = armourMaterial(rival), same = new THREE.Matrix4();
   const skin = (geometry, mat, sk) => { const m = new THREE.SkinnedMesh(geometry, mat); m.bind(sk, same); m.frustumCulled = false; root.add(m); return m; };
   const mesh = skin(shape.full.geometry, material, skeleton); mesh.receiveShadow = true;
+  const ink = skin(shape.rough.geometry, outlineMaterial(), skeleton); // the contour, from the rougher body to spare triangles
   const glow = shape.full.light && lightMaterial(), light = glow && skin(shape.full.light, glow.material, skeleton); if (light) light.renderOrder = 3;
   // A rougher body casts the shadow and is never seen itself.
   const shade = skin(shape.rough.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), skeleton); shade.castShadow = true;
@@ -48,7 +50,8 @@ export function createDigitar(world, { parts, rival = false, frame = 'runner' } 
     },
     update(s, dt, t) {
       time += dt; linger = Math.max(0, linger - dt);
-      if (!lower) { lower = true; for (const e of echoes) e.m.layers.set(0); shade.layers.set(0); mesh.layers.set(0); if (world.MIRROR !== undefined) wet.layers.set(world.MIRROR); else wet.visible = false; } // the wet floor mirrors only the rough body and its lights
+      if (!lower) { lower = true; for (const e of echoes) e.m.layers.set(0); shade.layers.set(0); mesh.layers.set(0); ink.layers.set(0); if (world.MIRROR !== undefined) wet.layers.set(world.MIRROR); else wet.visible = false; } // the wet floor mirrors only the rough body and its lights
+      ink.visible = world.quality !== 0;
       // Follow the rules' tile rather than its easing: the body does its own travelling
       const gx = group.position.x * way, gz = group.position.z, tile = world.at(s.c, s.r), x = tile.x * way, z = tile.z;
       if (!move.ready) move.teleport(x, z);
@@ -68,7 +71,9 @@ export function createDigitar(world, { parts, rival = false, frame = 'runner' } 
       // Held fast: frozen stops the pose dead (a drag across tiles still travels), stunned sags and flickers
       const held = s.st > 0 && s.hp > 0 && s.stk ? s.stk : ''; if (held == 'stun') mood.tired = 1;
       move.update(held == 'freeze' && !move.travelling ? dt * .04 : dt, mood);
-      root.position.set((move.pos.x - gx) * way, 0, move.pos.z - gz);
+      // a fighter held fast still strains against it
+      const strain = held && !calm ? Math.sin(time * 38) * .016 * (Math.sin(time * 5.3) > -.3 ? 1 : .35) : 0;
+      root.position.set((move.pos.x - gx) * way + strain, 0, move.pos.z - gz);
       const a = move.spin.angle; if (a) { turn.quaternion.setFromAxisAngle(axis.set(move.spin.x, 0, move.spin.z), a); turn.position.copy(pivot).applyQuaternion(turn.quaternion).multiplyScalar(-1).add(pivot); } else { turn.quaternion.identity(); turn.position.set(0, 0, 0); }
 
       hit = Math.max(0, hit - dt * 7); power += ((move.up == 'defeat' ? (move.upTime > .5 ? .06 : calm ? .5 : .55 + .45 * Math.sin(time * 60)) : held == 'stun' ? (calm ? .5 : .55 + .35 * Math.sin(time * 19)) : held ? .4 : 1) - power) * Math.min(1, dt * 14);
@@ -87,14 +92,14 @@ export function createDigitar(world, { parts, rival = false, frame = 'runner' } 
     anchor(name) {
       const v = new THREE.Vector3();
       if (name == 'feet') { root.updateWorldMatrix(true, false); return v.setFromMatrixPosition(root.matrixWorld); }
-      const left = move.up == 'cast', b = name == 'muzzle' ? (v.set(0, -shape.full.muzzle, .0), side('gun', 1)) : name == 'hand' ? (v.set(left ? 0 : .02, -.10, left ? .09 : -.09), side('hand', left ? -1 : 1)) : name == 'head' ? (v.set(0, .13, 0), BONE.head) : (v.set(.06, .13, 0), BONE.chest);
+      const left = move.up == 'cast' || move.up == 'flick' || move.up == 'beam', b = name == 'muzzle' ? (v.set(0, -shape.full.muzzle, .0), side('gun', 1)) : name == 'hand' ? (v.set(left ? 0 : .02, -.10, left ? .09 : -.09), side('hand', left ? -1 : 1)) : name == 'head' ? (v.set(0, .13, 0), BONE.head) : (v.set(.06, .13, 0), BONE.chest);
       if (name == 'muzzle') { v.x = .055; v.z = .05; }
       bones[b].updateWorldMatrix(true, false); v.applyMatrix4(bones[b].matrixWorld);
       // a first shot leaves before the arm is up: answer where the muzzle is about to be
       if (name == 'muzzle' && move.up == 'shoot' && move.upTime < .1) { root.updateWorldMatrix(true, false); v.lerp(aim.set(.93 * far, 1.40 * tall + (frame == 'aerowisp' ? .16 : 0), .10).applyMatrix4(root.matrixWorld), 1 - move.upTime / .1); }
       return v;
     },
-    dispose() { material.dispose(); glow?.material.dispose(); shade.material.dispose(); skeleton.dispose(); for (const e of echoes) { e.m.material.dispose(); e.sk.dispose(); } }
+    dispose() { ink.material.dispose(); material.dispose(); glow?.material.dispose(); shade.material.dispose(); skeleton.dispose(); for (const e of echoes) { e.m.material.dispose(); e.sk.dispose(); } }
   };
   const aim = new THREE.Vector3(), axis = new THREE.Vector3(), pivot = new THREE.Vector3(0, .5, 0);
   const sum = o => { let n = 0; for (const k in o) n += Math.max(0, o[k]); return n; };

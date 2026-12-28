@@ -19,7 +19,7 @@ export const CR = {
   hexecho: { n: 'Hex-Echo', hp: 90, mv: .8, moves: ['fork', 'echo', 'pounce'], rest: .45, at: .45, w: 4, d: 'A fox that copies itself. Find the real one: copies fall in one hit.' },
   hexburst: { n: 'Hex-Burst', hp: 94, mv: 1, moves: ['spark', 'burst'], rest: .5, at: .45, w: 4, d: 'A jellyfish full of lightning. Leave the marked tiles before they burst.' }
 };
-export const BOSS = { hp: 1.35, moves: ['charge', 'ember', 'stampede'], bits: 16, low: .25 };
+export const BOSS = { hp: 1.1, moves: ['charge', 'ember', 'stampede'], bits: 16, low: .25 };
 // wind: seconds of warning. d: damage. shot: [speed, how many] down its lane; the rest strike marked tiles.
 // then: what a strike does besides damage.
 export const MOVES = {

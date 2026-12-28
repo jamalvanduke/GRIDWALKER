@@ -30,7 +30,7 @@ A giant Hex-Wall is the only boss.
 
 ### Where it is thin, and what to fix first
 
-- **Levels work against the fights.** Each level adds 6% to Hexling health and 8 to yours, while Hexling damage and basic Scripts do not grow. Over months, fights get longer and less tense. **Fix:** levels stop changing combat numbers after level 3 and unlock options instead.
+- **Levels work against the fights.** Each level adds 2% to Hexling health (6% until the second graphics round lowered it) and 8 to yours, while Hexling damage and basic Scripts do not grow. Over months, fights get longer and less tense. **Fix:** levels stop changing combat numbers after level 3 and unlock options instead.
 - **Chance decides things the player cannot read.** Fights are seeded (replayable) but not predictable. Which part takes damage is random; so is the giant Hex-Wall's safe lane and whether a second Hexling joins. **Fix:** the lane you are hit in picks the part (shown on screen); the safe lane follows a visible order; the second Hexling is shown before you boot in. Wandering and attack delay can stay seeded unless playtests say otherwise.
 - **Nothing to aim for after five.** Five Debugs completes the set. Levels are only more damage.
 - **Some Scripts make no choice.** Overload does nearly all of Crosswind and all of Puddle for little or no extra cost. Basic Scripts cannot be upgraded.

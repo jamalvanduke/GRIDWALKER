@@ -126,6 +126,36 @@ with sync_playwright() as p:
     pg.evaluate("()=>{gridwalkers.walked(600);gridwalkers.S.own.dart=4}")
     pg.wait_for_timeout(300); assert pg.evaluate("gridwalkers.S.traderUntil>Date.now()&&gridwalkers.S.energy==100")
     menu(pg, "#bBook"); assert pg.locator("#deck button").count() == 6; cx.close(); print("ok  capture, travel rewards")
+    # a Relay Vault is also a way into a network: play the whole Sluice on screen, reloading halfway
+    cx, pg = page()
+    pg.evaluate("gridwalkers.walkTo(24,18,{kind:'vault',x:24,y:18,cd:0})"); pg.wait_for_selector("#vault.on", timeout=25000); pg.click("#vnet")
+    def walk(*rooms):
+        for room in rooms:
+            pg.click(f"#net [data-go={room}]")
+            if pg.is_visible("#netFight"):
+                pg.click("#netFight"); pg.wait_for_selector("#fight.on"); win(pg)
+                pg.wait_for_selector("#res.on", timeout=30000); pg.click("#rb"); pg.wait_for_selector("#net.on")
+    walk("intake", "spillway"); assert "needs a key" in pg.inner_text("#net .note")
+    walk("pump", "valve", "pump", "intake", "spillway", "control"); pg.click("#netSwitch"); walk("spillway", "gallery")
+    pg.reload(); assert pg.evaluate("gridwalkers.S.net.sluice.at") == "gallery"
+    pg.evaluate("gridwalkers.walkTo(24,18,{kind:'vault',x:24,y:18,cd:0})"); pg.wait_for_selector("#vault.on", timeout=25000); pg.click("#vnet")
+    walk("overflow", "gallery", "pipe", "sump", "pump", "intake", "spillway", "gallery", "weir", "floodgate")
+    assert pg.evaluate("gridwalkers.S.net.sluice.done") and "Network cleared" in pg.inner_text("#net .note")
+    assert pg.evaluate("[gridwalkers.S.own.gust,gridwalkers.S.own.hexwall]") == [1, 1]
+    pg.click("#netLeave"); pg.wait_for_selector("#map.on"); cx.close(); print("ok  network")
+    # The 3D battle. A software renderer gets the flat battle instead: its frames take seconds and can crash the tab.
+    cx, pg = page()
+    pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})"); pg.wait_for_selector("#fight.on"); pg.wait_for_timeout(1500)
+    soft = pg.evaluate("(()=>{const g=document.createElement('canvas').getContext('webgl2'),i=g&&g.getExtension('WEBGL_debug_renderer_info');return !g||/swiftshader|llvmpipe|software|basic render/i.test(g.getParameter(i.UNMASKED_RENDERER_WEBGL))})()")
+    assert pg.is_hidden("#b3") == soft and pg.evaluate("!gridwalkers.deep") == soft
+    cx.close(); print("ok  flat battle on a software renderer" if soft else "ok  3D battle on the graphics chip")
+    # ...so the 3D battle is also forced once, in a browser of its own, to keep its code under test
+    b3 = p.chromium.launch(); cx = b3.new_context(viewport={"width": 844, "height": 390}); cx.add_init_script(RETURNING + ";localStorage.setItem('gridwalkers-3d','1')")
+    pg = cx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e))); pg.goto(URL); pg.wait_for_function("window.gridwalkers&&gridwalkers.deep", timeout=30000)
+    pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexecho',x:22,y:20})"); pg.wait_for_selector("#fight.deep", timeout=30000)
+    assert pg.is_visible("#b3")
+    win(pg)
+    pg.wait_for_selector("#res.on", timeout=90000); b3.close(); print("ok  3D battle")
     # two players duel through the local server until one of them wins
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); port = free.getsockname()[1]  # so two test runs never share a room
     srv = subprocess.Popen(["node", str(ROOT / "tools" / "serve.js"), str(port)], stdout=subprocess.PIPE, text=True)

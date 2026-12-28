@@ -1,0 +1,29 @@
+/* The network screen. It is a .sheet, so colours and buttons come from styles.css. */
+#net header h1{margin:0}
+#net .stats{display:flex;gap:16px;margin:8px 0}
+#net .stats .clear{margin-left:auto;color:#ffd23f;font-weight:800}
+.netmap{position:relative;width:100%;max-width:420px;height:clamp(380px,54vh,480px);margin:0 auto}
+.netmap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.netmap line{stroke:#38e1ff;stroke-width:5;stroke-linecap:round}
+.netmap line.gate{stroke:#ffd23f;stroke-dasharray:10 8}
+.netmap line.hatch{stroke:#8fb6cc;stroke-dasharray:10 8}
+.netmap line.surge{stroke:#ff5a4a;stroke-width:9;stroke-dasharray:2 10}
+.netmap line.calm{stroke-dasharray:18 6}
+.netmap line.fragile{stroke-dasharray:4 9}
+.netmap line.fallen{stroke:#ffffff30;stroke-dasharray:2 16}
+.netmap .tag{position:absolute;transform:translate(-50%,-50%);font:700 9px ui-monospace,Consolas,monospace;text-transform:uppercase;background:#081326;color:#dff7ff;border:1px solid #38e1ff77;border-radius:4px;padding:0 3px;pointer-events:none;white-space:nowrap;z-index:2}
+#net .netmap .room{position:absolute;transform:translate(-50%,-50%);width:21%;max-width:82px;height:12.5%;padding:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.05;overflow:visible}
+#net .netmap .room:active{transform:translate(-50%,-50%) scale(.96)}
+#net .netmap .room b{font-size:11px}
+#net .netmap .room small{font-size:9px;color:#ffd23f}
+#net .netmap .room img,#net .netmap .room canvas{width:30px;height:30px;object-fit:contain}
+#net .netmap .room.here{border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f,0 0 18px #ffd23f88}
+#net .netmap .room.unknown{border-style:dashed;background:#0b1a30}
+#net .netmap .room.boss{border-color:#ff7a3c}
+#net h2{margin:14px 0 4px}
+#net .note{min-height:1.4em;margin:6px 0;color:#ffd23f}
+#net .ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#net .ways button{min-height:52px;padding:6px}
+#net .ways button small{display:block;font-size:11px;opacity:.8}
+#net .ways button.shut{opacity:.55;border-style:dashed}
+#net .ways .warn{grid-column:1/-1;margin:0}

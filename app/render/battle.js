@@ -582,77 +582,89 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
   }
 }
 
-// ---------- The display over the 3D battle, in CSS pixels: your health and parts, a tag above each head, the RAM Bar.
-const lettering = (c, str, x, y, size, col, align = 'left') => {
-  c.font = `italic 900 ${size}px Figtree, system-ui, sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  c.strokeStyle = '#04070ee0'; c.lineWidth = Math.max(2.5, size * .26); c.strokeText(str, x, y); c.fillStyle = col; c.fillText(str, x, y);
-};
+// ---------- The display over the 3D battle, in CSS pixels. Every panel is the same cut-cornered frame as the buttons
+// (hud.css): health and parts top left, a plate for each rival top right, the RAM Bar over the scripts.
+// No text is smaller than 10px, and nothing sits on the tiles.
+const EDGE = '#5fc8f0';
+const cut = (c, x, y, w, h, k = 8) => { c.beginPath(); c.moveTo(x + k, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h - k); c.lineTo(x + w - k, y + h); c.lineTo(x, y + h); c.lineTo(x, y + k); c.closePath(); };
+function plate(c, x, y, w, h, edge = EDGE, k = 8) {
+  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#10223cec'); g.addColorStop(1, '#050a14ec');
+  cut(c, x, y, w, h, k); c.fillStyle = g; c.fill(); c.strokeStyle = edge; c.lineWidth = 1.5; c.lineJoin = 'miter'; c.stroke();
+}
+const word = (c, str, x, y, size, col, align = 'left', italic = '') => { c.font = `${italic} 900 ${size}px Figtree, system-ui, sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(str, x, y); };
 const lean = (c, x, y, w, h) => { const s = h * .5; c.beginPath(); c.moveTo(x + s, y); c.lineTo(x + w + s, y); c.lineTo(x + w - s, y + h); c.lineTo(x - s, y + h); c.closePath(); };
-function meter(c, x, y, w, h, k, col, hot, ghost = k) {
-  lean(c, x, y, w, h); c.fillStyle = '#05080fd8'; c.fill(); c.strokeStyle = '#ffffff50'; c.lineWidth = 1; c.stroke();
+/** A slanted bar in `parts` segments. ghost: health just lost, still white. A spark marks where it stands now. */
+function meter(c, x, y, w, h, k, col, hot, ghost = k, parts = 10) {
+  lean(c, x, y, w, h); c.fillStyle = '#02050c'; c.fill(); c.strokeStyle = '#ffffff55'; c.lineWidth = 1; c.stroke();
   if (ghost > k) { lean(c, x + 1, y + 1.5, (w - 2) * ghost, h - 3); c.fillStyle = '#fff'; c.fill(); }
-  if (k <= 0) return;
-  const g = c.createLinearGradient(x, 0, x + w * k, 0); g.addColorStop(0, col); g.addColorStop(1, hot);
-  lean(c, x + 1, y + 1.5, Math.max(2, (w - 2) * k), h - 3); c.fillStyle = g; c.fill();
+  if (k > 0) {
+    const g = c.createLinearGradient(x, 0, x + w * k, 0); g.addColorStop(0, col); g.addColorStop(1, hot);
+    lean(c, x + 1, y + 1.5, Math.max(2, (w - 2) * k), h - 3); c.fillStyle = g; c.fill();
+  }
+  c.strokeStyle = '#02050c'; c.lineWidth = 1.4; c.beginPath(); for (let i = 1; i < parts; i++) { const at = x + w * i / parts; c.moveTo(at + h * .5, y + 1); c.lineTo(at - h * .5, y + h - 1); } c.stroke();
+  if (k > 0 && k < 1) { const at = x + w * k; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(at + h * .7, y - 1.5); c.lineTo(at - h * .7, y + h + 1.5); c.stroke(); }
 }
 const BOLT = [[.6, 0], [.12, .56], [.44, .56], [.34, 1], [.88, .4], [.55, .4], [.74, 0]];
 const boltAt = (c, x, y, s, col) => { c.beginPath(); BOLT.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](x + (a - .5) * s, y + (b - .5) * s)); c.closePath(); c.fillStyle = col; c.fill(); };
 // Health that was just lost stays white for a moment, then drains.
 const drain = (u, t) => { const s = u.shown ??= { hp: u.hp, t }; const dt = Math.min(.1, Math.max(0, t - s.t)); s.t = t; s.hp = Math.max(u.hp, s.hp - u.max * dt * .55); return Math.max(0, s.hp / u.max); };
+/** A small square sign: a status on a fighter. */
+function sign(c, x, y, col, draw) { c.fillStyle = '#05080f'; c.strokeStyle = col; c.lineWidth = 1.2; cut(c, x, y, 13, 13, 4); c.fill(); c.stroke(); draw(x + 6.5, y + 6.5); }
+const ring = (c, col, r) => (x, y) => { c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); };
 
-function you(c, p, t, big) {
-  const k = Math.max(0, p.hp / p.max), low_ = k <= .3, w = big ? 170 : 140, x = 44, y = 6;
-  lettering(c, String(Math.max(0, Math.ceil(p.hp))), 38, y + 6, 17, low_ ? '#ff8a72' : '#fff', 'right');
-  meter(c, x, y, w, 11, k, low_ ? '#ff5a4a' : '#2f8cff', low_ ? '#ffb52e' : '#8ff4ff', drain(p, t));
+function you(c, p, t, width) {
+  const k = Math.max(0, p.hp / p.max), low_ = k <= .3, x = 6, y = 5, w = width, h = 40;
+  plate(c, x, y, w, h, low_ ? '#ff6a5c' : EDGE);
+  // the crest: your Digitar's helmet
+  cut(c, x + 4, y + 4, 32, 32, 8); c.fillStyle = '#123a63'; c.fill(); c.strokeStyle = '#cfeeff'; c.lineWidth = 1.2; c.stroke();
+  const cx = x + 20, cy = y + 20;
+  c.fillStyle = '#e8f4fb'; c.beginPath(); c.moveTo(cx - 10, cy + 3); c.quadraticCurveTo(cx - 11, cy - 12, cx, cy - 12); c.quadraticCurveTo(cx + 11, cy - 12, cx + 10, cy + 3); c.lineTo(cx + 6, cy + 11); c.lineTo(cx - 6, cy + 11); c.closePath(); c.fill();
+  c.fillStyle = low_ ? '#ff5a4a' : '#22c8ff'; c.beginPath(); c.moveTo(cx - 8, cy - 3); c.lineTo(cx + 8, cy - 3); c.lineTo(cx + 5, cy + 3); c.lineTo(cx - 5, cy + 3); c.closePath(); c.fill();
+  c.fillStyle = '#1b4f86'; c.fillRect(cx - 2, cy - 12, 4, 9); c.fillRect(cx - 4, cy + 6, 8, 2);
+  for (const s of [-1, 1]) { c.fillStyle = '#2f8cff'; c.beginPath(); c.moveTo(cx + s * 9, cy - 4); c.lineTo(cx + s * 15, cy - 13); c.lineTo(cx + s * 13, cy + 5); c.lineTo(cx + s * 9, cy + 5); c.closePath(); c.fill(); }
+  word(c, String(Math.max(0, Math.ceil(p.hp))), x + 68, y + 12.5, 16, low_ ? '#ff8a72' : '#fff', 'right', 'italic');
+  meter(c, x + 76, y + 6, w - 86, 12, k, low_ ? '#ff5a4a' : '#2f8cff', low_ ? '#ffb52e' : '#8ff4ff', drain(p, t));
+  if (p.st > 0) sign(c, x + w + 5, y + 1, '#ffd23f', (a, b) => boltAt(c, a, b, 10, '#ffd23f'));
+  if (p.inv > .5) sign(c, x + w + 5, y + (p.st > 0 ? 17 : 1), '#8ff4ff', ring(c, '#8ff4ff', 3.4));
   if (!p.bot) return;
-  const each = w / 4;
+  const each = (w - 46) / 4;
   SLOTS.forEach((slot, i) => {
-    const part = p.bot[slot], left = part.armor / part.max, px = x + i * each - 3;
-    c.font = '800 8.5px Figtree, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.strokeStyle = '#04070ee0'; c.lineWidth = 2.5; const name = ['HD', 'RA', 'LA', 'LG'][i]; c.strokeText(name, px, y + 18); c.fillStyle = left ? '#c4def0' : '#ff5a4a'; c.fillText(name, px, y + 18);
-    c.fillStyle = '#05080fd8'; c.fillRect(px + 13, y + 16, each - 17, 4);
-    c.fillStyle = left > .5 ? '#ffd23f' : '#ff7a3c'; c.fillRect(px + 13, y + 16, (each - 17) * left, 4);
-    if (!left) { c.strokeStyle = '#ff5a4a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 13, y + 20); c.lineTo(px + each - 4, y + 16); c.stroke(); }
+    const part = p.bot[slot], left = part.armor / part.max, px = x + 41 + i * each;
+    word(c, ['HD', 'RA', 'LA', 'LG'][i], px, y + 30, 10, left ? '#c4def0' : '#ff5a4a');
+    c.fillStyle = '#02050c'; c.fillRect(px + 16, y + 27, each - 20, 6);
+    c.fillStyle = left > .5 ? '#ffd23f' : '#ff7a3c'; c.fillRect(px + 17, y + 28, Math.max(0, each - 22) * left, 4);
+    if (!left) { c.strokeStyle = '#ff5a4a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 16, y + 33); c.lineTo(px + each - 4, y + 27); c.stroke(); }
   });
 }
-// The tag over a rival: level, name, health, and small signs for stunned and ready to debug.
-function foeTag(c, e, x, y, t, w, calm, taken) {
-  if (e.clone) return; // a copy with 1 health needs no tag
-  const long = e.boss ? 116 : 70, name = e.k ? CR[e.k]?.n || e.k : 'Rival', level = e.boss ? '★' : e.k ? e.level || Math.max(1, Math.round((e.max / (CR[e.k].hp * 10) - 1) / .06) + 1) : 0, k = Math.max(0, e.hp / e.max), daze = !!e.k && low(e);
-  let bx = Math.max(24, Math.min(w - long - 36, x - long / 2 + 4)), by = Math.max(15, y - 9);
-  // clear of the tags already placed: up first, and to the side where there is no more room above
-  for (let i = 0; i < 6; i++) {
-    const o = taken.find(o => bx - 24 < o.x + o.long + 34 && o.x - 24 < bx + long + 34 && Math.abs(o.y - by) < 25); if (!o) break;
-    if (o.y - 25 >= 15) by = o.y - 25; else { by = 15; bx = bx >= o.x && o.x + o.long + 60 + long < w ? o.x + o.long + 60 : o.x - long - 60; }
-  }
-  taken.push({ x: bx, y: by, long });
-  c.font = '800 10px Figtree, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  c.strokeStyle = '#04070ee0'; c.lineWidth = 3; c.strokeText(name, bx + 2, by - 7); c.fillStyle = '#ffe9ea'; c.fillText(name, bx + 2, by - 7);
-  meter(c, bx, by, long, 7, k, daze ? '#ffb52e' : '#ff2438', daze ? '#ffe27a' : '#ff6a5c', drain(e, t));
-  if (level) { const dx = bx - 12, dy = by + 1; c.beginPath(); c.moveTo(dx, dy - 10); c.lineTo(dx + 9, dy); c.lineTo(dx, dy + 10); c.lineTo(dx - 9, dy); c.closePath(); c.fillStyle = '#0b0f18'; c.fill(); c.strokeStyle = '#cfe3ea'; c.lineWidth = 1.2; c.stroke(); c.font = '900 10px Figtree, system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(String(level), dx, dy + .5); }
-  let at = bx + long + 6; const sign = (col, draw) => { c.fillStyle = '#0b0f18e8'; c.strokeStyle = col; c.lineWidth = 1.2; c.fillRect(at, by - 3, 12, 12); c.strokeRect(at, by - 3, 12, 12); draw(at + 6, by + 3); at += 15; };
-  if (e.st > 0) sign('#ffd23f', (a, b) => boltAt(c, a, b, 9, '#ffd23f'));
-  if (daze) sign('#5dff94', (a, b) => { c.strokeStyle = '#5dff94'; c.lineWidth = 1.6; c.beginPath(); c.arc(a, b, 3.2 + (calm ? 0 : Math.sin(t * 7) * .6), 0, 7); c.stroke(); });
+// The plate for a rival, top right so it never covers a fighter: level, name, health, stunned and ready to debug.
+function foePlate(c, e, y, t, w, width, calm) {
+  const name = e.k ? CR[e.k]?.n || e.k : 'Rival', level = e.boss ? '★' : e.k ? e.level || Math.max(1, Math.round((e.max / (CR[e.k].hp * 10) - 1) / .06) + 1) : 0, k = Math.max(0, e.hp / e.max), daze = !!e.k && low(e);
+  const x = w - width - 6, h = e.boss ? 40 : 34;
+  plate(c, x, y, width, h, daze ? '#5dff94' : '#ff6a70');
+  const cx = x + width - 18, cy = y + h / 2; c.beginPath(); c.moveTo(cx, cy - 13); c.lineTo(cx + 12, cy); c.lineTo(cx, cy + 13); c.lineTo(cx - 12, cy); c.closePath(); c.fillStyle = '#2a0a12'; c.fill(); c.strokeStyle = '#ffd9dc'; c.lineWidth = 1.2; c.stroke();
+  word(c, String(level || 'VS'), cx, cy + .5, 12, '#fff', 'center');
+  word(c, name, x + width - 36, y + 11, 12, '#ffe9ea', 'right', 'italic');
+  meter(c, x + 12, y + 19, width - 50, h - 24, k, daze ? '#ffb52e' : '#ff2438', daze ? '#ffe27a' : '#ff6a5c', drain(e, t), e.boss ? 16 : 10);
+  let at = x + 8;
+  if (e.st > 0) { sign(c, at, y + 4, '#ffd23f', (a, b) => boltAt(c, a, b, 10, '#ffd23f')); at += 16; }
+  if (daze) sign(c, at, y + 4, '#5dff94', ring(c, '#5dff94', 3.4 + (calm ? 0 : Math.sin(t * 7) * .6)));
+  return h + 4;
 }
 // One slim yellow bar is the only place energy is shown; six cuts mark the points. When full, lightning runs out of it.
 function ramBar(c, p, r, t, calm) {
-  const k = Math.max(0, Math.min(1, p.ch / 6)), full = k >= 1, h = 9, x = r.x + 26, w = r.width - 34, y = r.y + r.height - h - 1;
-  lean(c, x - 17, y - 5, 15, h + 9); c.fillStyle = '#0a0d15e0'; c.fill(); c.strokeStyle = full ? '#ffd23f' : '#ffffff60'; c.lineWidth = 1; c.stroke(); boltAt(c, x - 9.5, y + h / 2 - .5, 14, '#ffd23f');
-  c.font = 'italic 900 9px Figtree, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.strokeStyle = '#04070ee0'; c.lineWidth = 3; c.strokeText('RAM BAR', x + 5, y - 2.5); c.fillStyle = '#fff'; c.fillText('RAM BAR', x + 5, y - 2.5);
-  lean(c, x, y, w, h); c.fillStyle = '#080a10d8'; c.fill(); c.strokeStyle = '#ffffff66'; c.stroke();
-  if (k) {
-    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ffe37a'); g.addColorStop(.5, '#f9cf36'); g.addColorStop(1, '#e09a10');
-    lean(c, x + 1, y + 1.5, (w - 2) * k, h - 3); c.fillStyle = g; c.fill();
-  }
-  c.strokeStyle = '#080a10'; c.lineWidth = 1.6; c.beginPath(); for (let i = 1; i < 6; i++) { const at = x + w * i / 6; c.moveTo(at + h * .5, y + .5); c.lineTo(at - h * .5, y + h - .5); } c.stroke();
+  const k = Math.max(0, Math.min(1, p.ch / 6)), full = k >= 1, h = 11, x = r.x + 80, w = r.width - 86, y = r.y + (r.height - h) / 2;
+  plate(c, r.x + 2, r.y + 1, r.width - 4, r.height - 2, full ? '#ffd23f' : EDGE, 7);
+  boltAt(c, r.x + 15, r.y + r.height / 2, 15, '#ffd23f');
+  word(c, 'RAM BAR', r.x + 24, r.y + r.height / 2 + .5, 10, '#fff', 'left', 'italic');
+  meter(c, x, y, w, h, k, '#e09a10', '#ffe37a', k, 6);
   if (!k || calm) return;
   c.save(); c.globalCompositeOperation = 'lighter';
-  const tip = x + w * k; if (!full) bloom(c, tip, y + h / 2, 12, '#ffd97a', .9);
+  const tip = x + w * k; if (!full) bloom(c, tip, y + h / 2, 11, '#ffd97a', .8);
   const beat = Math.floor(t * 13);
   for (let s = 0; s < (full ? 3 : 1); s++) {
-    const from = full ? x + rand(beat + s * 9) * w * .4 : Math.max(x, tip - 60), to = full ? from + w * (.35 + rand(beat + s) * .4) : tip + 8, n = 12;
-    c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(from + (to - from) * i / n, y + h / 2 + (rand(beat * 31 + s * 101 + i) - .5) * (full ? 24 : 12) * Math.sin(i / n * Math.PI));
-    c.strokeStyle = '#ff9d1e80'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#fff3c0'; c.lineWidth = 1.2; c.stroke();
+    const from = full ? x + rand(beat + s * 9) * w * .4 : Math.max(x, tip - 60), to = full ? from + w * (.35 + rand(beat + s) * .4) : tip + 6, n = 12;
+    c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(from + (to - from) * i / n, y + h / 2 + (rand(beat * 31 + s * 101 + i) - .5) * (full ? 18 : 10) * Math.sin(i / n * Math.PI));
+    c.strokeStyle = '#ff9d1e80'; c.lineWidth = 3.5; c.stroke(); c.strokeStyle = '#fff3c0'; c.lineWidth = 1.1; c.stroke();
   }
   c.restore();
 }
@@ -665,8 +677,14 @@ function shout(c, str, x, y, size, k, top, foot) {
 /** heads: [{ u, x, y }] from the stage. bar: where the page keeps room for the RAM Bar. */
 export function paintHud(c, B, w, h, { calm, heads, bar }) {
   const tall = h > w, mid = tall ? h * .16 : h * .2;
-  if (B.t > .5 && !B.over) { const taken = []; for (const { u, x, y } of heads.sort((a, b) => b.y - a.y)) foeTag(c, u, x, y, B.t, w, calm, taken); }
-  you(c, B.p, B.t, tall); if (!B.over) ramBar(c, B.p, bar, B.t, calm);
+  const mine = Math.min(232, w * .54), theirs = Math.min(206, w * .4);
+  if (B.t > .5 && !B.over) {
+    const rivals = heads.filter(q => !q.u.clone).sort((a, b) => a.u.c - b.u.c || a.u.r - b.u.r);
+    let y = 5; for (const { u } of rivals) y += foePlate(c, u, y, B.t, w, theirs, calm);
+    // with more than one rival, a short bar over each head says which plate is whose
+    if (rivals.length > 1) for (const { u, x, y: top } of rivals) meter(c, x - 18, Math.max(3, top), 36, 6, u.hp / u.max, '#ff2438', '#ff6a5c', u.hp / u.max, 4);
+  }
+  you(c, B.p, B.t, mine); if (!B.over) ramBar(c, B.p, bar, B.t, calm);
   if (B.t < 1.1) shout(c, 'JACK IN!', w / 2, mid, Math.min(54, w * .11), Math.min(1, B.t * 6, (1.1 - B.t) * 6), '#fff', '#7fdcff');
   if (B.over) {
     const got = B.won?.at(-1)?.[1]; B.overAt ??= B.t + (got ? .9 : .5);

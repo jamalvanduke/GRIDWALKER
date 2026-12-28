@@ -68,20 +68,20 @@ function helm(d) {
 export const skull = surface((a, t) => { const u = a * 2 * Math.PI, v = t * Math.PI, r = Math.sin(v); return helm([Math.cos(u) * r, Math.sin(u) * r, -Math.cos(v)]); }, () => [0, 1.742, 0]);
 
 // ---------- Colours. Base suit first, then what each fitted set brings.
-const DARK = look('#1d2636', .5, .45), STEEL = look('#6c7888', .8, .34);
+const DARK = look('#121a2a', .4, .5), STEEL = look('#6c7888', .8, .34);
 const mirror = pts => pts.map(([x, y]) => [-x, y]);
 
 /** `plain` leaves out every plate: a smooth figure for the echoes. */
 export function buildBody(parts, { rival = false, q = 1, plain = false, frame = 'runner' } = {}) {
   const b = Object.assign(new Builder(q), { plain }), h = Object.assign(new Builder(q), { taper: true }), B = BONE, low = q < .7, F = BUILD[frame], human = !F.head;
-  const suit = F.suit ? { ...F.suit, ...(rival && { glow: '#ff4a3c' }) } : rival ? { main: '#8c2434', trim: '#9c8c92', glow: '#ff5a4a' } : { main: '#2c4f86', trim: '#93a1b2', glow: '#1fc4f0' };
-  const UNDER = look(suit.under || '#1a2233', 0, .82, 0), SOFT = look(suit.soft || '#253a63', .15, .55, 2), MAIN = look(suit.main, .5, .4), TRIM = look(suit.trim, .3, .42), GLOW = look(suit.glow, 0, .3, 1, 1.5);
+  const suit = F.suit ? { ...F.suit, ...(rival && { glow: '#ff4a3c' }) } : rival ? { main: '#8c2434', trim: '#9c8c92', glow: '#ff5a4a' } : { main: '#23447c', trim: '#c6cedb', glow: '#1fc4f0' };
+  const UNDER = look(suit.under || '#101728', 0, .82, 0), SOFT = look(suit.soft || '#1c2c4e', .15, .55, 2), MAIN = look(suit.main, .3, .52), TRIM = look(suit.trim, .12, .55), GLOW = look(suit.glow, 0, .3, 1, 1.5);
   const on = l => (b.look = l, b), info = {};
   const own = { M: MAIN, T: TRIM, G: GLOW, D: DARK, S: STEEL, soft: SOFT };
   const paint = set => {
     if (set == 'stock') return own;
     const L = SETS[set].look;
-    return { M: look(L[0], .45, .42), T: look(L[1], .3, .42), G: look(rival ? '#ff5a4a' : L[2], 0, .3, 1, 2), D: DARK, S: STEEL, soft: SOFT };
+    return { M: look(L[0], .3, .52), T: look(L[1], .12, .55), G: look(rival ? '#ff5a4a' : L[2], 0, .3, 1, 2), D: DARK, S: STEEL, soft: SOFT };
   };
 
   // Bones that lie straight back: weights by distance
@@ -97,10 +97,10 @@ export function buildBody(parts, { rival = false, q = 1, plain = false, frame = 
     if (!low) for (const [y, w, h] of [[1.262, .050, .046], [1.207, .046, .044], [1.153, .041, .042]]) P(SOFT, .038, y, [[-w * .62, h / 2], [w * .42, h / 2], [w * .62, 0], [w * .42, -h / 2], [-w * .62, -h / 2]], { h: .008, b: .005, r: .008 });
     P(MAIN, .155, 1.185, [[-.045, .085], [.045, .09], [.055, -.02], [.03, -.07], [-.03, -.07], [-.036, 0]], { h: .011 });
     P(MAIN, .31, 1.17, [[-.045, .07], [.045, .06], [.045, -.06], [-.045, -.06]], { h: .009 });
-    P(MAIN, .085, 1.392, [[-.084, .062], [.04, .085], [.095, .04], [.085, -.05], [.01, -.075], [-.084, -.05]], { h: .02, b: .008, r: .014, crown: .009 });
+    P(TRIM, .085, 1.392, [[-.084, .062], [.04, .085], [.095, .04], [.085, -.05], [.01, -.075], [-.084, -.05]], { h: .02, b: .008, r: .014, crown: .009 });
     P(MAIN, .17, 1.49, [[-.045, .012], [.06, .03], [.06, -.05], [-.03, -.06]], { h: .013, r: .012 });
     P(MAIN, .30, 1.47, [[-.06, .03], [.05, .03], [.05, -.07], [-.05, -.06]], { h: .012, r: .012 });
-    P(TRIM, .10, 1.318, [[-.075, .014], [-.02, -.006], [.06, .02], [.088, .05], [.094, .018], [.055, -.022], [-.02, -.034], [-.075, -.014]], { h: .013, lift: .008, r: .006 });
+    P(MAIN, .10, 1.318, [[-.075, .014], [-.02, -.006], [.06, .02], [.088, .05], [.094, .018], [.055, -.022], [-.02, -.034], [-.075, -.014]], { h: .013, lift: .008, r: .006 });
     P(TRIM, .085, 1.475, [[-.05, .026], [.05, .05], [.07, .014], [.05, -.012], [-.054, -.016]], { h: .013, lift: .012 });
     P(GLOW, .125, 1.475, [[-.02, .004], [.022, .012], [.022, .004], [-.02, -.004]], { h: .004, lift: .023, b: .002, r: .002 });
     P(MAIN, .25, 1.33, [[-.066, .06], [.066, .065], [.06, -.045], [0, -.08], [-.056, -.045]], { h: .011 });
@@ -120,7 +120,7 @@ export function buildBody(parts, { rival = false, q = 1, plain = false, frame = 
 
   // Neck guard
   b.skin = B.neck; on(SOFT).cover(torso, 1.585, 1.66, 20, 4, { up: .006, ao: () => .6 });
-  b.skin = B.chest; on(MAIN).sleeve(torso, 1.548, 1.592, 26, 1, .014); on(SOFT).cover(torso, 1.44, 1.555, 30, 4, { up: .004 });
+  b.skin = B.chest; on(MAIN).sleeve(torso, 1.548, 1.6, 26, 1, .026); b.skin = B.neck; on(SOFT).sleeve(torso, 1.6, 1.655, 20, 1, .016); b.skin = B.chest; on(SOFT).cover(torso, 1.44, 1.555, 30, 4, { up: .004 });
 
   for (const s of [1, -1]) {
     const J = n => side(n, s), slot = s > 0 ? 2 : 3, name = s > 0 ? 'rarm' : 'larm', set = parts[name], arm = armOf(s), leg = legOf(s), foot = footOf(s), pad = padOf(s);
@@ -131,8 +131,8 @@ export function buildBody(parts, { rival = false, q = 1, plain = false, frame = 
     on(UNDER).cover(arm, -.09, 1.01, 18, 22, { ao: (a, t) => t < .3 ? .7 : 1 });
     const K = paint(set); b.slot = slot;
     b.skin = J('pad');
-    on(K.M).plate(pad, .15, .5, [[-.07, -.082], [.06, -.09], [.098, -.05], [.098, .05], [.06, .09], [-.07, .082]], { h: .012, b: .006, r: .02, crown: .006 });
-    on(K.T).plate(pad, .245, .5, [[-.02, -.07], [.016, -.08], [.03, -.04], [.03, .04], [.016, .08], [-.02, .07]], { h: .01, lift: .012, r: .01 });
+    on(K.T).plate(pad, .15, .5, [[-.07, -.082], [.06, -.09], [.098, -.05], [.098, .05], [.06, .09], [-.07, .082]], { h: .012, b: .006, r: .02, crown: .006 });
+    on(K.M).plate(pad, .245, .5, [[-.02, -.07], [.016, -.08], [.03, -.04], [.03, .04], [.016, .08], [-.02, .07]], { h: .01, lift: .012, r: .01 });
     b.skin = J('uarm');
     on(K.M).sleeve(arm, .2, .43, 18, 3, .008);
     on(K.M).plate(arm, .25, .33, [[-.055, -.055], [.055, -.055], [.05, .03], [0, .06], [-.05, .03]], { h: .012, r: .012 });
