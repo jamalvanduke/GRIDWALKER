@@ -2,7 +2,29 @@
 
 # Gridwalkers
 
-An original AR walking game with real-time grid battles. This is an early proof of concept.
+An original AR walking game with real-time grid battles. Walk your streets as a Courier, meet Hexlings, and send in your Digitar to fight them. This is an early test build.
+
+**[Play in your browser](https://jamalvanduke.github.io/GRIDWALKER/)** or **[install it on Android](#install-on-android)**.
+
+<img src="docs/img/battle.jpg" alt="A Digitar facing Hex-Wall, a burning brick boar, on the battle grid" width="100%">
+
+## What you do
+
+- **Explore.** Walk with GPS, or tap a street to move. Find Hexlings, Data Nodes, Script Traders, Workshops and Relay Vaults.
+- **Fight.** Dodge between tiles with the D-pad on the left and attack with the buttons on the right. Hold the Blaster for a charged shot.
+- **Build a deck.** Carry 8 to 12 Scripts and hold four at a time. Hit a Hexling as it winds up to cancel its attack, or while it is stunned for extra damage. Short on energy? Pay with health.
+- **Unleash an Ultima.** There are ten ultimate attacks: six belong to Digitar bodies and four are won in play.
+- **Capture.** Weaken a Hexling, then tap three spinning rings in time to raise your chance.
+- **Customise.** Create your Courier, and fit your Digitar with new bodies and parts.
+- **Duel a friend** on the same Wi-Fi (see [below](#duel-a-friend)).
+
+| Map | Your deck |
+|---|---|
+| <img src="docs/img/map.jpg" alt="The map, with a Courier, Hexlings and Data Nodes" width="300"> | <img src="docs/img/deck.jpg" alt="The deck builder, showing Scripts" width="300"> |
+
+| Ultima | Capture |
+|---|---|
+| <img src="docs/img/ultima.jpg" alt="The Full Throttle Ultima going off" width="420"> | <img src="docs/img/capture.jpg" alt="The capture lock: a gold arc spinning towards a pointer" width="420"> |
 
 ## Install on Android
 
@@ -14,7 +36,11 @@ An original AR walking game with real-time grid battles. This is an early proof 
 
 The game asks for the camera and your location only when you turn those features on, and works without them. Real streets, if you agree to it, sends your position rounded to about 200 m to OpenStreetMap to fetch the map. Joining Wi-Fi while walking with GPS marks a Terminal there; the game reads only that you are on Wi-Fi, not the network's name, and the list of places stays on your device.
 
-To move to a newer test build, remove the old app first. This erases your progress.
+The app loads the latest game each time it starts, so it needs a connection. Close and reopen it to get an update. If you have a version older than v0.1.5, remove it first. This erases your progress.
+
+On an iPhone, use the [browser version](https://jamalvanduke.github.io/GRIDWALKER/).
+
+## Run it on a computer
 
 On Windows, double-click `run.bat` (needs Node.js). Anywhere else:
 
@@ -22,12 +48,24 @@ On Windows, double-click `run.bat` (needs Node.js). Anywhere else:
 
 Open http://localhost:8000. To play on a phone with camera and GPS, upload `index.html`, `app/` and `core/` to an HTTPS site.
 
-To duel, run `node tools/serve.js 8000 --lan` and open the printed address on two phones on the same Wi-Fi. Both tap **Duel a friend** and type the same room code. `--lan` lets anyone on that network connect, so use it only on a network you trust.
+## Duel a friend
 
-How the Android app is built: `android-app/README.md`.
+Online duels are not switched on yet. To duel on the same Wi-Fi, run `node tools/serve.js 8000 --lan` and open the printed address in the browser on two phones. The installed app cannot join these duels. Both tap **Duel a friend** and type the same room code. `--lan` lets anyone on that network connect, so use it only on a network you trust.
 
-What is built and what is not: `docs/GAP_REPORT.md`. Design decisions, code map and next steps are in `CLAUDE.md`.
+## Known limits
+
+- It has not been tried on many phones yet. A phone without 3D graphics shows a flat battle.
+- You cannot leave a battle partway through.
+- Progress is saved on your device only.
+- The story and quests are written but not in the game yet.
+
+## More
+
+- [Focus group guide](docs/FOCUS_GROUP.md)
+- [Game design](docs/GAME_DESIGN.md), [story](docs/STORY.md), [quests](docs/QUESTS.md) and [sound](docs/SOUND.md)
+- [Glossary](docs/GLOSSARY.md) and [wishlist](docs/WISHLIST.md)
+- [Architecture](docs/ARCHITECTURE.md), [code map and decisions](CLAUDE.md), [building the Android app](android-app/README.md) and [the online duel server](server/README.md)
 
 ## Contributing
 
-Contributions are welcome, and using AI is allowed. See `CONTRIBUTING.md`.
+Contributions are welcome, and using AI is allowed. See [CONTRIBUTING.md](CONTRIBUTING.md).
