@@ -6,7 +6,7 @@ An original AR walking game with real-time grid battles. This is an early proof 
 
 ## Install on Android
 
-**[Download gridwalkers.apk](https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.1/gridwalkers.apk)** (about 4 MB, test build). Other versions are on the [releases page](https://github.com/jamalvanduke/GRIDWALKER/releases).
+**[Download gridwalkers.apk](https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.5/gridwalkers.apk)** (about 4 MB, test build). Other versions are on the [releases page](https://github.com/jamalvanduke/GRIDWALKER/releases).
 
 1. Open this page on your Android phone and tap the download link.
 2. Open the downloaded file. If Android asks, allow your browser to install apps.

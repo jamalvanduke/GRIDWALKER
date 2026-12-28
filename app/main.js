@@ -2,7 +2,7 @@ import { ST, CR, MAXLV, pw as scale, describe, cost, low } from '../core/content
 import { TICK, LANES, FOLDER, CAPTURE_COST, createBattle, step,chipCooldown} from '../core/battle.js';
 import { isOld, migrate } from '../core/migrate.js';
 import { FRAMES } from './render3d/frames.js';
-import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, startCharge, tradeOffer, roll, rareRoll, spendBits } from '../core/world.js';
+import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, onFoot, startCharge, tradeOffer, roll, rareRoll, spendBits } from '../core/world.js';
 import { snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/streets.js';
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
 import { onPainted, settle, liveHero } from './render/hero.js';
@@ -244,8 +244,8 @@ function gpsOff(){navigator.geolocation.clearWatch(gps.id);gps=null;setGps(0);if
 $('bGPS').onclick=()=>{if(gps){gpsOff();return tip('GPS off. Tap a street to walk.')}
  $('bot').classList.remove('open');askCompass();gps={};setGps(1);tip('Finding you. Stay aware of traffic and look up while you walk.');
  gps.id=navigator.geolocation.watchPosition(({coords:q})=>{if(!gps||q.accuracy>45)return;gps.here=[q.latitude,q.longitude];markWifi();
-  if(!gps.a){gps.a=[q.latitude,q.longitude];gps.o=[Math.round(W.x),Math.round(W.y)];gps.l=[0,0];if(S.streets)loadStreets(gps.here);return tip('GPS ready. 20 m on foot is one tile.')}
-  const ex=(q.longitude-gps.a[1])*111320*Math.cos(q.latitude*DEG),no=(q.latitude-gps.a[0])*110574,d=Math.hypot(ex-gps.l[0],no-gps.l[1]);if(d<6)return;gps.l=[ex,no];if(d<=200)walked(d);
+  if(!gps.a){gps.a=[q.latitude,q.longitude];gps.o=[Math.round(W.x),Math.round(W.y)];gps.l=[0,0];gps.at=Date.now();if(S.streets)loadStreets(gps.here);return tip('GPS ready. 20 m on foot is one tile.')}
+  const ex=(q.longitude-gps.a[1])*111320*Math.cos(q.latitude*DEG),no=(q.latitude-gps.a[0])*110574,d=Math.hypot(ex-gps.l[0],no-gps.l[1]);if(d<6)return;gps.l=[ex,no];const secs=(Date.now()-gps.at)/1000;gps.at=Date.now();if(d<=200){if(onFoot(d,secs))walked(d);else tip('Moving too fast to count. Walk to earn distance.')}
   let x,y;
   if(REAL){[x,y]=toTile(gps.here,gps.c,N);gps.t=[x,y];if(Math.max(Math.abs(x-20),Math.abs(y-20))>12&&Date.now()-gps.tried>20000)loadStreets(gps.here);if(Math.hypot(x-W.x,y-W.y)>12){W.x=x;W.y=y;refill()}return hud()}
   else{const wr=v=>((v%40)+40)%40;x=wr(gps.o[0]+ex/20);y=wr(gps.o[1]-no/20);if(S.streets&&Date.now()-gps.tried>20000)loadStreets(gps.here)}

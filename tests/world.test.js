@@ -37,3 +37,9 @@ test('crafting takes Bits from the biggest piles only when there are enough', ()
   assert.equal(spendBits(bits, 30), true);
   assert.deepEqual(bits, { hexwall: 0, hextether: 5 });
 });
+
+test('walking and running count, driving does not', async () => {
+  const { onFoot } = await import('../core/world.js');
+  assert.ok(onFoot(14, 10) && onFoot(30, 10));
+  assert.ok(!onFoot(100, 5) && !onFoot(80, 0));
+});

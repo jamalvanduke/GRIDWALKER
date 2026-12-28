@@ -71,8 +71,12 @@ with sync_playwright() as p:
     at = lambda m: {"latitude": -33.9 + m / 110574, "longitude": 18.5, "accuracy": 8}
     cx, pg = page(permissions=["geolocation"], geolocation=at(0))
     menu(pg, "#bGPS"); pg.wait_for_timeout(600)
-    for m in (10, 20, 30, 40): cx.set_geolocation(at(m)); pg.wait_for_timeout(500)
+    before = pg.evaluate("gridwalkers.S.m || 0")
+    for m in (10, 20, 30, 40): pg.wait_for_timeout(3000); cx.set_geolocation(at(m))  # walking pace
     pg.wait_for_timeout(800); assert pg.evaluate("[gridwalkers.W.x,gridwalkers.W.y]") == [20, 18]
+    walked = pg.evaluate("gridwalkers.S.m || 0"); assert walked - before >= 35
+    cx.set_geolocation(at(140)); pg.wait_for_timeout(800)  # 100 m in a moment: a car
+    assert pg.evaluate("gridwalkers.S.m || 0") == walked
     cx.close(); print("ok  GPS")
     # real streets: the map service is faked, so nothing leaves the machine
     lat0, lon0 = -33.90087, 18.50093                      # not round, so it must not appear in the request

@@ -23,6 +23,10 @@ function weighted(table, r) {
 }
 export const hexlingFor = (zone, r) => weighted(SPAWNS[zone] || SPAWNS.street, r);
 
+/** Faster than this is a vehicle, and its metres do not count (a brisk run is about 3.5 m/s). */
+export const WALK_MAX_MS = 3.6;
+export const onFoot = (metres, seconds) => metres <= WALK_MAX_MS * Math.max(seconds, 1);
+
 /** Adds walked metres. `w` is {m, energy, day, today, traderDay, traderUntil}. */
 export function travel(w, metres, today, now) {
   const out = { spawns: 0, trader: false };

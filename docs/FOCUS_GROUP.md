@@ -1,0 +1,56 @@
+# Focus group guide
+
+A test build, not a finished game. About 45 minutes for a session.
+
+## Before testers arrive (host)
+
+1. Check the game opens on your own phone and a battle runs smoothly.
+2. PvP: if the online duel server is deployed, **Duel a friend** shows in the Menu. If it does not, run this on a computer on the same Wi-Fi as the testers, and have them open the printed address in their phone browser:
+
+       node tools/serve.js 8000 --lan
+
+   Allow it through the firewall on private networks only, and close it after the session.
+3. Have Wi-Fi or mobile data for every phone. The game needs a connection.
+4. Under-18s need a parent or guardian's permission.
+
+## Install
+
+- **Android:** download https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.5/gridwalkers.apk and allow the install when the phone asks. Remove an older Gridwalkers first (this erases its progress).
+- **iPhone or no install:** open https://jamalvanduke.github.io/GRIDWALKER/ in the browser.
+
+## Session
+
+| Minutes | Do | Watch for |
+|---|---|---|
+| 5 | Make a Courier, look at the map | Do they know what to do without help? |
+| 10 | Tap to walk, meet a Hexling, fight it | Do they see the warnings on the tiles? Do the controls make sense? |
+| 5 | Debug a Hexling, open the Toolkit and Digitar garage | Do they understand Scripts, parts and Bits? |
+| 10 | Duel in pairs with one room code | Lag, stutter, disconnects, unfair moments |
+| 10 | Walk outside with GPS on (optional, in a safe place) | Does the map follow them? |
+| 5 | Talk | See below |
+
+Play safe: stop walking to look at the screen near roads, and stay in places you are allowed to be.
+
+## Questions to ask
+
+1. What did you think you were supposed to do?
+2. What was the best moment? What was the most annoying?
+3. Did a fight ever feel unfair, or too long? What happened?
+4. Which Hexling or Digitar did you like, and why?
+5. Would this get you to go somewhere? Where?
+6. Would you play with someone you know? Doing what?
+
+Write down their words. Do not record faces or the camera view.
+
+## For each problem
+
+Phone model, what they did, what happened, and a screenshot if possible.
+
+## Known limits
+
+- Not yet tried on a wide range of phones. Older phones may stutter, and a phone without 3D graphics shows a flat battle.
+- One dungeon (the Sluice, from a Relay Vault), which cannot be replayed.
+- Story and quests are written but not in the game.
+- Progress is saved on the phone only. There are no accounts.
+- AR uses the camera and compass and does not stick Hexlings to the ground.
+- Duels have no matchmaking: agree a room code. Anyone who knows the code can join it.
