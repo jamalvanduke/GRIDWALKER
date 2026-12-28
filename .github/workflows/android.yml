@@ -38,6 +38,7 @@ jobs:
         with: { name: gridwalkers-apk, path: gridwalkers.apk }
 
   device-check:
+    timeout-minutes: 15 # a dead emulator must not leave the check waiting for hours
     needs: build
     runs-on: ubuntu-latest
     steps:
