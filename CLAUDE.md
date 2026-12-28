@@ -13,7 +13,8 @@ Location-based AR creature game with real-time grid battles. Proof of concept: `
 - Enemies are called **Hexlings**. Beating one is "debugging" it. They drop **Bits** of their own type.
 - Phone first: portrait, about 390 px wide, touch controls (battles are landscape). Everything must also work without camera, GPS or motion sensors.
 - The camera feed is never recorded or uploaded.
-- Location leaves the phone only for Real streets: opted into, rounded to about 200 m, sent to OpenStreetMap's Overpass server.
+- Location leaves the phone only for Real streets: chosen on the Real streets screen, rounded to about 200 m, sent to OpenStreetMap's Overpass server. That screen also sends what is typed in its search to OpenStreetMap's Nominatim, only when Search is pressed.
+- Explaining taps is on until the player turns it off. A new button, place or Script needs a note in `app/help.js`.
 - Keep existing saves loading: localStorage key `gridwalkers`, object with `v: 1`; add new fields to `fresh()`.
 
 ## Game loop
@@ -34,6 +35,8 @@ Walk -> reach a Hexling -> find it by turning the phone or dragging -> boot in -
 - `core/parts.js`: robot part sets and their numbers. `app/art/`: painted portraits. `app/render/bot.js`: the modular robot sprite.
 - `app/render/scene.js`: city map tiles. `app/render/overworld.js`: the tilted follow camera, sky and Signal Posts. `app/render/battle.js`: battle stage and effects, painted small and scaled up. `app/render/font.js`: pixel lettering. `app/render/poses.js`: animation poses. `app/render/effects.js`: one effect per chip. `app/render/stages.js`: the battle backgrounds, one for each kind of place. Screens and their logic are in `app/main.js`, styles in `app/styles.css`
 - `core/content.js`: `ST` chips, `CR` Hexlings, prices. `core/battle.js`: `createBattle()`, `step()`, `USE` chip effects, `attack()` enemy patterns
+- `core/training.js`: Dee's practice fight, lesson by lesson, on the real battle rules. `core/goals.js`: the first steps. `core/backup.js`: save codes. `core/places.js`: towns to walk without GPS
+- `app/help.js`: every note and the How to play chapters. `app/explain.js`: shows a note for whatever is tapped. `app/settings.js`: the Settings screen; choices are in `S.set`. `app/comfort.js`: vibration, keeping the screen on, new-version check. `app/guide.css`: styles for all of these
 - `core/streets.js`: OpenStreetMap ways to the tile grid. `core/world.js`: zones, spawns, travel rewards, trader, crafting. `core/netcode.js`: predicted PvP
 - Android app: `android-app/` wraps the web files with Capacitor; `.github/workflows/android.yml` builds and checks the APK. The APK loads `index.html`, `app/` and `core/` only
 - Duels: `tools/duel.js` (rooms) and `tools/socket.js` (WebSocket) on the local server, `app/duel.js` on the phone

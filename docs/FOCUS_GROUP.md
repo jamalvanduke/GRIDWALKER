@@ -15,18 +15,18 @@ A test build, not a finished game. About 45 minutes for a session.
 
 ## Install
 
-- **Android:** download https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.6/gridwalkers.apk and allow the install when the phone asks. Remove an older Gridwalkers first (this erases its progress), or keep v0.1.5: it loads the same game and only its icon is older.
+- **Android:** download https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.6/gridwalkers.apk and allow the install when the phone asks. Remove an older Gridwalkers first, or keep v0.1.5: it loads the same game and only its icon is older. Removing it erases progress, so copy the save code first (Menu, Settings, Copy my save code).
 - **iPhone or no install:** open https://jamalvanduke.github.io/GRIDWALKER/ in the browser.
 
 ## Session
 
 | Minutes | Do | Watch for |
 |---|---|---|
-| 5 | Make a Courier, look at the map | Do they know what to do without help? |
+| 5 | Make a Courier, train with Dee | Which lesson slows them down? Do they skip it? |
 | 10 | Tap to walk, meet a Hexling, fight it | Do they see the warnings on the tiles? Do the controls make sense? |
 | 5 | Debug a Hexling, open the Toolkit and Digitar garage | Do they understand Scripts, parts and Bits? |
 | 10 | Duel in pairs with one room code | Lag, stutter, disconnects, unfair moments |
-| 10 | Walk outside with GPS on (optional, in a safe place) | Does the map follow them? |
+| 10 | Walk outside with GPS on (optional, in a safe place), or pick a town under Real streets indoors | Does the map follow them? Do they recognise the streets? |
 | 5 | Talk | See below |
 
 Play safe: stop walking to look at the screen near roads, and stay in places you are allowed to be.
@@ -61,5 +61,7 @@ Phone model, what they did, what happened, and a screenshot if possible.
 - If the online duel server is used, redeploy it first (`server/README.md`): an old one runs old rules and has no Ultimas.
 - Scripts now have counters, combos and paying health for RAM. None of the numbers has been tried by people: ask testers whether they noticed them and used them on purpose.
 - Scripts are now a deck you build (Scripts screen): 8 to 12 cards, a hand of 4. Ask testers whether they changed their deck and why.
-- Leaving a battle: tap **Leave** (top left) twice. It counts as a loss, the Hexling stays on the map and progress is kept.
-- New players see one help card on the map and one before their first battle. To see them again, use Reset progress on the Crafting screen (it erases everything).
+- **Pause** (top left) stops a battle, and shows what the Scripts in hand do. Leaving from there counts as a loss, but the Hexling stays on the map and progress is kept. A duel cannot be paused: tap **Leave** twice.
+- New players are offered a practice fight with Dee, then a list of first steps (the yellow **Next step** button). Both are always under Menu, How to play.
+- Tapping anything explains it, until the player taps **Stop explaining**. Ask testers when they switched it off, if they did, and whether a note ever got in the way.
+- Settings has battle speed, left-handed controls, larger text, less motion, separate sound levels and vibration. Vibration needs a later version of the installed app; it already works in Chrome on Android.

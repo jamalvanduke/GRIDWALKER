@@ -73,6 +73,7 @@ export function createSound({ context = null } = {}) {
 
   // ---------- Voices. `out` is { dry, rev, dly }.
   let vol = 1; // the current effect's level trim
+  let fxLevel = 1, musicLevel = 1; // the player's own choice, 0 to 1
   function envelope(t, dur, peak, attack, out, rev, dly) {
     const g = ctx.createGain(), a = Math.min(attack, dur * .9);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * vol, t + a);
@@ -311,7 +312,7 @@ export function createSound({ context = null } = {}) {
     const t = Math.max(num(at, 0), ctx.currentTime), had = !!track;
     drop(t, fade);
     const def = TRACKS[name], dry = G.gain(0, G.music), rev = G.gain(0, G.rev), dly = G.gain(0, G.dly);
-    for (const [g, v] of [[dry, 1], [rev, .5], [dly, .5]]) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (had && !def.once ? fade : .05)); }
+    for (const [g, v] of [[dry, 1], [rev, .5], [dly, .5]]) { g.share = v; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * musicLevel, t + (had && !def.once ? fade : .05)); }
     track = { name, def, step: 0, next: t + .03, out: { dry, rev, dly }, gains: [dry, rev, dly] };
     if (offline()) return fill(num(until, t + 15));
     fill(ctx.currentTime + .35);
@@ -329,7 +330,7 @@ export function createSound({ context = null } = {}) {
   function chargeLoop(t, dur = 6) {
     if (loop) return loop.handle;
     const g = G.gain(0, G.sfx), lp = G.filter('lowpass', 500, g, 7), trem = ctx.createOscillator(), depth = ctx.createGain();
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075, t + .25);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075 * fxLevel, t + .25);
     lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(3800, t + 1.6);
     const osc = [-12, 12].map(det => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(495, t + 1.6); o.connect(lp); return o; });
     trem.frequency.setValueAtTime(9, t); trem.frequency.linearRampToValueAtTime(26, t + 1.6); depth.gain.value = 600; trem.connect(depth); depth.connect(lp.frequency);
@@ -370,20 +371,25 @@ export function createSound({ context = null } = {}) {
         if (!enabled) { stopLoop(); drop(t, .2); } else if (ctx.state == 'running') resumeMusic(); else this.unlock();
       } catch { /* no sound is fine */ }
     },
+    /** How loud effects and music are, each from 0 to 1. */
+    setLevels(effects, music) {
+      fxLevel = Math.max(0, Math.min(1, num(effects, 1))); musicLevel = Math.max(0, Math.min(1, num(music, 1)));
+      try { if (track && ctx) for (const g of track.gains) { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(g.share * musicLevel, ctx.currentTime, .05); } } catch { /* no sound is fine */ }
+    },
     /** A sound name or a rules event type, with that event as opts. opts.when (context time) delays it. */
     play(name, opts) {
       try {
         const p = opts || {};
         if (name == 'chargeStop') { if (G) stopLoop(p.when); return; }
         const [n, o] = resolve(name, p);
-        if (!enabled || !ctx || !build() || hidden() || !(offline() || resuming || ctx.state == 'running')) return;
+        if (!enabled || !fxLevel || !ctx || !build() || hidden() || !(offline() || resuming || ctx.state == 'running')) return;
         const t = Math.max(num(o.when, 0), ctx.currentTime) + .005;
         if (n == 'chargeLoop') return chargeLoop(t, o.dur);
         if (!Object.hasOwn(FX, n)) return;
         const key = n + (o.level ?? '') + (o.ring ?? '') + (o.i ?? '');
         if (Math.abs(t - (last.get(key) ?? -9)) < .035) return; // one hit on five Hexlings is one sound
         last.set(key, t);
-        vol = n == 'blaster' && o.level >= 2 ? 1.6 : TRIM[n] ?? 1;
+        vol = (n == 'blaster' && o.level >= 2 ? 1.6 : TRIM[n] ?? 1) * fxLevel;
         try { FX[n](G.out, t, o); } finally { vol = 1; }
         if (DUCK[n]) { const [to, hold] = DUCK[n], g = G.duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, .02); g.setTargetAtTime(1, t + hold, .25); }
       } catch { /* a sound must never break the game */ }

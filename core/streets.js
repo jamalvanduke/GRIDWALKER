@@ -108,3 +108,16 @@ export function nearestRoad(g, x, y) {
   }
   return best;
 }
+
+/** The position of a tile: toTile the other way round. */
+export const fromTile = ([x, y], centre, n) => [
+  centre[0] - (y - (n - 1) / 2) * TILE_M / M_PER_DEG,
+  centre[1] + (x - (n - 1) / 2) * TILE_M / (M_PER_DEG * Math.cos(centre[0] * RAD))];
+
+/** A grid as short text, to keep on the phone: one digit from 0 to 15 for each tile. */
+export const pack = g => ({ n: g.n, t: Array.from(g.road, (r, i) => (r | g.park[i] << 1 | g.water[i] << 2 | g.cross[i] << 3).toString(16)).join(''), marks: g.marks });
+export function unpack(p) {
+  if (!p || !Number.isInteger(p.n) || typeof p.t != 'string' || p.t.length != p.n * p.n || !/^[0-9a-f]+$/.test(p.t)) return null;
+  const layer = bit => Uint8Array.from(p.t, c => parseInt(c, 16) >> bit & 1);
+  return { n: p.n, road: layer(0), park: layer(1), water: layer(2), cross: layer(3), marks: Array.isArray(p.marks) ? p.marks : [] };
+}

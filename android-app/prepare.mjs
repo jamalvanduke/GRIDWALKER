@@ -15,7 +15,7 @@ if (process.argv[2] === 'web') {
   for (const item of ['index.html', 'app', 'core']) cpSync(at('../' + item), at('www/' + item), { recursive: true });
   cpSync(at('offline.html'), at('www/offline.html'));
 } else {
-  const permissions = ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'ACCESS_NETWORK_STATE']
+  const permissions = ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'ACCESS_NETWORK_STATE', 'VIBRATE']
     .map(p => `    <uses-permission android:name="android.permission.${p}" />\n`).join('');
   // none of these is required: the game also works without camera or GPS
   const features = ['android.hardware.camera', 'android.hardware.location.gps']

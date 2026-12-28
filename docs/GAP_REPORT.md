@@ -17,7 +17,7 @@ Travel rewards, the daily target and Script Trader, the boot-in transition, flat
 
 ## After this round
 
-- **Real streets:** with GPS on, a new "Real streets" button draws the map from OpenStreetMap. It asks for a second tap first, sends only a position rounded to about 200 m, and credits OpenStreetMap. Busy roads, private ways and pavements are left out.
+- **Real streets:** the "Real streets" screen draws the map from OpenStreetMap, where you are with GPS or in any town you pick or search for without it. It says what is sent before you choose, rounds positions to about 200 m, and credits OpenStreetMap. Busy roads, private ways and pavements are left out.
 - **Zones:** with real streets on, mapped water, parks and junctions set which Hexlings appear and how many.
 - **Rare trade:** 5 spare scripts always give a Hexling script.
 

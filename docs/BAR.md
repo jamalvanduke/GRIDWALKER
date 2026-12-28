@@ -26,6 +26,15 @@ The game exists to get people out into the real world, encourage domestic touris
 - **Wi-Fi Terminals:** each Wi-Fi connection you make in the real world becomes the location of a Terminal.
 - **Special locations:** landmarks spawn dungeons (Relay Vaults) and shops (Workshops) for script trading and forging.
 
+- **Real streets without GPS:** pick a town or search for a place, and walk its real streets by tapping. The next streets load as you near the edge.
+
+## Learning the game
+
+- **Practice fight:** a new player is offered nine short lessons with Dee, played on the real battle rules. Nobody can lose it, each lesson waits until it has been done, and every lesson can be skipped.
+- **Tap to explain:** tapping anything says what it is, and never blocks the tap. It stays on until the player turns it off.
+- **First steps:** one next step at a time on the map. Nothing is locked behind them.
+- **Comfort:** pause in every battle except duels, battle speed, left-handed controls, larger text, less motion, separate sound levels, and a save code to move progress.
+
 ## 2. Encounter transition
 
 - **Boot-in hook:** selecting a Hexling in the AR overworld boots into the Grid, a seamless cyberpunk transition.
@@ -37,7 +46,7 @@ The game exists to get people out into the real world, encourage domestic touris
 - **Grid movement:** square-by-square steps on their own cooldown timer, separate from script energy.
 - **Script use:** any script that has recharged can be used at any time if there is energy, paid from a real-time charging bar rather than turn-based draws.
 - **Difficulty grows with the Courier's level** (`STAGES` in `core/content.js`). Levels 1 and 2: a Hexling only shoots down one lane or strikes one tile, and never damages the ground. Levels 3 and 4: wide strikes and cracked tiles. From level 5: fire, freezes, overloads and copies. From level 7: full strength, and a second Hexling may join. Health, damage, warning time and the pause between attacks rise a step each level until then. The giant is never simpler than level 3, and dungeon guards fight as at level 3. Duels are not affected.
-- **Pace:** battles run at three quarters of full speed (`PACE` in `app/main.js`), for both sides alike, so there is a third more time to read and react. Times in this file are battle time. Duels run at full speed.
+- **Pace:** battles run at three quarters of full speed unless the player picks slow or fast (`PACES` in `app/settings.js`), for both sides alike, so there is a third more time to read and react. Times in this file are battle time. Duels run at full speed.
 - **Rhythm:** every attack is a wind-up (at least 0.5 s, shown on the Hexling and on the tiles), an action and a recovery. A Hexling does not move from wind-up to recovery, only one winds up at a time, and a stun cancels the wind-up. A new thing happens about every second. Fights should last 30 to 60 seconds at full strength, and are shorter at first.
 - **Blaster:** a tap fires a normal shot at once. Holding the button does not repeat it; it charges, and letting go fires. Level 1 (0.5 s) does 1.4 times the damage. Full charge (1.2 s) does 3 times, passes through everyone in the lane and cracks the tile under them. Tapping and charging do about the same damage a second; charging suits bursts and dodging. You can move while charging. Playing a script, or being stunned or frozen, loses the charge. A slower right arm hits harder and charges slower, and a broken one is weak either way. A tap in the last 0.35 s of the cooldown still fires.
 - **Script timing:** a script goes off 0.17 s after it is played; the Digitar stands still until then.

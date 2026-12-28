@@ -171,7 +171,7 @@ export function liveHero(c, look, w, h, t, angle) {
   const fig = figure(look); fetchStills(look.model);
   if (!fig) { const im = stills[look.model].front; if (im) { c.save(); c.translate(w / 2, h * (1 - .115 / 2.16)); puppet(c, im, 'front', 0, h * 1.86 / 2.13); c.restore(); } return; }
   live = performance.now(); clearTimeout(soon); soon = setTimeout(() => { if (me.level > 2 && (!sheet || sheet.done)) release(); }, 1500);
-  const u = t % 14, ease = (a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, calm = still.matches;
+  const u = t % 14, ease = (a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, calm = still.matches || document.documentElement.classList.contains('calm');
   const pose = calm ? { breath: 0, look: 0 } : { breath: t / 3 % 1, look: ease(2.5, 3.2) - ease(6, 6.6), walk: t * 1.15 % 1, stride: ease(7.6, 8.1) - ease(12.6, 13.1) };
   const k = Math.min(2, devicePixelRatio || 1); c.drawImage(fig.draw(look, pose, angle, Math.round(w * k), Math.round(h * k), 2.13), 0, 0, w, h);
 }

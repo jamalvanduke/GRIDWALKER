@@ -10,9 +10,10 @@ An original AR walking game with real-time grid battles. Walk your streets as a 
 
 ## What you do
 
-- **Explore.** Walk with GPS, or tap a street to move. Find Hexlings, Data Nodes, Script Traders, Workshops and Relay Vaults.
+- **Learn by doing.** Dee's practice fight teaches every button in about two minutes. After that, tap anything to see what it is, until you switch the notes off.
+- **Explore.** Walk with GPS, or tap a street to move. Real streets work without GPS too: pick one of 21 South African towns, or search for any place. Find Hexlings, Data Nodes, Script Traders, Workshops and Relay Vaults.
 - **Fight.** Dodge between tiles with the D-pad on the left and attack with the buttons on the right. Hold the Blaster for a charged shot.
-- **Build a deck.** Carry 8 to 12 Scripts and hold four at a time. Hit a Hexling as it winds up to cancel its attack, or while it is stunned for extra damage. Short on energy? Pay with health.
+- **Build a deck.** Carry 8 to 12 Scripts and hold four at a time. Hit a Hexling as it winds up to cancel its attack, or while it is stunned for extra damage. Short on RAM? Pay with health.
 - **Unleash an Ultima.** There are ten ultimate attacks: six belong to Digitar bodies and four are won in play.
 - **Capture.** Weaken a Hexling, then tap three spinning rings in time to raise your chance.
 - **Customise.** Create your Courier, and fit your Digitar with new bodies and parts.
@@ -34,9 +35,9 @@ An original AR walking game with real-time grid battles. Walk your streets as a 
 2. Open the downloaded file. If Android asks, allow your browser to install apps.
 3. Tap **Install**. Play Protect may warn that it does not know the developer.
 
-The game asks for the camera and your location only when you turn those features on, and works without them. Real streets, if you agree to it, sends your position rounded to about 200 m to OpenStreetMap to fetch the map. Joining Wi-Fi while walking with GPS marks a Terminal there; the game reads only that you are on Wi-Fi, not the network's name, and the list of places stays on your device.
+The game asks for the camera and your location only when you turn those features on, and works without them. Real streets sends the area you are in, or the town you pick, to OpenStreetMap to fetch the map, rounded to about 200 m. A place you search for is sent there too. Nothing is sent until you choose on that screen. Joining Wi-Fi while walking with GPS marks a Terminal there; the game reads only that you are on Wi-Fi, not the network's name, and the list of places stays on your device.
 
-The app loads the latest game each time it starts, so it needs a connection. Close and reopen it to get an update. To install v0.1.6 on a phone that already has Gridwalkers, remove the old app first. This erases your progress. A phone with v0.1.5 can keep it: it gets the same game updates, only the icon is older.
+The app loads the latest game each time it starts, so it needs a connection. Close and reopen it to get an update. To install v0.1.6 on a phone that already has Gridwalkers, copy your save code first (Menu, Settings), remove the old app, then paste the code into the new one. Removing the app erases its progress. A phone with v0.1.5 can keep it: it gets the same game updates, only the icon is older.
 
 On an iPhone, use the [browser version](https://jamalvanduke.github.io/GRIDWALKER/).
 
@@ -55,7 +56,7 @@ Online duels are not switched on yet. To duel on the same Wi-Fi, run `node tools
 ## Known limits
 
 - It has not been tried on many phones yet. A phone without 3D graphics shows a flat battle.
-- Progress is saved on your device only.
+- Progress is saved on your device only. A save code (Menu, Settings) moves it to another phone.
 - The story and quests are written but not in the game yet.
 
 ## More

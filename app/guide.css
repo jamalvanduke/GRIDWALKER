@@ -1,0 +1,142 @@
+/* Help, settings, places, the pause card, the practice fight and the note that explains a tap. */
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row>button{flex:1 1 130px}
+.small{font-size:13px;color:var(--mist)}
+.sheet small{color:var(--mist)}
+.sheet .go small{display:block;color:#0b3550;font-weight:700;margin-top:3px}
+[hidden]{display:none!important}
+
+/* The menu on the map, in the same dark glass as the rest */
+#map .nav button{min-height:46px;padding:6px 8px;color:#eafaff;background:linear-gradient(#24506f,#142d44);border:1.5px solid #8fd8f4;border-radius:12px;outline:0;box-shadow:0 3px 8px #0006;font-size:15px}
+#map .nav button.go{color:#04121f;background:linear-gradient(#a6f1ff,#3cc6ea)}
+#map .nav button[aria-pressed=true]{color:#04121f;background:linear-gradient(#ffe48a,#ffc12e);border-color:#fff3c4}
+#map .nav button:focus-visible{outline:3px solid #fff}
+#map .bot #tip{border-radius:12px;background:#14304aee;border:1.5px solid #8fd8f4}
+
+/* Something new inside */
+#map .dk.new i::after,#bGarage.new::after{content:"";position:absolute;width:13px;height:13px;border-radius:50%;background:#ff4d5e;border:2px solid #fff}
+#map .dk{position:relative}#map .dk.new i{position:relative}#map .dk.new i::after{right:-3px;top:-3px}
+#bGarage{position:relative}#bGarage.new::after{right:8px;top:8px}
+
+/* The next step, under the distance */
+#goal,#newer{position:relative;align-self:flex-start;margin:0 8px;min-height:44px;padding:5px 26px 5px 11px;text-align:left;color:#fff;background:#14304ae6;border:1.5px solid #ffd23f;border-radius:10px;outline:0;box-shadow:0 2px 8px #0005;font:800 14px/1.2 Figtree,sans-serif;max-width:62%}
+#goal small{display:block;font-size:10px;letter-spacing:.08em;color:#ffd23f}
+#goal::after{content:"";position:absolute;right:11px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid #ffd23f;border-width:2px 2px 0 0;transform:rotate(45deg)}
+#newer{margin-top:6px;padding-right:11px;color:#04121f;background:linear-gradient(#a6f1ff,#3cc6ea);border-color:#fff}
+#goal:focus-visible,#newer:focus-visible{outline:3px solid #fff}
+body.arnav #goal{display:none}
+
+/* The note. Taps go through it, except on its own button. */
+#explain{position:fixed;z-index:12;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:10px 14px 8px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:start;pointer-events:none;color:#eafaff;background:#0c2036f5;border:2px solid #ffd23f;border-radius:14px;box-shadow:0 6px 22px #000a;animation:note .18s ease-out}
+#explain b{font:800 15px/1.3 Figtree,sans-serif;color:#ffd23f}
+#explain b{grid-area:1/1}#explain p{grid-area:2/1/3/3;margin:0;font-size:15px;line-height:1.35}
+#explain button{grid-area:1/2;pointer-events:auto;min-height:0;padding:3px 9px;font:700 12px/1.3 Figtree,sans-serif;color:#cfefff;background:none;border:1px solid #cfefff88;border-radius:8px;box-shadow:none;outline:0;position:relative}
+#explain button::after{content:"";position:absolute;inset:-9px -10px}
+#explain button:focus-visible{outline:3px solid #fff}
+@keyframes note{from{transform:translateY(8px);opacity:0}}
+body[data-scr=map] #explain{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 158px)}
+body[data-scr=hero] #explain{bottom:70px}
+@media (max-height:500px){#goal{position:fixed;left:calc(max(8px,env(safe-area-inset-left)) + 104px);top:calc(max(8px,env(safe-area-inset-top)) + 61px);margin:0}body[data-scr=map] #explain{top:calc(max(8px,env(safe-area-inset-top)) + 112px)}}
+.sheet>div{padding-bottom:130px}
+
+.sheet #decks button{flex:1 1 28%;padding-left:6px;padding-right:6px}
+
+/* First steps */
+.step{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #38e1ff2e}
+.step span{flex:1}.step b,.step small{display:block}
+.step i{flex:none;width:24px;height:24px;border:2px solid #7fe6ff;border-radius:50%}
+.step.ok i{background:#5dffa8;border-color:#5dffa8;position:relative}
+.step.ok i::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #06281a;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.step.ok b{color:var(--mist)}
+.step button{flex:none;padding:6px 12px;font-size:14px}
+details{border-bottom:1px solid #38e1ff2e}
+summary{min-height:48px;display:flex;align-items:center;font-weight:800;font-size:17px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:8px;height:8px;margin:0 14px 0 4px;border:solid #7fe6ff;border-width:2px 2px 0 0;transform:rotate(45deg);transition:transform .15s}
+details[open] summary::before{transform:rotate(135deg)}
+summary:focus-visible{outline:3px solid #fff}
+details ul{margin:0 0 14px;padding-left:28px}details li{margin:6px 0}
+
+.sheet header .back{flex:none;white-space:nowrap}
+
+/* Places */
+#spots{display:grid;gap:8px}
+.sheet .spot{display:flex;align-items:center;gap:12px;padding:6px 12px;text-align:left}
+.spot canvas{flex:none;width:52px;height:52px}.spot b,.spot small{display:block}.spot small{font-weight:600;margin-top:2px}
+#findForm{display:flex;gap:8px;margin-bottom:10px}#findForm input{flex:1}
+#findText,#code{min-width:0;width:100%;padding:11px 12px;font:600 16px Figtree,sans-serif;color:var(--ice);background:#0b1a30;border:1.5px solid var(--cyan);border-radius:10px}
+#findText::placeholder{color:#8fb6cc}
+#code{font:14px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;resize:vertical;-webkit-user-select:text;user-select:text}
+
+/* Settings */
+.opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #38e1ff2e}
+.opt b,.opt small{display:block}.opt>span:first-child{flex:1}
+.pick{display:flex;gap:4px;flex:none}
+.sheet .pick button,#hold .pick button{min-width:0;padding:6px 10px;font-size:14px;box-shadow:none;border-color:#2c6d94;background:#0d2140}
+.sheet .pick button[aria-pressed=true],#hold .pick button[aria-pressed=true],.sheet #decks button[aria-pressed=true]{color:#04121f;background:linear-gradient(#8ff0ff,#27bfe6);border-color:#c9f7ff}
+.sheet .switch{flex:none;width:64px;padding:6px 0;box-shadow:none;border-color:#2c6d94;background:#0d2140;color:var(--mist)}
+.sheet .switch[aria-checked=true]{color:#04121f;background:linear-gradient(#ffe48a,#ffc12e);border-color:#fff3c4}
+#codeUse{width:100%;margin-top:8px}
+.sheet button.plain{width:100%;margin-top:18px}
+
+/* What a battle gave */
+.won-row{padding:7px 0;border-bottom:1px solid #38e1ff2e;text-align:left}.won-row:last-child{border:0}
+.won-row b,.won-row small{display:block;font-style:normal}.won-row b{font-weight:800}.won-row small{color:#a9cde0;font-size:13px;font-weight:600}
+#rp{margin:8px 0;font-style:normal}
+#res>div{max-height:100%;overflow-y:auto}
+@media (max-height:500px){ /* sideways: the picture on the left, what you won on the right */
+ #res>div{max-width:700px;display:grid;grid-template-columns:clamp(100px,18vw,150px) 1fr 1fr;padding-top:12px;padding-bottom:12px;gap:0 14px;align-items:center}
+ #res img,#res img.painted{grid-area:1/1/4/2;width:100%;height:auto;max-height:60vh}#res h2{grid-area:1/2/2/4}
+ #rp{grid-area:2/2/3/4;margin:4px 0;max-height:58vh;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}.won-row,.won-row:last-child{padding:5px 0;border:0;border-top:1px solid #38e1ff2e}.won-row:last-child:nth-child(odd){grid-column:1/-1}
+ #rAgain{grid-area:3/2/4/3}#rb{grid-area:3/3/4/4}#rAgain[hidden]+#rb{grid-area:3/2/4/4}
+}
+
+#cat .wide{font-style:normal}@media (orientation:landscape) and (max-width:759px){#cat .wide{display:none}}
+
+/* Pause */
+#pause{position:absolute;z-index:3;left:max(8px,env(safe-area-inset-left));top:62px;min-height:32px;padding:4px 14px;font:800 12px/1.2 Figtree,system-ui,sans-serif;color:#d6efff;background:#07101fd9;border:1.5px solid #5fc8f0aa;border-radius:8px;box-shadow:none;outline:0}
+#pause::after{content:"";position:absolute;inset:-6px -4px}
+@media (orientation:portrait){#pause{top:86px}}
+#hold{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:10px;background:#040b17cc}
+#hold>div{width:100%;max-width:600px;max-height:100%;overflow-y:auto;padding:12px 16px;color:var(--ice);background:linear-gradient(#14315a,#0a1830);border:1.5px solid var(--cyan);border-radius:16px}
+#hold h2{font:900 italic 22px Figtree,sans-serif;color:#ffd92e}
+#hold .row{align-items:center;margin:8px 0}
+#hold button{color:var(--ice);background:linear-gradient(#173a5e,#0d2140);border:1.5px solid var(--cyan);border-radius:10px;outline:0;box-shadow:none;font-size:15px}
+#hold button.go{color:#04121f;background:linear-gradient(#8ff0ff,#27bfe6)}
+#hold button:focus-visible{outline:3px solid #fff}
+#hold .pick button{flex:1}#hold .pick{flex:1 1 220px}
+#holdHand{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 14px}
+#holdHand div{display:flex;gap:9px;align-items:flex-start}#holdHand img{flex:none;width:34px;height:34px;object-fit:contain;border-radius:6px;background:#0b1a30}
+#holdHand p{margin:0;font-size:13px;line-height:1.35;color:#cfe6f2}#holdHand b{color:#fff}
+
+/* The practice fight: what to do now, and a light on the control that does it */
+#lesson{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:6px;width:min(330px,37vw);padding:7px 12px 8px;text-align:center;pointer-events:none;color:#eafaff;background:#0c2036eb;border:2px solid #ffd23f;border-radius:12px}
+#lesson b{display:block;font:800 12px/1.2 Figtree,sans-serif;color:#ffd23f}
+#lesson p{margin:2px 0 0;font:700 13.5px/1.28 Figtree,sans-serif}
+#lesson i{display:block;font:700 13px/1 system-ui,sans-serif;letter-spacing:3px;color:#ffd23f;margin-top:4px}#lesson i:empty{display:none}
+#lesson.good{border-color:#5dffa8;background:#0e3a2bf0}#lesson.good b{color:#5dffa8}
+#lesson.oops{border-color:#ff9a7a}
+/* on a narrow phone, the gap between the two health plates */
+@media (orientation:landscape) and (max-width:759px){#lesson{top:4px;left:calc(50% + 13px);width:clamp(184px,calc(100vw - 456px),290px);padding:5px 8px 6px}#lesson p{font-size:12px;line-height:1.22}#lesson i{margin-top:2px;font-size:11px}}
+@media (orientation:portrait){#lesson{top:58px;width:calc(100% - 24px);max-width:380px}.training #pause{top:auto;bottom:calc(100% - 200px);top:176px}}
+.training #msg{visibility:hidden}
+#fight[data-teach=dp] #dp button,#fight[data-teach=shot] #shot,#fight[data-teach=hand] .card,#fight[data-teach=puddle] .card[data-k=puddle],#fight[data-teach=lamp] .card[data-k=lamp],#fight[data-teach=part] #pHead,#fight[data-teach=part] #pArm,#fight[data-teach=ult] #ult,#fight[data-teach=cat] #cat{animation:here .8s ease-in-out infinite alternate!important}
+@keyframes here{from{filter:brightness(1)}to{filter:brightness(1.75) saturate(1.2)}}
+.calm #fight[data-teach=dp] #dp button,.calm #fight[data-teach=shot] #shot,.calm #fight[data-teach=hand] .card,.calm #fight[data-teach=puddle] .card[data-k=puddle],.calm #fight[data-teach=lamp] .card[data-k=lamp],.calm #fight[data-teach=part] #pHead,.calm #fight[data-teach=part] #pArm,.calm #fight[data-teach=ult] #ult,.calm #fight[data-teach=cat] #cat{animation:none!important;filter:brightness(1.6)}
+
+#coachNo{margin-left:8px;color:var(--ice);background:none;border:1.5px solid #8fb6cc;border-radius:10px;box-shadow:none;outline:0}
+
+/* Larger text, less motion, left-handed */
+.larger .sheet>div{zoom:1.16}.larger #tip,.larger #explain p{font-size:18px}.larger #explain b{font-size:18px}.larger #fight #msg{font-size:15px!important}.larger #lesson p{font-size:16px}.larger #holdHand p{font-size:16px}.larger #res>div{font-size:18px}.larger .won-row small{font-size:16px}
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
+#fight.lefty .ctl{flex-direction:row-reverse}
+#fight.lefty .act{direction:rtl}#fight.lefty .act button{direction:ltr} /* so the Blaster sits in the corner, under the thumb */
+@media (orientation:landscape) and (max-height:600px){
+ #fight.lefty:not(.deep) .dp{grid-area:1/3/4/4;justify-self:end;margin:0 6px 0 0!important}
+ #fight.lefty:not(.deep) .act{grid-area:1/1/4/2;justify-self:start;margin:0 0 0 6px!important}
+ #fight.on.lefty:not(.deep){grid-template-columns:minmax(134px,20%) minmax(0,1fr) minmax(154px,20%)}
+}
+@media (orientation:landscape){
+ #fight.deep.lefty .dp{left:auto;right:max(8px,env(safe-area-inset-right))}
+ #fight.deep.lefty .act{right:auto;left:max(8px,env(safe-area-inset-left))}
+}
+@media (orientation:landscape) and (max-width:659px){#fight.deep.lefty .dp{right:5px}#fight.deep.lefty .act{left:5px}#fight.deep.lefty .pad .act #ult{right:158px}}

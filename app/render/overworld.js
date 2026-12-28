@@ -4,19 +4,20 @@ const TAU = Math.PI * 2, INK = '#33121f';
 const TILT = 55 * Math.PI / 180, COS = Math.cos(TILT), SIN = Math.sin(TILT);
 const SMALLEST = .42;                       // nothing is drawn further off than this scale
 
-export function camera(w, h) {
+/** zoom: 1 is the usual height; above that is closer. */
+export function camera(w, h, zoom = 1) {
   const D = h * .8, cx = w / 2, cy = h * .64;
   const scale = v => D / (D - v * SIN);
-  const vAt = Y => (Y - cy) * D / (D * COS + (Y - cy) * SIN);
-  const vFar = D / SIN * (1 - 1 / SMALLEST), top = cy + vFar * COS * scale(vFar), vNear = vAt(h) + 8, uMax = w / 2 / SMALLEST + 40;
+  const vAt = Y => { const q = (Y - cy) / zoom; return q * D / (D * COS + q * SIN); };
+  const vFar = D / SIN * (1 - 1 / SMALLEST), top = cy + vFar * COS * scale(vFar) * zoom, vNear = vAt(h) + 8, uMax = w / 2 / SMALLEST / zoom + 40;
   return {
     w, h, top, vFar, vNear, uMax,
-    project(u, v) { const s = scale(v); return [cx + u * s, cy + v * COS * s, s]; },
-    unproject(X, Y) { const v = vAt(Math.max(Y, top)); return [(X - cx) / scale(v), v]; },
+    project(u, v) { const s = scale(v) * zoom; return [cx + u * s, cy + v * COS * s, s]; },
+    unproject(X, Y) { const v = vAt(Math.max(Y, top)); return [(X - cx) / scale(v) / zoom, v]; },
     /** Lays a flat ground picture, covering u in ±uMax and v in vFar..vNear, onto the screen. */
     lay(c, flat, res) {
       for (let Y = Math.floor(top); Y < h; Y += 2) {
-        const v = vAt(Math.max(Y, top)), v2 = vAt(Y + 2), s = scale(v), sw = w / s;
+        const v = vAt(Math.max(Y, top)), v2 = vAt(Y + 2), s = scale(v) * zoom, sw = w / s;
         c.drawImage(flat, (uMax - sw / 2) * res, (v - vFar) * res, sw * res, Math.max(1, (v2 - v) * res), 0, Y, w, 2.6);
       }
     }

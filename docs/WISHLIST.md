@@ -42,7 +42,9 @@ The overworld is real-time AR map navigation, like the best location-based creat
 | Tilted map that follows you, with a horizon and time-of-day sky | M | Built: check it on a phone |
 | Range ring, radar pulse and a nearby-Hexling tracker | S | Built: check it on a phone |
 | Data Nodes you spin for scripts | S | Built: check it on a phone |
-| Pinch to zoom | S | Pinch zooms the map (drag to turn is built) |
+| Pinch to zoom | S | Built: check it on a phone |
+| Real streets without GPS | M | Built: a tester recognises their own town. Other countries work through search; a list of towns for each would help |
+| A place search that can take a public launch | S | Our own search or a paid one. OpenStreetMap's free search is for light use only |
 | Hexlings that wander and fade in and out | S | Spawns move about and leave after a while |
 | Co-op boss fights | L | Two or more players fight one boss together (needs the online server) |
 | Faction control nodes | L | Players join a faction and hold nodes at landmarks (needs the online server and accounts) |

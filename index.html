@@ -6,18 +6,20 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="app/styles.css">
 <link rel="stylesheet" href="app/hud.css">
+<link rel="icon" href="app/art/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app/dungeon.css">
-</head><body>
+<link rel="stylesheet" href="app/guide.css">
+</head><body data-scr="map">
 
 <section id="map" class="scr on" aria-label="City map">
   <canvas id="mc" aria-label="Map of the city. Tap a street to walk there, or use the arrow keys."></canvas>
   <div class="hud"><button id="ava" aria-label="Your courier"><canvas id="face" width="96" height="96"></canvas></button>
-    <div class="cell">LVL<b id="lv"></b></div>
+    <div class="cell lvl">LVL<b id="lv"></b></div>
     <div class="cell power"><span id="en"></span><i><u id="enbar"></u></i></div>
-    <div class="cell">BITS<b id="bits"></b></div>
+    <div class="cell money">BITS<b id="bits"></b></div>
     <button id="bNorth" aria-label="Face north"><i id="needle"></i><span>N</span></button></div>
-  <div id="dist"></div>
-  <div class="bot" id="bot"><div class="nav"><button id="bGarage" class="go" style="grid-column:1/-1">Digitar garage</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" style="grid-column:1/-1" hidden>Walk with GPS: off</button><button id="bStreets" aria-pressed="false" style="grid-column:1/-1" hidden>Real streets: off</button><button id="bDuel" style="grid-column:1/-1" hidden>Duel a friend</button></div>
+  <div id="dist"></div><button id="goal" hidden><small>NEXT STEP</small><span></span></button><button id="newer" hidden>A new version is ready. Tap to update.</button>
+  <div class="bot" id="bot"><div class="nav"><button id="bGarage" class="go">Digitar garage</button><button id="bPlaces">Places nearby</button><button id="bGuide">How to play</button><button id="bOpts">Settings</button><button id="bExplain" aria-pressed="true">Explain taps: on</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" hidden>Walk with GPS: off</button><button id="bStreets" aria-pressed="false" hidden>Real streets: off</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bDuel" hidden>Duel a friend</button></div>
   <p id="tip" role="status">Tap a street to walk. Tap a Hexling to meet it.</p>
   <button id="detect" hidden></button>
   <div class="dock"><button id="bBook" class="dk"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h9v3"/><path d="M3 19l3-8h16l-3 8z" fill="#8fe9ff66"/></svg></i><span>TOOLKIT</span></button>
@@ -37,18 +39,36 @@
 <section id="boot" class="scr" aria-label="Entering the Grid"><pre id="boot-log" role="status"></pre><figure><img id="boot-face" alt=""><figcaption id="boot-name"></figcaption></figure></section>
 
 <section id="fight" class="scr" aria-label="Battle">
-  <canvas id="b3" aria-hidden="true" hidden></canvas><canvas id="bc"></canvas><button id="quit">Leave</button>
+  <canvas id="b3" aria-hidden="true" hidden></canvas><canvas id="bc"></canvas><button id="quit">Leave</button><button id="pause" aria-label="Pause">Pause</button>
+  <div id="lesson" role="status" hidden><b></b><p></p><i></i></div>
   <div class="pad"><div id="msg" role="status"></div><div id="ram" aria-hidden="true"></div><div class="hand" id="hand"></div>
-  <div class="ctl"><div class="dp" id="dp"></div><div class="act"><button id="ult" hidden></button><button id="pHead" hidden></button><button id="pArm" hidden></button><button id="cat" disabled><span>Debug Script<br>2 energy</span></button><button id="shot" class="go">Blaster</button></div></div></div>
+  <div class="ctl"><div class="dp" id="dp"></div><div class="act"><button id="ult" hidden></button><button id="pHead" hidden></button><button id="pArm" hidden></button><button id="cat" disabled><span>Debug Script<br>2 RAM</span></button><button id="shot" class="go">Blaster</button></div></div></div>
   <div id="turn" role="alert" hidden><p>Turn your phone sideways to battle.</p><button id="upright" class="go">Play upright instead</button></div>
+  <div id="hold" role="dialog" aria-labelledby="holdT" hidden><div><h2 id="holdT">Paused</h2><div class="row"><button id="goOn" class="go">Carry on</button><button id="holdSkip" hidden>Skip this lesson</button><button id="holdQuit"></button></div>
+    <div id="holdHand"></div><div class="row"><span class="pick" id="holdPace" role="group" aria-label="Battle speed"></span><button id="holdExplain"></button></div></div></div>
 </section>
 
 <section id="book" class="scr sheet"><div><header><h1>Scripts</h1><button class="back go">Back to map</button></header>
+  <div class="row" id="decks"></div>
   <h2 id="dh"></h2><p id="notes" role="status"></p><div class="grid" id="deck"></div><h2>Tap to add a copy</h2><div class="grid" id="own"></div><h2 id="ch"></h2><div class="grid" id="craft"></div></div></section>
 <section id="alb" class="scr sheet"><div><header><h1>Hexlings</h1><button class="back go">Back to map</button></header>
-  <h2>Your numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Delete a Hexling to collect its Bits. Debugging one with the Debug Script also gives you its script. Forge a script first, then upgrade it: the script gets 25% stronger per level.</p><div class="grid" id="beasts"></div>
-  <h2>Start over</h2><p>This clears your scripts, catches and distance on this device.</p><button id="reset">Reset progress</button></div></section>
+  <h2>Your numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Delete a Hexling to collect its Bits. Debugging one with the Debug Script also gives you its script. Forge a script first, then upgrade it: the script gets 25% stronger per level.</p><div class="grid" id="beasts"></div></div></section>
 <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
+<section id="guide" class="scr sheet"><div><header><h1>How to play</h1><button class="back go">Back to map</button></header>
+  <button id="train" class="go wide">Train with Dee<small>A practice fight that teaches every button. About two minutes.</small></button>
+  <h2 id="stepsT"></h2><div id="steps"></div><h2>Chapters</h2><div id="chapters"></div></div></section>
+<section id="places" class="scr sheet"><div><header><h1>Places nearby</h1><button class="back go">Back to map</button></header><p>Closest first. Tap one to walk to it.</p><div id="spots"></div></div></section>
+<section id="where" class="scr sheet"><div><header><h1>Real streets</h1><button class="back go">Back to map</button></header>
+  <p>Walk the real streets of any town. Pick one, or search for a place. You move by tapping, so no GPS is needed.</p><p id="whereNow" role="status"></p>
+  <div class="row"><button id="whereGps" hidden>Use my location</button><button id="whereOff" hidden>Back to the invented city</button></div>
+  <h2>Find a place</h2><form id="findForm"><input id="findText" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="Town, suburb or landmark" placeholder="Town, suburb or landmark"><button class="go">Search</button></form><div id="found" class="grid"></div>
+  <h2>Pick a town</h2><div id="towns" class="grid"></div>
+  <p class="small">What you search for goes to OpenStreetMap, and so does the spot you choose, rounded to about 200 m, to fetch its map. Maps and search: © OpenStreetMap contributors.</p></div></section>
+<section id="opts" class="scr sheet"><div><header><h1>Settings</h1><button class="back go">Back to map</button></header><div id="optList"></div>
+  <h2>Move your progress</h2><p>Copy a save code, then paste it in the game on another phone, or after installing the app again. It leaves out the places you have been.</p>
+  <div class="row"><button id="codeCopy">Copy my save code</button><button id="codeOpen">Use a save code</button></div>
+  <div id="codeBox" hidden><textarea id="code" rows="4" aria-label="Save code" spellcheck="false" autocapitalize="off"></textarea><button id="codeUse" class="go">Load this code</button></div><p id="codeSay" role="status"></p>
+  <h2>Start over</h2><p>This clears your scripts, catches and distance on this device.</p><button id="reset">Reset progress</button></div></section>
 <section id="stop" class="scr sheet"><div><header><h1>Data Node</h1><button class="back go">Back to map</button></header>
   <button id="disc" aria-label="Spin the post"><i></i></button><p id="got" role="status"></p></div></section>
 <section id="vault" class="scr sheet"><div><header><h1>Relay Vault</h1><button class="back go">Back to map</button></header>
@@ -61,12 +81,13 @@
   <h2>Both players type the same room code</h2><input id="room" maxlength="12" autocomplete="off" autocapitalize="off" aria-label="Room code"><button id="join" class="go">Join</button><p id="ds" role="status"></p></div></section>
 <section id="hero" class="scr sheet" aria-label="Create your courier"><div><header><h1>Your courier</h1></header>
   <canvas id="heroView" class="preview"></canvas><input id="hname" maxlength="12" autocomplete="off" aria-label="Name">
-  <div id="heroOpts"></div><button id="heroDone" class="go wide">Start walking</button></div></section>
+  <div id="heroOpts"></div><button id="heroCode" class="plain" hidden>I have a save code</button><button id="heroDone" class="go wide">Start walking</button></div></section>
 <section id="garage" class="scr sheet" aria-label="Digitar garage"><div><header><h1>Your Digitar</h1><button class="back go">Back to map</button></header>
   <canvas id="botView" class="preview"></canvas><p>Your Courier walks the streets. Your Digitar is the digital avatar you fight with in the Grid. Delete a Hexling to win one of its parts.</p>
   <h2>Digitar</h2><div id="frames" class="grid"></div><h2>Ultima, your ultimate attack</h2><div id="ultimas" class="grid"></div><div id="slots"></div><button id="editHero" class="wide">Change your courier</button></div></section>
 <div id="lock" role="application" aria-label="Capture lock" hidden><canvas></canvas></div>
-<div id="coach" role="dialog" aria-labelledby="coachT" hidden><div><h2 id="coachT"></h2><p id="coachP"></p><button id="coachOk" class="go">Got it</button></div></div>
-<section id="res" class="scr" role="dialog" aria-modal="true"><div><img id="ri" alt=""><h2 id="rt"></h2><p id="rp"></p><button id="rb" class="go">Back to map</button></div></section>
+<div id="coach" role="dialog" aria-labelledby="coachT" hidden><div><h2 id="coachT"></h2><p id="coachP"></p><button id="coachOk" class="go">Got it</button><button id="coachNo" hidden>Skip for now</button></div></div>
+<aside id="explain" role="status" hidden><b></b><p></p><button>Stop explaining</button></aside>
+<section id="res" class="scr" role="dialog" aria-modal="true"><div><img id="ri" alt=""><h2 id="rt"></h2><div id="rp"></div><button id="rAgain" class="go" hidden>Try again</button><button id="rb" class="go">Back to map</button></div></section>
 
 <script type="module" src="app/main.js"></script></body></html>
