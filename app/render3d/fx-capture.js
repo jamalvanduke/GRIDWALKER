@@ -2,7 +2,7 @@
 import { SHAPE, DOT } from './fx-pool.js';
 const GOLD = '#ffb52e', GREEN = '#46ff4e', PALE = '#fff0b8';
 const HOLD = .42; // share of the throw spent winding up, before the orb leaves the hand
-const DOME = 1.2, FOLD = 1.12, LAND = 1.4; // metres; seconds after contact when the dome folds and the token lands
+const DOME = 1.2, FOLD = .92, LAND = 1.2; // metres; seconds after contact when the dome folds and the token lands
 const clamp = v => Math.max(0, Math.min(1, v)), out = v => 1 - (1 - clamp(v)) ** 3;
 
 export function createCapture(world, pools, props, light) {

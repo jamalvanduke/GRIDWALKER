@@ -359,6 +359,9 @@ export function solidMaterial(u) {
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + vRot * bump * 1.5);')
       .replace('#include <emissivemap_fragment>', `
       float uFlash2 = uFlash * step(uNoFlash, vBind.z); vec3 V = normalize(vViewPosition); float nv = clamp(dot(normal, V), 0., 1.), fr = pow(1. - nv, 2.6), ao = vFx.y;
+      // painted light: four flat steps, violet in the shade and warm on top
+      float pl = dot(normal, normalize(vec3(.30, .66, .58))), pb = .30 * smoothstep(-.30, -.18, pl) + .30 * smoothstep(.06, .18, pl) + .40 * smoothstep(.52, .64, pl);
+      vec3 paint = mix(vec3(.50, .42, .78), vec3(1.14, 1.08, 1.02), pb); base *= paint; diffuseColor.rgb *= paint;
       vec3 rf = reflect(-V, normal), up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); float ry = dot(rf, up);
       // a studio of our own: dark floor, cool sky, one long softbox. Keeps metal and gloss readable on any stage.
       vec3 room = mix(vec3(.05, .045, .08), vec3(.34, .42, .6), smoothstep(-.15, .75, ry)) + vec3(1., .96, .9) * .8 * (1. - smoothstep(.0, .1, abs(ry - .62) - .05)) * (1. - roughnessFactor);

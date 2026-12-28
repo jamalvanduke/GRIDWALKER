@@ -64,8 +64,8 @@ const TFOL = from(TLET, { p: [.23, .735, -.03], pr: [.10, .27, 0], s: [.20, .19,
 const LEAVES = .42, RELEASE = .30;
 const throwClip = r => { const k = r / RELEASE; return clip([[0, TREADY], [.05 * k, TREADY, 'o'], [.17 * k, TWIND, 's'], [.225 * k, TWIND, 'l'], [.268 * k, THIP, 'i'], [r, TLET, 'o'], [r + .09, TFOL, 'o'], [r + .30, TFOL, 'l'], [r + .62, GUARD, 's']], { blend: .09, free: r + .2 }); };
 
-const HIT = G({ p: [-.36, .82, .04], pr: [-1.0, -.36, -.06], s: [.02, -.22, -.06], c: [.05, -.16, -.08], h: [-.55, -.42, -.14], lh: [.42, .16, -.22], le: [-.2, -.4, -.9], lw: [.3, 0, .2, .15], rh: [.24, .12, .36], re: [-.4, -.4, .85], rw: [.3, 0, .1, .3], lf: [.20, .11, -.12, -.12, -.5], rf: [-.60, 0, .20, -1.05, .15] });
-const FOLD = G({ p: [-.30, .70, .03], pr: [-.86, .24, 0], s: [.06, .32, 0], c: [.10, .28, 0], h: [-.35, .36, 0], lh: [.32, -.28, .04], rh: [.24, -.30, -.06], lf: [.16, 0, -.12, -.15, 0], rf: [-.62, 0, .20, -1.1, .15] });
+const HIT = G({ p: [-.50, .80, .04], pr: [-1.0, -.36, -.06], s: [.02, -.22, -.06], c: [.05, -.16, -.08], h: [-.55, -.42, -.14], lh: [.42, .16, -.22], le: [-.2, -.4, -.9], lw: [.3, 0, .2, .15], rh: [.24, .12, .36], re: [-.4, -.4, .85], rw: [.3, 0, .1, .3], lf: [.06, .13, -.12, -.12, -.55], rf: [-.80, 0, .20, -1.05, .15] });
+const FOLD = G({ p: [-.38, .68, .03], pr: [-.86, .24, 0], s: [.06, .32, 0], c: [.10, .28, 0], h: [-.35, .36, 0], lh: [.32, -.28, .04], rh: [.24, -.30, -.06], lf: [.16, 0, -.12, -.15, 0], rf: [-.62, 0, .20, -1.1, .15] });
 
 const WUP = G({ p: [-.02, .885, .02], pr: [-1.15, -.02, 0], s: [-.05, -.05, 0], c: [-.05, -.08, 0], h: [.10, -.12, .04], lf: [.20, 0, -.12, -.75, 0], rf: [-.20, 0, .16, -1.45, 0], rh: [.20, .08, .24], re: [-.3, -1, .5], rw: [0, 0, .1, 1.45], lh: [.20, -.36, .02], le: [.9, -.1, -.3], lw: [0, 0, .4, 1.3], gun: -.05 });
 const WDOWN = from(WUP, { p: [0, .84, 0], s: [.05, .16, 0], c: [.02, .14, 0], h: [-.4, .2, 0], rh: [.20, -.10, .06], re: [-.4, -.7, .6] });
@@ -83,7 +83,7 @@ const CLIPS = {
   flick: clip([[0, FWIND], [.05, FWIND, 'o'], [.10, FLICK, 'i'], [.30, FLICK, 'l'], [.58, GUARD, 's']], { blend: .05, free: .24 }),
   beam: clip([[0, BWIND], [.06, BWIND, 'o'], [.12, BPUSH, 'o'], [.24, BKICK, 'o'], [.40, from(BKICK, { p: [-.15, .67, 0] }), 's'], [.52, BPUSH, 's'], [.82, GUARD, 's']], { blend: .06, free: .45 }),
   windup: clip([[0, TREADY], [.18, TWIND, 's']], { hold: true, blend: .1 }),
-  hurt: clip([[0, HIT], [.10, HIT, 'o'], [.24, FOLD, 's'], [.56, GUARD, 's']], { blend: .045, free: .2 }),
+  hurt: clip([[0, HIT], [.11, HIT, 'o'], [.28, FOLD, 's'], [.64, GUARD, 's']], { blend: .045, free: .2 }),
   win: clip([[0, WDOWN], [.14, WDOWN, 's'], [.36, WUP, 'b'], [1, WUP]], { hold: true, blend: .16 }),
   defeat: clip([[0, HIT], [.10, HIT, 'o'], [.40, KNEEL, 'i'], [.52, from(KNEEL, { p: [-.04, .54, 0] }), 'o'], [.95, SLUMP, 's']], { hold: true, blend: .08 })
 };
@@ -181,7 +181,7 @@ export function createMover(bones, calm, { rest, len, frame = 'runner' }) {
       both('throw', c); if (wound) up.t = low.t = c.keys[3][0];
     } else if (name == 'windup') both('windup');
     else if (name == 'hurt') {
-      jolt.v -= 7; hurtAge = 0;
+      jolt.v -= 10; hurtAge = 0;
       if (up.name == 'throw' && up.t < up.clip.free) return;
       if (up.name == 'hurt' && up.t < .14) return;
       layer(up, 'hurt'); if (!stepping()) layer(low, 'hurt');
@@ -253,7 +253,7 @@ export function createMover(bones, calm, { rest, len, frame = 'runner' }) {
       P[1] += y; [AT.rf, AT.lf].forEach((o, i) => { for (let k = 0; k < 5; k++) P[o + k] += (dang[i][k] + (k == 1 ? y : k == 0 ? -(vel.x - lx) * .02 - vel.x * .03 : 0) - P[o + k]) * .88 * hov; });
     }
     // on its toes: weight rocking between the feet, hips springing, lead hand circling
-    if (up.name == 'idle' && low.name == 'idle' && !style.hover) { const q = 1.5 * quiet * (1 - tired * .7), a = clock * 5.2 * (style.rate || 1); P[0] += Math.sin(a * .5) * .034 * q; P[1] += (Math.abs(Math.sin(a * .5)) - .6) * .036 * q; P[4] += Math.sin(a * .5 + .8) * .06 * q; P[AT.s + 1] += Math.sin(a * .5 - .4) * .05 * q; P[AT.lh] += Math.sin(a) * .030 * q; P[AT.lh + 1] += Math.cos(a) * .030 * q; P[AT.rh] -= Math.sin(a) * .018 * q; P[AT.rh + 1] -= Math.cos(a - .6) * .024 * q; }
+    if (up.name == 'idle' && low.name == 'idle' && !style.hover) { const q = 2.2 * quiet * (1 - tired * .7), a = clock * 5.2 * (style.rate || 1); P[0] += Math.sin(a * .5) * .034 * q; P[1] += (Math.abs(Math.sin(a * .5)) - .6) * .036 * q; P[4] += Math.sin(a * .5 + .8) * .06 * q; P[AT.s + 1] += Math.sin(a * .5 - .4) * .05 * q; P[AT.lh] += Math.sin(a) * .030 * q; P[AT.lh + 1] += Math.cos(a) * .030 * q; P[AT.rh] -= Math.sin(a) * .018 * q; P[AT.rh + 1] -= Math.cos(a - .6) * .024 * q; }
     const px = P[0] + sway * .012 * quiet * slow + blow * .08 - push * .012, py = P[1] + br * .0065 * quiet - tired * .03 - dip, pz = P[2] + Math.sin(clock * .83 + 1) * .008 * quiet * slow;
     const dx = Math.max(-.16, Math.min(.16, (vel.x - lx) * .02)), dz = Math.max(-.16, Math.min(.16, (vel.z - lz) * .02)); // drag of the loose parts
     ypr(qp, P[3] + sway * .02 * quiet, P[4] + tired * .06, P[5] + limp * .06 + (style.stomp ? sway * .03 * quiet : 0));

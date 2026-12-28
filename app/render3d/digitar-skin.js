@@ -79,10 +79,13 @@ vec3 a1=cross(q1,normal),a0=cross(normal,q0),T=a1*s0.x+a0*s1.x,Bt=a1*s0.y+a0*s1.
 vec3 base=diffuseColor.rgb;float gl=1.-roughnessFactor;
 // painted wear: broad worn patches everywhere, and pale scuffs on the plates
 if(lay<2.5){base*=.80+.44*(dn(vBind*10.)*.6+dn(vBind*27.)*.4);if(lay>.5&&lay<1.5)base=mix(base,base*1.45+.05,.5*smoothstep(.60,.72,dn(vBind*vec3(38.,13.,38.)+3.)));}
-// a small studio that travels with the fighter, painted in three flat values: shadow, body colour, light
+// the plates are painted in patches with a hard edge, lighter along the rim, and cut by thin seams
+if(lay>.5&&lay<1.5){base*=mix(1.16,.90,smoothstep(.004,.034,vInfo.x));base=mix(base,base*vec3(.58,.62,.76),.85*smoothstep(.505,.535,dn(vBind*vec3(8.,4.5,8.)+11.)));
+ float sy=abs(fract(vDuv.y/.085)-.5)*.085,sw=fwidth(vDuv.y);base*=1.-.5*(1.-smoothstep(.0012,.0012+sw*1.3,sy))*smoothstep(.012,.02,vInfo.x);}
+// a small studio that travels with the fighter, painted in five flat values, cold in the shadow and warm in the light
 float nl=dot(N,normalize(vec3(.30,.66,.58))),sky=N.y*.5+.5;
-float band=.15+.33*smoothstep(-.06,.10,nl)+.52*smoothstep(.50,.66,nl)+.14*nl;
-vec3 lit=base*(band*vec3(1.05,1.09,1.18)+sky*vec3(.035,.06,.11));
+float band=.13+.16*smoothstep(-.34,-.22,nl)+.22*smoothstep(.0,.12,nl)+.26*smoothstep(.36,.48,nl)+.32*smoothstep(.66,.78,nl)+.08*nl;
+vec3 lit=base*(band*mix(vec3(.80,.98,1.42),vec3(1.16,1.12,1.06),smoothstep(.2,.95,band))+sky*vec3(.035,.06,.11));
 lit*=.74+.36*smoothstep(.1,1.75,vBind.y);
 float bx=smoothstep(.86,.95,dot(R,normalize(vec3(.45,.72,.52)))),by=smoothstep(.62,.86,dot(R,normalize(vec3(-.55,.45,.15))));
 vec3 f0=mix(vec3(.04),base+.08,metalnessFactor);

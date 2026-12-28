@@ -129,9 +129,9 @@ export function createFx(world) {
   const CAST = {
     // `id` is whose hand it streams from; without one it stays where it was drawn
     beam(p, s, c, hue, height, id) {
-      muzzle(p, hue, 1, s); const z = Z(c), end = s * 4.3;
-      if (id !== undefined) beams.push({ id, s, c, hue, height, end, t: 0, seed: Math.random() * 40 });
-      else { at((p.x + end) / 2, p.y, (p.z + z) / 2, b_); decal(SHAPE.beam, b_, [(end - p.x) / 2, 0, (z - p.z) / 2], [0, height, 0], hue, { life: .5, gain: 1.35 }); }
+      const z = Z(c), end = s * 4.3;
+      if (id !== undefined) beams.push({ id, s, c, hue, height, end, t: 0, seed: Math.random() * 40, lit: false }); // the flash waits until the hand is up
+      else { muzzle(p, hue, 1, s); at((p.x + end) / 2, p.y, (p.z + z) / 2, b_); decal(SHAPE.beam, b_, [(end - p.x) / 2, 0, (z - p.z) / 2], [0, height, 0], hue, { life: .5, gain: 1.35 }); }
       for (let i = 0; i < 3; i++) { at(s * (1 + i), .04, z, b_); decal(SHAPE.floor, b_, [1.6, 0, 0], [0, 0, .7], hue, { life: .5, gain: 1.05 }); } for (let i = 0; i < 26; i++) spark(p.x + (end - p.x) * Math.random(), p.y + rnd(.15), z + rnd(.1), s * 3, rnd(1.5), rnd(.6), i % 3 ? hue : WHITE, { life: .3 + Math.random() * .5, size: .022, g: 2 }); },
     dart(p, s) { muzzle(p, HUE.dart, .5, s); },
     lamp(p, s, c) { CAST.beam(p, s, c, HUE.lamp, .55, caster); },
@@ -229,11 +229,13 @@ export function createFx(world) {
   }
 
   // ---------- Things that last more than an instant
+  const beats = new Map(); // how far each wind-up has come, in quarters
   function lasting(B, dt) {
-    threat = 0;
+    threat = 0; for (const id of beats.keys()) if (!B.en.some(e => e.id == id && e.wind)) beats.delete(id);
     for (const e of B.en) {
       if (e.wind) { const hue = HUE[e.wind.a] || RED; // charging: brighter and tighter as the blow nears
         const k = 1 - Math.max(0, e.wind.t) / e.wind.m, p = point(e.id, 'muzzle', e.c, e.r); threat = Math.max(threat, k);
+        const beat = Math.floor(k * 4); if (!e.clone && beat != beats.get(e.id)) { beats.set(e.id, beat); if (beat) { ring(at(X(e.r), .03, Z(e.c)), hue, .7 + beat * .15, .3, { gain: .5 + beat * .15 }); props.debris(X(e.r), .06, Z(e.c), 1 + beat, { size: .05, flat: 1.6, lift: 2 }); } }
         gather(p, hue, e.clone ? k * .5 : k, dt); hold(SHAPE.ring, at(X(e.r), .03, Z(e.c)), [1.15 - k * .5, 0, 0], [0, 0, .95 - k * .42], RED, .3, .3 + k * .5);
         if (e.wind.shot) { at(-W * 1.5, .035, Z(e.c)); hold(SHAPE.aim, a_, [-W * 1.47, 0, 0], [0, 0, D * .42], RED, k, .7); }
       }
@@ -369,7 +371,7 @@ export function createFx(world) {
       follow(B, dt); lasting(B, dt); pools.holes.value.set(tiles.broken);
       // a beam streams from the hand that fired it, level, wherever the recoil carries that hand
       beams = beams.filter(b => (b.t += dt) < .5);
-      for (const b of beams) { const p = point(b.id, 'hand', b.c, 1, 1), z = Z(b.c), x = p.x + b.s * .06; at((x + b.end) / 2, p.y, (p.z + z) / 2, b_); hold(SHAPE.beam, b_, [(b.end - x) / 2, 0, (z - p.z) / 2], [0, b.height, 0], b.hue, b.t / .5, 1.35, b.seed); }
+      for (const b of beams) { const p = point(b.id, 'hand', b.c, 1, 1), z = Z(b.c), x = p.x + b.s * .06; if (!b.lit && b.t > .06) { b.lit = true; muzzle(p.clone(), b.hue, 1, b.s); } at((x + b.end) / 2, p.y, (p.z + z) / 2, b_); hold(SHAPE.beam, b_, [(b.end - x) / 2, 0, (z - p.z) / 2], [0, b.height, 0], b.hue, b.t / .5, 1.35, b.seed); }
       for (let i = charges.length - 1; i >= 0; i--) { const q = charges[i]; q.t -= dt; if (q.t <= 0) charges.splice(i, 1); else gather(point(q.id, 'hand', q.c, q.r, 1), q.hue, 1 - q.t / (q.time || .17), dt * 3, q.time ? 1.3 : .6); }
       if (capture.running) capture.update(dt, point(0, 'hand', B.p.c, B.p.r, 1.1), floor);
       tiles.update(B, dt); props.flush(dt); pools.flush();
