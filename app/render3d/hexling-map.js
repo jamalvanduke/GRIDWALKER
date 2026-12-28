@@ -5,6 +5,7 @@ import { createHexling } from './hexling.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 
 export const SPAN = 3.2;                                 // metres shown from top to bottom, and from side to side
+export const GIANT = .75;                                // the depot giant is drawn this much smaller to fit the picture, which is then shown larger
 const DOWN = 24 * Math.PI / 180, MID = .93, HALF = 7 * Math.PI / 180, D = SPAN / 2 / Math.tan(HALF);
 
 export function createPack(renderer, calm = false) {
@@ -35,9 +36,9 @@ export function createPack(renderer, calm = false) {
   return {
     feet,
     /** Makes one creature. It is `ready` once the browser has its shaders. */
-    add(kind) {
-      const unit = createHexling(world, kind, null), one = { unit, ready: false, gone: false };
-      scene.add(unit.group);
+    add(kind, giant = false) {
+      const unit = createHexling(world, kind, giant ? { boss: true } : null), one = { unit, ready: false, gone: false };
+      if (giant) unit.group.scale.setScalar(GIANT); scene.add(unit.group);
       onto(() => renderer.compile(scene, camera)); setTimeout(() => { one.ready = true; }, 500); // not compileAsync: it breaks when the creature or the renderer goes before it is done
       unit.group.visible = false; return one;
     },

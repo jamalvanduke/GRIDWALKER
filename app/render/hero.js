@@ -117,7 +117,7 @@ const METRE = 54, herd = new Map(), MOST = 10; // units a metre, and how many ar
 let calling = 0, called = 0;
 function scatter() { for (const e of herd.values()) if (e.one && pack) pack.remove(e.one); herd.clear(); pack?.dispose(); pack = null; }
 /**
- * Draws Hexling m (kind m.k) standing on (0, 0) and says whether it could.
+ * Draws Hexling m (kind m.k, or the depot giant) standing on (0, 0) and says whether it could.
  * to: the way it should face on the screen. near: whether the courier is close, which makes it show its attack. k: size.
  */
 export function mapHexling(c, m, { to = 0, near = false, k = 1 } = {}) {
@@ -125,7 +125,8 @@ export function mapHexling(c, m, { to = 0, near = false, k = 1 } = {}) {
   let e = herd.get(m); if (!e) { if (herd.size >= MOST) return false; herd.set(m, e = { m, cv: null, one: null, at: 0, angle: to, next: 2, wind: 0 }); }
   // never quite side-on: a wing or a face seen from the edge says nothing. The owl is the flattest.
   const most = m.k == 'hexchrono' ? .55 : 1.05; to = Math.atan2(Math.sin(to), Math.cos(to)); to = Math.max(-most, Math.min(most, to));
-  e.asked = performance.now(); e.px = k > 2 ? sized(c, mob3d.SPAN * METRE * k * TALL / SHOWN) : 0; e.to = to; // a close-up gets a sharper picture e.near = near;
+  if (m.kind == 'depot') k /= mob3d.GIANT;
+  e.near = near; e.asked = performance.now(); e.px = k > 2 ? sized(c, mob3d.SPAN * METRE * k * TALL / SHOWN) : 0; e.to = to; // a close-up gets a sharper picture
   if (!e.cv) return false;
   const H = mob3d.SPAN * METRE * k; c.drawImage(e.cv, -H / 2, -H * pack.feet, H, H); return true;
 }
@@ -135,7 +136,7 @@ export function tendHexlings(calm = false) {
   for (const [m, e] of herd) if (now - e.asked > 4000) { if (e.one) pack.remove(e.one); herd.delete(m); }
   pack ||= mob3d.createPack(carrier.renderer, calm);
   // making a creature takes a moment, so one at a time with a rest between
-  const fresh = [...herd.values()].find(e => !e.one); if (fresh && now > calling && now - called > 250) { called = now; fresh.one = pack.add(fresh.m.k); calling = performance.now() + Math.min(900, (performance.now() - now) * 5); return; }
+  const fresh = [...herd.values()].find(e => !e.one); if (fresh && now > calling && now - called > 250) { called = now; fresh.one = fresh.m.kind == 'depot' ? pack.add('hexwall', true) : pack.add(fresh.m.k); calling = performance.now() + Math.min(900, (performance.now() - now) * 5); return; }
   const due = [...herd.values()].filter(e => e.one?.ready && now - e.asked < 200 && (!e.cv || me.level < 2)).sort((a, b) => (a.cv ? a.at - (a.near ? 25 : 0) : 0) - (b.cv ? b.at - (b.near ? 25 : 0) : 0));
   for (const e of due.slice(0, me.level ? 1 : 2)) {
     const dt = e.at ? Math.min(.1, (now - e.at) / 1000) : .016; e.at = now; e.angle = calm ? e.to : toward(e.angle, e.to, 1 - Math.exp(-dt * 4));
