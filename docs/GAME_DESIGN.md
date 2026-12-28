@@ -8,7 +8,7 @@ Status: proposal. Nothing here is built unless it says so. Words follow [GLOSSAR
 
 ## 1. What exists now (read from the code)
 
-**Battle.** A 3 lane by 3 row patch each side. The RAM Bar holds 6, fills 0.75 a second and starts at 2.5 to 6 depending on Grid Energy. Cost sets the cooldown: 1 = 2 s, 2 = 3.5 s, 3 = 5 s, 4 = 7 s (no 4-cost Script yet). The toolkit holds 6 Scripts, one of each. Every attack warns first, and a safe tile is always left in reach. Tiles crack, break, burn or jam, then recover.
+**Battle.** A 3 lane by 3 row patch each side. The RAM Bar holds 6, fills 0.75 a second and starts at 2.5 to 6 depending on Grid Energy. Cost sets the cooldown: 1 = 2 s, 2 = 3.5 s, 3 = 5 s, 4 = 7 s (no 4-cost Script yet). The toolkit is a deck of 8 to 12 Scripts, up to 3 copies of one, with 4 in hand. Fighting charges the Digitar's Ultima (see [BAR.md](BAR.md)). Every attack warns first, and a safe tile is always left in reach. Tiles crack, break, burn or jam, then recover.
 
 **Hexlings.**
 
@@ -22,7 +22,9 @@ Status: proposal. Nothing here is built unless it says so. Words follow [GLOSSAR
 
 A giant Hex-Wall is the only boss.
 
-**Scripts.** Eight basic ones (Paper dart, Bollard, Puddle, Espresso, Lamp beam, Street sweep, Roadworks, Crosswind) plus the five above.
+**Scripts.** Ten basic ones (Paper dart, Bollard, Puddle, Espresso, Lamp beam, Street sweep, Roadworks, Crosswind, Overclock, Fresh hand), each with a job (set-up, payoff, defence, tempo, risk), plus the five above.
+
+**Ultimas.** Ten ultimate attacks, one per Digitar: six come with a body, four are won in play.
 
 **Parts.** Head, right arm, left arm and legs: a stock set and one per Hexling, won one part at a time.
 
@@ -92,6 +94,8 @@ Existing **parks and water** keep their current spawns alongside these. Wild-ani
 
 ## 3. Scripts
 
+*The table below was written before the deck and the redesigned starter Scripts; where they differ, [BAR.md](BAR.md) is what is built.*
+
 ### Changes to what exists
 
 | Script | Now | Proposed | How it should feel |
@@ -131,7 +135,7 @@ Check in playtests that BARTER with LIGHTS_OUT or RECALL cannot loop into a lock
 
 Replace "+25% damage a level" with two **patches** per Script, one fitted at a time, swapped free outside battle. For example Lamp beam: *wide* (two lanes, weaker) or *focused* (cracks the tile it hits). This gives basic Scripts upgrades too, keeps old and new players close, and gives Bits a long use. Existing levels would be refunded as Bits.
 
-Keep the toolkit at 6, one of each. It settles the open balancing question in BAR.md and is easy to understand.
+(Superseded: the toolkit is now a deck.)
 
 ## 4. Progression
 

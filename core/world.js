@@ -70,8 +70,9 @@ export function spendBits(bits, price) {
 }
 
 /** The collection a new player starts with, and the deck built from it. */
-export const STARTER_OWN = { dart: 3, bollard: 2, puddle: 2, espresso: 2, lamp: 2, sweep: 2, roadworks: 1, gust: 1 };
-export const STARTER_DECK = ['dart', 'dart', 'bollard', 'puddle', 'puddle', 'espresso', 'lamp', 'lamp', 'sweep', 'roadworks'];
+export const STARTER_OWN = { dart: 3, bollard: 2, puddle: 2, espresso: 2, lamp: 2, sweep: 2, roadworks: 1, gust: 1, overclock: 2, reroute: 2 };
+// Ten of the twelve places: a set-up, something to cash it in, a way to stay alive, tempo and one gamble.
+export const STARTER_DECK = ['puddle', 'puddle', 'lamp', 'lamp', 'roadworks', 'dart', 'dart', 'bollard', 'espresso', 'overclock'];
 
 /** A deck the player may take into battle: only copies they own, within the limits, filled up to the smallest size. */
 export function legalDeck(deck, own, min, max, copies) {

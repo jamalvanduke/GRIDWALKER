@@ -34,11 +34,19 @@ with sync_playwright() as p:
     pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.hero.name,gridwalkers.S.hero.model]") == ["Ada", "chloe"]
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})")
     pg.wait_for_selector("#coach:not([hidden])"); pg.click("#coachOk")
+    # the Ultima button shows its meter, and fires once full
+    assert "Full Throttle" in pg.inner_text("#ult") and "0%" in pg.inner_text("#ult")
+    pg.evaluate("gridwalkers.B.p.um=1"); pg.wait_for_selector("#ult.ready"); pg.click("#ult")
+    pg.wait_for_function("gridwalkers.B.p.haste>0&&gridwalkers.B.p.um<1")
     win(pg)
-    pg.wait_for_selector("#res.on"); assert "New Digitar part" in pg.inner_text("#rp"); pg.click("#rb")
+    pg.wait_for_selector("#res.on"); assert "New Digitar part" in pg.inner_text("#rp") and "New Ultima: Second Wind" in pg.inner_text("#rp"); pg.click("#rb")
     menu(pg, "#bAlb"); pg.wait_for_function("document.querySelector('#beasts img.painted')?.naturalWidth>0"); pg.click("#alb .back")
     menu(pg, "#bGarage"); pg.click("#frames [data-frame=voltpup]"); assert pg.evaluate("gridwalkers.S.frame") == "voltpup"; pg.click("#slots [data-set=hexwall]")
-    assert "hexwall" in pg.evaluate("Object.values(gridwalkers.S.parts)"); cx.close(); print("ok  courier, part drop, garage")
+    assert "hexwall" in pg.evaluate("Object.values(gridwalkers.S.parts)")
+    # the body's own Ultima, a won one, and one still locked
+    assert pg.get_attribute("#ultimas [data-ult='']", "aria-pressed") == "true" and "Live Wire" in pg.inner_text("#ultimas [data-ult='']")
+    assert pg.is_disabled("#ultimas [data-ult=encore]"); pg.click("#ultimas [data-ult=secondwind]"); assert pg.evaluate("gridwalkers.S.ult") == "secondwind"
+    cx.close(); print("ok  courier, part drop, garage, Ultima")
 
     # A save from before the five couriers still loads, armour model and all
     cx = b.new_context(viewport={"width": 390, "height": 700}); cx.add_init_script("""if(!localStorage.gridwalkers)localStorage.gridwalkers='{"v":1,"xp":30,"hero":{"name":"Old","model":"strider","coat":"#ffb52e","skin":"#c98a63"}}'""")
@@ -177,6 +185,8 @@ with sync_playwright() as p:
         one, two = player(), player()
         for pg in (one, two): pg.wait_for_function("gridwalkers.B&&gridwalkers.B.duel")
         one.evaluate("setInterval(()=>gridwalkers.held.shot=!gridwalkers.held.shot,140)")  # taps the blaster
+        one.wait_for_selector("#ult.ready", timeout=45000); one.click("#ult")  # and fires the Ultima once it has charged
+        for pg in (one, two): pg.wait_for_function("!gridwalkers.B||gridwalkers.B.fx.some(f=>f.ult)", timeout=5000)
         for pg in (one, two): pg.wait_for_selector("#res.on", timeout=45000)
         assert "won" in one.inner_text("#rt").lower() and "lost" in two.inner_text("#rt").lower()
         print("ok  duel")

@@ -1,15 +1,23 @@
 // Scripts and Hexlings as data. Shared by the app and, later, the server.
+// Each description starts with the job the Script does in a deck. `pay`: its counter and combo multiplier, when it is
+// better than the usual one. `cd`: its own cooldown. `hp`: health it costs. `quiet`: it does no damage.
 export const ST = {
-  dart: { n: 'Paper dart', c: 1, d: '30 damage down your lane' }, bollard: { n: 'Bollard', c: 1, d: 'Blocks shots in front of you' },
-  puddle: { n: 'Puddle', c: 2, d: 'Stuns every Hexling for 1.5 s' }, espresso: { n: 'Espresso', c: 2, d: 'Heals 35' },
-  lamp: { n: 'Lamp beam', c: 2, d: '60 damage through your whole lane' }, sweep: { n: 'Street sweep', c: 2, d: '40 damage to the nearest Hexling’s column' },
-  roadworks: { n: 'Roadworks', c: 3, d: '90 damage on a Hexling after a short delay' }, gust: { n: 'Crosswind', c: 3, d: '45 damage to every Hexling' },
+  dart: { n: 'Paper dart', c: 1, d: 'Tempo. 30 damage down your lane. A hit gives back 1 RAM' },
+  overclock: { n: 'Overclock', c: 0, cd: 6, hp: 15, quiet: true, d: 'Risk. Pay 15 health to gain 3 RAM' },
+  reroute: { n: 'Fresh hand', c: 1, quiet: true, d: 'Tempo. Draw four new Scripts and gain 1 RAM' },
+  puddle: { n: 'Puddle', c: 2, quiet: true, d: 'Set-up. Stuns every Hexling for 1.5 s, ready for a combo' },
+  lamp: { n: 'Lamp beam', c: 2, pay: 2, d: 'Payoff. 60 damage down your lane. Double on a counter or combo' },
+  roadworks: { n: 'Roadworks', c: 3, pay: 2, d: 'Payoff. 90 damage after a short delay. Double on a counter or combo' },
+  bollard: { n: 'Bollard', c: 1, quiet: true, d: 'Defence. Stops shots in your lane and halves the next hit on you' },
+  espresso: { n: 'Espresso', c: 2, quiet: true, d: 'Defence. Heals 35' },
+  sweep: { n: 'Street sweep', c: 2, d: 'Defence. Sweeps away enemy shots. 40 damage to the nearest row' },
+  gust: { n: 'Crosswind', c: 2, d: 'Clean-up. 35 damage to every Hexling. Copies fall to it' },
   // One from each Hexling, under the same id. The zero-width space lets a long file name wrap on a button.
-  hexchrono: { n: 'CHRONO_\u200bSTOP.exe', c: 3, d: '30 damage and a 2.5 s freeze on the nearest Hexling' },
-  hextether: { n: 'HOOK_\u200bPULL.js', c: 2, d: '50 damage to the nearest Hexling, and drags it to the divider' },
-  hexwall: { n: 'FIREWALL_\u200bBLOCK.sh', c: 2, d: 'Fire barriers stop shots in every lane. 25 damage to the nearest row' },
-  hexecho: { n: 'DECOY_\u200bFORK.cpp', c: 2, d: 'A decoy draws attacks for 6 s. When hit it does 40 damage back' },
-  hexburst: { n: 'OVERLOAD_\u200bSTUN.go', c: 3, d: '40 damage and a 1.5 s stun on every Hexling' }
+  hexchrono: { n: 'CHRONO_\u200bSTOP.exe', c: 3, d: 'Set-up. 30 damage and a 2.5 s freeze on the nearest Hexling' },
+  hextether: { n: 'HOOK_\u200bPULL.js', c: 2, d: 'Payoff. 50 damage to the nearest Hexling, and drags it to the divider' },
+  hexwall: { n: 'FIREWALL_\u200bBLOCK.sh', c: 2, d: 'Defence. Fire barriers stop shots in every lane. 25 damage to the nearest row' },
+  hexecho: { n: 'DECOY_\u200bFORK.cpp', c: 2, quiet: true, d: 'Defence. A decoy draws attacks for 6 s. When hit it does 40 damage back' },
+  hexburst: { n: 'OVERLOAD_\u200bSTUN.go', c: 3, d: 'Set-up. 40 damage and a 1.5 s stun on every Hexling' }
 };
 // mv: seconds between steps. moves: its attacks, by turns. rest: recovery. at: idle before the next. w: how common.
 export const CR = {

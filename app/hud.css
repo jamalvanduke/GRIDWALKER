@@ -183,3 +183,20 @@
 #hand .next{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;opacity:.7;color:#cfefff;font:800 10px Figtree,system-ui,sans-serif;pointer-events:none}
 #hand .next img{width:30px;height:30px;object-fit:contain}
 #notes{margin:0 0 8px;font-size:14px}
+
+/* The Ultima: one wide button over the others. It fills as the meter charges and turns gold when it can be fired. */
+#fight .pad .act #ult{--um:0;grid-column:1/-1;height:46px;min-height:44px;padding:1px 4px;font-size:12px;line-height:1.1;text-transform:none;color:#ffe9a8;border:2px solid #b98a1c;background:linear-gradient(90deg,#8a6210 calc(var(--um)*100%),#101a2c 0);box-shadow:none;clip-path:none;animation:none}
+#fight .pad .act #ult[hidden]{display:none}
+#fight .pad .act #ult small{display:block;font-size:10px;font-weight:800;color:#ffe9a8;text-transform:none}
+#fight .pad .act #ult.ready{color:#2a1400;border-color:#fff;background:linear-gradient(#fff6c8,#ffb51e);animation:ultready .45s ease-in-out infinite alternate}
+#fight .pad .act #ult.ready small{color:#2a1400}
+@keyframes ultready{from{box-shadow:0 0 8px #ffc12e}to{box-shadow:0 0 24px #ffd23f,0 0 8px #fff}}
+#fight.deep.over .pad .act #ult{pointer-events:none}
+@media (prefers-reduced-motion:reduce){#fight .pad .act #ult.ready{animation:none;box-shadow:0 0 16px #ffd23f}}
+#ultimas button:disabled{opacity:.55}
+/* Sideways in 3D it takes the hand's free sixth place, so it never covers a tile. */
+@media (orientation:landscape){
+ #fight.deep .pad .act #ult{position:fixed;right:calc(max(8px,env(safe-area-inset-right)) + 157px);bottom:max(5px,env(safe-area-inset-bottom));width:calc((100% - 355px)/6);min-width:58px;height:60px;font-size:10px;line-height:1.05;padding:1px}
+ #fight.deep .pad .act #ult small{font-size:9px}
+}
+@media (orientation:landscape) and (max-width:659px){#fight.deep .pad .act #ult{right:137px;width:calc((100% - 284px)/6);min-width:52px;font-size:9px}}

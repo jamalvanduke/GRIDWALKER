@@ -39,7 +39,7 @@ export function mirror(v, side) {
 }
 
 /** `on` has waiting(), start(), events(list, fromServer), over(won) and lost(reason). */
-export function joinDuel(code, deck, on) {
+export function joinDuel(code, deck, ultima, on) {
   const at = new URL(server || location.origin);
   const socket = new WebSocket(`${at.protocol === 'https:' ? 'wss' : 'ws'}://${at.host}/duel?room=${encodeURIComponent(code)}`);
   const duel = { side: 0, client: null, done: false,
@@ -52,7 +52,7 @@ export function joinDuel(code, deck, on) {
     leave() { duel.done = true; socket.close(); }
   };
   const fail = reason => { if (!duel.done) { duel.done = true; on.lost(reason); } };
-  socket.onopen = () => { socket.send(JSON.stringify({ deck })); on.waiting(); };
+  socket.onopen = () => { socket.send(JSON.stringify({ deck, ultima })); on.waiting(); };
   socket.onclose = () => fail('The connection closed.');
   socket.onmessage = e => {
     const m = JSON.parse(e.data);

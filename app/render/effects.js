@@ -100,8 +100,26 @@ const FX = {
     for (const lane of [0, 1, 2]) { const x = -70 + u * (p.w + 140) - lane * 14, y = p.laneY(lane); for (let i = 0; i < 6; i++) box(c, '#ffd23f', x - 34 - i * 12, y - 26 + i % 3 * 8, 10, 1); spr(c, 'tramipede', x, y, 40, { px: 40, pose: 'strike', flat: 1 }); }
   }
 };
+// The new Scripts and the Ultimas reuse the pieces above.
+const flare = (c, u, p, col) => { bloom(c, p.me.x, p.me.y - 18, 30 + u * 50, col, 1 - u); fade(c, 1 - u, () => { halo(c, p.me.x, p.me.y - 18, 6 + u * 46, 6 + u * 46, col, 3); halo(c, p.me.x, p.me.y - 18, 4 + u * 28, 4 + u * 28, '#fff', 1.5); }); };
+// a column of light dropping on each tile that is hit
+const pillars = (c, u, p, col) => { for (const q of p.cells) { const h = 120 * Math.min(1, u * 3), t = Math.max(1, 14 * (1 - u)); fade(c, 1 - u, () => { box(c, col, q.x - t / 2, q.y - h, t, h); box(c, '#fff', q.x - t / 6, q.y - h, t / 3, h); }); bloom(c, q.x, q.y - 6, 34, col, 1 - u); ring(c, col, q.x, q.y - 3, 6 + u * 22, 3 + u * 10); } };
+Object.assign(FX, {
+  overclock(c, u, p) { flare(c, u, p, '#ff7a2f'); FX.espresso(c, u, p); },
+  reroute(c, u, p) { flare(c, u, p, '#8fd3d6'); },
+  fullthrottle(c, u, p) { flare(c, u, p, '#38e1ff'); FX.gust(c, u, p); },
+  livewire(c, u, p) { FX.voltpug(c, u, p); pillars(c, u, p, '#ffe23f'); },
+  prismroar(c, u, p) { FX.lamp(c, u, p); pillars(c, u, p, '#c99bff'); },
+  fivecuts(c, u, p) { flare(c, u, p, '#ff5ad0'); FX.voidphantom(c, u, p); },
+  shellup(c, u, p) { flare(c, u, p, '#5dffa8'); FX.driftshell(c, u, p); },
+  stillair(c, u, p) { flare(c, u, p, '#6fe6ff'); pillars(c, u, p, '#6fe6ff'); },
+  secondwind(c, u, p) { flare(c, u, p, '#7dff8a'); FX.espresso(c, u, p); FX.glitchsprout(c, u, p); },
+  cleancatch(c, u, p) { pillars(c, u, p, '#8ffaf2'); FX.driftshell(c, u, p); },
+  encore(c, u, p) { flare(c, u, p, '#ffb52e'); FX.sonarfinch(c, u, p); },
+  wreckingdrop(c, u, p) { FX.pyrocore(c, u, p); FX.roadworks(c, u, p); pillars(c, u, p, '#ff7a2f'); }
+});
 // Every chip opens with light at the user's feet and lands with light on the panels it reaches.
-const TINT = { dart: '#8ffaf2', bollard: '#cfd8e3', puddle: '#8fd3d6', espresso: '#8effa0', lamp: '#ffd23f', sweep: '#ffb52e', roadworks: '#ffb52e', gust: '#cfeff5', conelet: '#ff8a3d', metermite: '#ffd23f', hydratoad: '#8fd3d6', postling: '#fff3ea', signalynx: '#ff5a4a', tramipede: '#ffd23f', voltpug: '#ffd23f', glitchsprout: '#8effa0', driftshell: '#38e1ff', voidphantom: '#b56cff', pyrocore: '#ff7a2f', sonarfinch: '#7ff5ff' };
+const TINT = { overclock: '#ff7a2f', reroute: '#8fd3d6', fullthrottle: '#38e1ff', livewire: '#ffe23f', prismroar: '#c99bff', fivecuts: '#ff5ad0', shellup: '#5dffa8', stillair: '#6fe6ff', secondwind: '#7dff8a', cleancatch: '#8ffaf2', encore: '#ffb52e', wreckingdrop: '#ff7a2f', dart: '#8ffaf2', bollard: '#cfd8e3', puddle: '#8fd3d6', espresso: '#8effa0', lamp: '#ffd23f', sweep: '#ffb52e', roadworks: '#ffb52e', gust: '#cfeff5', conelet: '#ff8a3d', metermite: '#ffd23f', hydratoad: '#8fd3d6', postling: '#fff3ea', signalynx: '#ff5a4a', tramipede: '#ffd23f', voltpug: '#ffd23f', glitchsprout: '#8effa0', driftshell: '#38e1ff', voidphantom: '#b56cff', pyrocore: '#ff7a2f', sonarfinch: '#7ff5ff' };
 export function chipEffect(c, key, u, p) {
   if (!FX[key]) return;
   const col = TINT[key] || '#ffd23f';

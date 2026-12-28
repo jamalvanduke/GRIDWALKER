@@ -3,6 +3,7 @@
 // so it takes plain peers ({ send(text), close() }) and knows nothing about sockets.
 import { createServer } from '../core/netcode.js';
 import { TICK, DECK_MAX } from '../core/battle.js';
+import { ULT } from '../core/ultimas.js';
 
 const MAX_SECONDS = 300, MAX_WAIT = 600, MAX_MESSAGE = 4000;
 export const roomCode = code => /^[a-z0-9]{1,12}$/i.test(code) ? code.toLowerCase() : null;
@@ -18,7 +19,7 @@ export function createRooms({ max = 50 } = {}) {
 
   function start(room) {
     clearTimeout(room.wait);
-    const options = { seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, decks: room.players.map(p => p.deck) };
+    const options = { seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, decks: room.players.map(p => p.deck), ultimas: room.players.map(p => p.ultima) };
     const match = createServer(options), send = text => room.players.forEach(p => p.peer.send(text));
     room.players.forEach((p, side) => p.peer.send(JSON.stringify({ type: 'start', side, options })));
     let next = Date.now(), ticks = 0;
@@ -52,7 +53,7 @@ export function createRooms({ max = 50 } = {}) {
             room.wait = setTimeout(() => finish(waiting), MAX_WAIT * 1000);
           }
           if (!room || room.players.length > 1) { peer.send(JSON.stringify({ type: 'full' })); return peer.close(); }
-          player = { peer, deck: m.deck.filter(k => typeof k === 'string').slice(0, DECK_MAX) };
+          player = { peer, deck: m.deck.filter(k => typeof k === 'string').slice(0, DECK_MAX), ultima: typeof m.ultima === 'string' && Object.hasOwn(ULT, m.ultima) ? m.ultima : null };
           room.players.push(player);
           if (room.players.length === 2) start(room);
         },

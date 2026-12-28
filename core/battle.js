@@ -5,6 +5,7 @@
 // `en`: either Hexlings, run by these rules, or a second player in a duel.
 import { ST, CR, MOVES, BOSS, pw, low } from './content.js';
 import { SETS, SLOTS, ARMOR, loadout } from './parts.js';
+import { ULT, ULT_NEED, DUEL_NEED, TAKEN, COMBO, DUEL_SCALE, ULT_CAST } from './ultimas.js';
 
 export const TICK = 1 / 30;
 export const DUEL_HP = 300; // not playtested yet
@@ -20,7 +21,7 @@ export const BONUS = 1.5, OVERDRAW = 12;
 export const overdrawPrice = (u, k) => Math.ceil(Math.max(0, ST[k].c - u.ch) * OVERDRAW - 1e-9);
 export const canOverdraw = (u, k) => k != 'espresso' && u.hp > overdrawPrice(u, k);
 // Seconds before the same chip can be played again, by its energy cost, so one chip cannot be spammed. Not playtested.
-export const chipCooldown = k => [0, 2, 3.5, 5, 7][ST[k].c];
+export const chipCooldown = k => ST[k].cd ?? [0, 2, 3.5, 5, 7][ST[k].c];
 const CHARGE_RATE = .75;
 const HP_SCALE = 10.7, HEXLING_DAMAGE = .75; // tuned with a scripted player, not people
 // Pacing, in seconds. Every attack is a wind-up, an action and a recovery; see docs/BAR.md.
@@ -70,19 +71,21 @@ function assemble(parts) {
   return Object.fromEntries(SLOTS.map(slot => [slot, { set: set[slot], ...SETS[set[slot]][slot], armor: ARMOR[slot], max: ARMOR[slot], wait: 0 }]));
 }
 
-function makePlayer(s, { id, side, hp, deck, levels = {}, charge = 2.5, parts }) {
+function makePlayer(s, { id, side, hp, deck, levels = {}, charge = 2.5, parts, ultima }) {
   const cards = [], count = {};
   for (const k of deck) if (Object.hasOwn(ST, k) && (count[k] = (count[k] || 0) + 1) <= COPIES && cards.length < DECK_MAX) cards.push(k);
   if (!cards.length) cards.push('dart');
   const pile = shuffle(s, cards), folder = []; // `folder` is the hand; a played Script's slot draws the next one
   while (folder.length < HAND && pile.length) folder.push(pile.pop());
-  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, stk: '', safe: 0, ch: charge, cd: 0, down: false, press: false, live: false, tap: 0, hold: 0, mcd: 0, cool: {}, want: null, folder, pile, used: [], levels: { ...levels }, bot: parts ? assemble(parts) : null };
+  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, stk: '', safe: 0, ch: charge, cd: 0, down: false, press: false, live: false, tap: 0, hold: 0, mcd: 0, cool: {}, want: null, folder, pile, used: [], levels: { ...levels }, bot: parts ? assemble(parts) : null,
+    // the Ultima and its meter; the rest are timers its effects (and Bollard's) start
+    ult: Object.hasOwn(ULT, ultima ?? '') ? ultima : null, um: 0, hist: [], guard: 0, shell: 0, haste: 0, sure: 0 };
 }
 
 const hexling = (id, k, c, r, hp) => ({ id, side: 1, k, c, r, hp, max: hp, mt: 1, at: 0, st: 0, stk: '', wind: null, rest: 0, turn: 0, held: false });
 
 /** A Hexling battle. `boss` makes the first Hexling the tougher kind found at the depot. */
-export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost = false, charge, parts, boss = false }) {
+export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost = false, charge, parts, boss = false, ultima }) {
   const s = empty(seed);
   const kinds = [kind];
   if (!boss && level > 2 && rand(s) < .45) kinds.push(pick(s, ['hextether', 'hexchrono', 'hexburst'].filter(k => k != kind)));
@@ -91,15 +94,15 @@ export function createBattle({ seed, kind, level = 1, deck, levels = {}, boost =
     return { ...hexling(i + 1, k, i ? 0 : 1, i ? 0 : 1, hp), level, at: .6 + i, ...boss && { boss } };
   });
   const frame = parts ? SETS[loadout(parts).legs].legs.hp : 0;
-  s.p = makePlayer(s, { id: 0, side: 0, hp: 100 + (level - 1) * 8 + frame, deck, levels, parts, charge: charge ?? (boost ? 5 : 2.5) });
+  s.p = makePlayer(s, { id: 0, side: 0, hp: 100 + (level - 1) * 8 + frame, deck, levels, parts, ultima, charge: charge ?? (boost ? 5 : 2.5) });
   return s;
 }
 
 /** Player against player. Chip levels are always 1, so folder and skill decide it. */
-export function createDuel({ seed, decks }) {
+export function createDuel({ seed, decks, ultimas = [] }) {
   const s = empty(seed);
-  s.p = makePlayer(s, { id: 0, side: 0, hp: DUEL_HP, deck: decks[0] });
-  s.en = [makePlayer(s, { id: 1, side: 1, hp: DUEL_HP, deck: decks[1] })];
+  s.p = makePlayer(s, { id: 0, side: 0, hp: DUEL_HP, deck: decks[0], ultima: ultimas[0] });
+  s.en = [makePlayer(s, { id: 1, side: 1, hp: DUEL_HP, deck: decks[1], ultima: ultimas[1] })];
   return s;
 }
 
@@ -212,7 +215,7 @@ function pop(s, d, gone = false) {
 /** Freezes or stuns. A player is held only briefly, then cannot be held again for a moment. */
 function daze(s, u, t, kind = 'stun') {
   if (s.over || u.hp <= 0 || u.held || u.decoy) return;
-  if (!u.k) { if (u.safe > 0) return; t = Math.min(t, MAX_DAZE); u.safe = t + IMMUNE; uncharge(u); }
+  if (!u.k) { if (u.safe > 0 || u.shell > 0) return; t = Math.min(t, MAX_DAZE); u.safe = t + IMMUNE; uncharge(u); }
   else if (u.boss) t *= .6;
   if (t <= u.st) return;
   u.st = t; u.stk = kind;
@@ -228,15 +231,22 @@ function pull(s, u) {
 function hurt(s, u, d, by) {
   if (s.over || u.hp <= 0 || u.held) return;
   if (u.decoy) return pop(s, u);
+  if (!u.k && u.shell > 0) return emit(s, 'shielded', { id: u.id, side: u.side, c: u.c, r: u.r });
+  if (!u.k && u.guard > 0) { d = Math.ceil(d / 2); u.guard = 0; emit(s, 'guarded', { id: u.id, side: u.side, c: u.c, r: u.r }); }
   // only Scripts earn the bonus, not the blaster; a stun about to end does not count
   if (u.k && !u.clone && (s.casting || Object.hasOwn(ST, by ?? ''))) {
     const kind = u.wind ? 'counter' : u.st > .15 ? 'combo' : null;
     if (kind) {
-      d = Math.round(d * BONUS);
+      d = Math.round(d * (ST[s.casting || by]?.pay ?? BONUS));
       if (kind == 'counter') cancel(s, u); else u.st = 0;
       emit(s, 'bonus', { id: u.id, kind, c: u.c, r: u.r });
+      if (!s.ulting) gain(s, s.p, COMBO);
     }
   }
+  // what you deal and what you take both charge the meter, except what your own Ultima deals
+  const dealt = Math.min(d, u.hp);
+  if (u !== s.p && !u.clone && !s.ulting) gain(s, s.p, dealt);
+  if (!u.k) gain(s, u, dealt * TAKEN);
   u.hp -= d;
   if (u !== s.p) {
     if (!u.clone) emit(s, 'hit', { id: u.id, d, c: u.c, r: u.r, by });
@@ -255,6 +265,12 @@ function batter(s, u, d) {
   part.armor = Math.max(0, part.armor - d);
   if (!part.armor) emit(s, 'broke', { slot, set: part.set, side: u.side });
 }
+// The meter runs from 0 to 1.
+function gain(s, u, points) {
+  if (!u.ult || u.um >= 1 || s.over) return;
+  u.um = Math.min(1, u.um + points / (s.en.some(e => !e.k) ? DUEL_NEED : ULT_NEED));
+  if (u.um >= 1) emit(s, 'ultready', { id: u.id, side: u.side, card: u.ult });
+}
 /** A dodgeable attack; true if it landed. Players get a moment of safety after being hit by one. */
 function strike(s, u, d, by) {
   if (!u.k) {
@@ -262,8 +278,9 @@ function strike(s, u, d, by) {
     u.inv = .6;
     if (s.en[0]?.k) d = Math.round(d * HEXLING_DAMAGE); // Hexling battles only, not duels
   }
+  const shelled = u.shell > 0;
   hurt(s, u, d, by);
-  return !u.decoy && u.hp > 0;
+  return !shelled && !u.decoy && u.hp > 0; // a shelled player is not frozen or hooked either
 }
 
 // `n` numbers the shots so the screen can follow each one.
@@ -283,11 +300,16 @@ function warn(s, e, a, cells, t, d, then) {
 // What each chip does, for whichever side plays it.
 const USE = {
   dart(s, u) { shoot(s, u, u.c, 11, 30, 'dart'); },
-  bollard(s, u) { s.blk = s.blk.filter(b => b.c != u.c || b.side != u.side); s.blk.push({ c: u.c, hp: 60, side: u.side }); },
+  bollard(s, u) { s.blk = s.blk.filter(b => b.c != u.c || b.side != u.side); s.blk.push({ c: u.c, hp: 60, side: u.side }); u.guard = 5; },
+  overclock(s, u) { u.ch = Math.min(6, u.ch + 3); emit(s, 'overclock', { side: u.side, c: u.c, r: u.r }); },
+  reroute(s, u) {
+    u.used.push(...u.folder); u.folder = u.folder.map(() => draw(s, u)).filter(Boolean);
+    u.ch = Math.min(6, u.ch + 1); emit(s, 'reroute', { side: u.side, c: u.c, r: u.r });
+  },
   puddle(s, u) { foes(s, u.side).forEach(e => daze(s, e, 1.5)); beam(s, allCells(1 - u.side), '#8fd3d6'); },
   espresso(s, u) { u.hp = Math.min(u.max, u.hp + 35); emit(s, 'heal', { d: 35, side: u.side }); },
   lamp(s, u) { beam(s, column(1 - u.side, u.c), '#ffd23f'); inCol(s, u.side, u.c).forEach(e => hurt(s, e, 60)); },
-  sweep(s, u) { const f = front(s, u.side); if (!f) return; beam(s, lanes.map(c => [c, f.r]), '#ffb52e'); foes(s, u.side).filter(e => e.r == f.r).forEach(e => hurt(s, e, 40)); },
+  sweep(s, u) { s.pr = s.pr.filter(b => b.side == u.side); const f = front(s, u.side); if (!f) return; beam(s, lanes.map(c => [c, f.r]), '#ffb52e'); foes(s, u.side).filter(e => e.r == f.r).forEach(e => hurt(s, e, 40)); },
   roadworks(s, u) { const e = front(s, u.side); if (!e) return; daze(s, e, .5); beam(s, [[e.c, e.r]], '#ffb52e'); later(s, .45, 'roadworks', { side: u.side, c: e.c, r: e.r }); },
   gust(s, u) { beam(s, allCells(1 - u.side), '#fff'); foes(s, u.side).forEach(e => hurt(s, e, 45)); },
   hexchrono(s, u) { const e = front(s, u.side); if (!e) return; beam(s, [[e.c, e.r]], '#7fe8ff'); hurt(s, e, pw(30, lv(u, 'hexchrono'))); daze(s, e, 2.5, 'freeze'); },
@@ -312,6 +334,20 @@ const LATE = {
   volley(s, l) { const e = unit(s, l.id); if (e && !(e.st > 0)) shoot(s, e, l.c, l.v, l.d, l.k); },
   second(s, l) { const e = unit(s, l.id); if (e) warn(s, e, l.a, l.cells, .85, l.d); },
   cast(s, l) { const u = unit(s, l.id); if (u) cast(s, u, l.k); },
+  ultima(s, l) { const u = unit(s, l.id); if (u) asUltima(s, () => ULTS[l.k](s, u, l.k)); },
+  encore(s, l) { const u = unit(s, l.id); if (u) asUltima(s, () => cast(s, u, l.k)); },
+  cut(s, l) {
+    const u = unit(s, l.id), e = u && front(s, l.side);
+    if (e) asUltima(s, () => { beam(s, [[e.c, e.r]], ULT.fivecuts.col, 'fivecuts'); ultHit(s, u, e, 36, 'fivecuts'); });
+  },
+  drop(s, l) {
+    asUltima(s, () => {
+      const u = unit(s, l.id); if (!u) return;
+      ultFire(s, u, 'wreckingdrop', [[l.c, l.r]]);
+      foes(s, l.side).filter(e => e.c == l.c && e.r == l.r).forEach(e => ultHit(s, u, e, 240, 'wreckingdrop'));
+      for (const c of [l.c - 1, l.c, l.c + 1]) if (c >= 0 && c < LANES) crack(s, c, l.r);
+    });
+  },
   caught(s, l) {
     const e = unit(s, l.id);
     if (!e) return;
@@ -320,13 +356,49 @@ const LATE = {
     emit(s, 'broke', { id: e.id, k: e.k, c: e.c, r: e.r, odds: l.odds });
   }
 };
+// ---------- Ultimas. What each one does, for whichever side fires it.
+const ultHit = (s, u, e, d, k) => hurt(s, e, s.en.some(o => !o.k) ? Math.round(d * DUEL_SCALE) : d, k);
+// Shows where it landed, for both screens.
+const ultFire = (s, u, k, cells) => { emit(s, 'ultfire', { id: u.id, side: u.side, card: k, c: u.c, r: u.r, cells }); if (cells.length) beam(s, cells, ULT[k].col, k); };
+const cellsOf = list => list.map(e => [e.c, e.r]);
+const ULTS = {
+  fullthrottle(s, u, k) { u.ch = 6; u.haste = 6; u.cd = Math.min(u.cd, 0); ultFire(s, u, k, [[u.c, u.r]]); },
+  livewire(s, u, k) { const e = front(s, u.side); ultFire(s, u, k, e ? [[e.c, e.r]] : []); if (!e) return; ultHit(s, u, e, 140, k); if (e.hp > 0) daze(s, e, 2); },
+  prismroar(s, u, k) { ultFire(s, u, k, allCells(1 - u.side)); foes(s, u.side).forEach(e => ultHit(s, u, e, 130, k)); },
+  fivecuts(s, u, k) { ultFire(s, u, k, []); for (let i = 0; i < 5; i++) later(s, i * .14, 'cut', { id: u.id, side: u.side }); },
+  shellup(s, u, k) { u.shell = 5; u.st = 0; ultFire(s, u, k, [[u.c, u.r]]); },
+  stillair(s, u, k) {
+    ultFire(s, u, k, allCells(1 - u.side));
+    s.pr = s.pr.filter(b => b.side == u.side);
+    s.tel = s.tel.filter(t => t.side != 1 - u.side);
+    s.late = s.late.filter(l => !((l.f == 'volley' || l.f == 'second') && unit(s, l.id)?.side != u.side));
+    foes(s, u.side).forEach(e => { if (e.wind) cancel(s, e); daze(s, e, 3, 'freeze'); });
+  },
+  secondwind(s, u, k) {
+    const d = Math.min(u.max - u.hp, Math.round(u.max / 2));
+    u.hp += d; if (u.bot) for (const slot of SLOTS) u.bot[slot].armor = u.bot[slot].max;
+    ultFire(s, u, k, [[u.c, u.r]]); emit(s, 'heal', { d, side: u.side });
+  },
+  cleancatch(s, u, k) { const e = front(s, u.side); u.sure = 8; ultFire(s, u, k, e ? [[e.c, e.r]] : []); if (!e) return; ultHit(s, u, e, 60, k); if (e.hp > 0) daze(s, e, 3, 'freeze'); },
+  encore(s, u, k) { ultFire(s, u, k, [[u.c, u.r]]); u.hist.forEach((card, i) => later(s, i * .35, 'encore', { id: u.id, k: card })); },
+  wreckingdrop(s, u, k) {
+    const e = front(s, u.side); if (!e) return ultFire(s, u, k, []);
+    if (e.k) daze(s, e, 1); // a Hexling is pinned under it; a player can step out from under
+    emit(s, 'ultmark', { id: u.id, side: u.side, c: e.c, r: e.r, time: .8 });
+    later(s, .8, 'drop', { id: u.id, side: u.side, c: e.c, r: e.r });
+  }
+};
+// What an Ultima deals is left out of the meter, so it cannot charge the next one.
+const asUltima = (s, f) => { s.ulting = true; f(); s.ulting = false; };
+
 // A script goes off. Its events carry its name, and a strong hit cracks the tile under whoever it hits.
 function cast(s, u, k) {
   emit(s, 'cast', { id: u.id, side: u.side, card: k, c: u.c, r: u.r });
   const from = s.ev.length;
-  s.casting = true;
+  const outer = s.casting;
+  s.casting = k;
   USE[k](s, u);
-  s.casting = false;
+  s.casting = outer;
   for (const v of s.ev.slice(from)) {
     if (v.type == 'beam' || v.type == 'hit' || v.type == 'hurt') v.by ??= k;
     if ((v.type == 'hit' || v.type == 'hurt') && v.d >= CRACKING) crack(s, v.c, v.r);
@@ -433,6 +505,12 @@ function act(s, u, a) {
     if (part.uses) { part.uses--; part.wait = .5; } else part.wait = part.cd;
     emit(s, 'skill', { slot: a.part, card: part.use, side: u.side });
     ready(s, u, part.use);
+  } else if (a.ultima) {
+    if (!u.ult || u.um < 1) return emit(s, 'ultEmpty', { side: u.side });
+    if (u.ult == 'encore' && !u.hist.length) return emit(s, 'ultNone', { side: u.side }); // the meter is kept
+    u.um = 0; u.mcd = Math.max(u.mcd, ULT_CAST); u.want = null; uncharge(u);
+    emit(s, 'ultima', { id: u.id, side: u.side, card: u.ult, c: u.c, r: u.r, time: ULT_CAST });
+    later(s, ULT_CAST, 'ultima', { id: u.id, k: u.ult });
   } else if (a.capture) {
     const e = inCol(s, u.side, u.c).find(e => e.k && !e.clone && !e.held && low(e));
     if (!e) return emit(s, 'noTarget', { side: u.side });
@@ -443,14 +521,19 @@ function act(s, u, a) {
     for (const o of s.en) { if (o.wind) cancel(s, o); o.at = Math.max(o.at, CATCH + .8); }
     u.want = null; u.mcd = u.cd = CATCH; uncharge(u);
     const hits = Number.isInteger(a.hits) ? Math.min(3, Math.max(0, a.hits)) : null; // no lock played: plain odds
-    later(s, CATCH, 'caught', { id: e.id, odds: hits === null ? catchOdds(e) : catchOdds(e, hits, 3 - hits) });
+    const sure = u.sure > 0; u.sure = 0; // Clean Catch
+    later(s, CATCH, 'caught', { id: e.id, odds: sure ? 1 : hits === null ? catchOdds(e) : catchOdds(e, hits, 3 - hits) });
     emit(s, 'capture', { id: e.id, k: e.k, c: e.c, r: e.r, time: CATCH, side: u.side });
   } else if (Number.isInteger(a.play)) {
     const k = u.folder[a.play];
     if (k && u.cool[k] > 0) emit(s, 'cooling', { card: k, side: u.side });
+    else if (k && u.hp <= (ST[k].hp || 0)) emit(s, 'noHealth', { card: k, side: u.side });
     else if (k) {
       if (u.ch < ST[k].c && canOverdraw(u, k)) { const price = overdrawPrice(u, k); u.hp -= price; u.ch = ST[k].c; emit(s, 'overdraw', { card: k, d: price, side: u.side }); }
-      if (spend(s, u, k, ST[k].c)) { u.cool[k] = chipCooldown(k); u.used.push(k); u.folder[a.play] = draw(s, u); emit(s, 'played', { card: k, side: u.side }); ready(s, u, k); }
+      if (spend(s, u, k, ST[k].c)) { u.cool[k] = chipCooldown(k); u.used.push(k); u.folder[a.play] = draw(s, u);
+        if (ST[k].hp) u.hp -= ST[k].hp;
+        if (k != 'overclock' && k != 'reroute') u.hist = [...u.hist, k].slice(-3); // what Encore plays again
+        emit(s, 'played', { card: k, side: u.side }); ready(s, u, k); }
     }
   }
 }
@@ -460,7 +543,7 @@ export const chargeLevel = u => LEVELS.filter(at => u.hold >= at - 1e-9).length;
 function fire(s, u, level) {
   // a broken right arm still fires, weakly, so a fight can always be finished
   const gun = armOf(u), shot = CHARGED[level];
-  u.cd = gun.cd * shot.cd;
+  u.cd = gun.cd * shot.cd * (u.haste > 0 ? .5 : 1);
   for (const c of gun.spread ? [u.c - 1, u.c, u.c + 1] : [u.c]) if (c >= 0 && c < LANES) shoot(s, u, c, 12, Math.round(gun.dmg * shot.dmg), shot.k, true);
   emit(s, 'thrown', { side: u.side, level });
 }
@@ -489,6 +572,7 @@ function trigger(s, u, input, dt) {
 function play(s, u, input, dt) {
   u.ch = Math.min(6, u.ch + dt * CHARGE_RATE); u.inv -= dt; u.cd -= dt; u.mcd -= dt; u.safe -= dt;
   for (const k in u.cool) u.cool[k] -= dt;
+  u.guard -= dt; u.shell -= dt; u.haste -= dt; u.sure -= dt;
   trigger(s, u, input, dt);
   if (u.st > 0) { u.st -= dt; u.want = null; return; }
   if (u.want && u.mcd <= 0) walk(s, u);
@@ -504,6 +588,7 @@ function fly(s, b, dt) {
     const e = inCol(s, b.side, b.c).find(e => !b.met?.includes(e.id) && (down ? y0 <= e.r + .3 && b.y >= e.r - .3 : b.y <= e.r + .25 && y0 >= e.r - .3));
     // the blaster gives no safety: otherwise it would shield a rival from your own chips
     if (e) {
+      if (b.k == 'dart') { const o = b.side ? s.en.find(u => !u.k) : s.p; if (o) { o.ch = Math.min(6, o.ch + 1); emit(s, 'refund', { side: b.side }); } }
       // a full charge goes on through, and cracks the tile under whoever it hits
       if (b.k == 'blast') { (b.met ??= []).push(e.id); crack(s, e.c, e.r); } else b.x = 1;
       if (b.gun) hurt(s, e, b.d, b.k); else if (strike(s, e, b.d, b.k) && b.k == 'hook') pull(s, e);
@@ -514,7 +599,7 @@ function fly(s, b, dt) {
 
 /**
  * Moves the battle on by one tick and returns what happened.
- * inputs: { actions: [{move:[lanes,rows]} | {play:handSlot} | {capture:true, hits:0-3} | {part:'head'|'larm'}], shot: bool, is the blaster button down }
+ * inputs: { actions: [{move:[lanes,rows]} | {play:handSlot} | {capture:true, hits:0-3} | {part:'head'|'larm'} | {ultima:true}], shot: bool, is the blaster button down }
  * `other` is the second player's inputs in a duel. Moves are in board directions.
  */
 export function step(s, inputs = {}, other = {}) {

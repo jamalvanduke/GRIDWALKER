@@ -55,6 +55,9 @@ Phone model, what they did, what happened, and a screenshot if possible.
 - AR uses the camera and compass and does not stick Hexlings to the ground.
 - Duels have no matchmaking: agree a room code. Anyone who knows the code can join it. Both players should turn their phones sideways before tapping Join.
 - Capturing is a three-ring timing game, then a chance roll: a perfect lock on a weak Hexling is 98%, never certain. Ask testers whether it feels fun and fair.
+- Every Digitar has an Ultima (the wide button over the Blaster). Ask testers: did you know when it was ready, did you pick the moment, did it feel big enough? Which would you like to win next? Change body in the garage to try another.
+- The starter deck was redesigned (set-up, payoff, defence, tempo, risk). Ask testers if they could tell what each Script was for.
+- If the online duel server is used, redeploy it first (`server/README.md`): an old one runs old rules and has no Ultimas.
 - Scripts now have counters, combos and paying health for RAM. None of the numbers has been tried by people: ask testers whether they noticed them and used them on purpose.
 - Scripts are now a deck you build (Scripts screen): 8 to 12 cards, a hand of 4. Ask testers whether they changed their deck and why.
 - A battle cannot be quit. Closing or reloading the game forfeits it; progress is kept.

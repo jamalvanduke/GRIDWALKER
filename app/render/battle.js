@@ -510,6 +510,8 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
       if (!calm) for (let i = 0; i < 7; i++) { const a = (i - 3) * .36 + rand(i + Math.floor(B.t * 30)) * .2; fade(c, 1 - k * .6, () => needle(c, mx, my, a, 1, (i == 3 ? 24 : 10 + rand(i + 4) * 7) * (1 - k * .4), 3.6, i % 2 ? '#8ffaf2' : '#fff')); }
       twinkle(c, mx, my, 10 * (1 - k * .5), '#fff');
     }
+    if (B.p.shell > 0) { halo(c, px, py - tall * .55, tall * .62, tall * .7, '#5dffa8', 2.5); halo(c, px, py - tall * .55, tall * .5, tall * .58, '#fff', 1); }
+    if (B.p.haste > 0) halo(c, px, py, 20, 7, '#38e1ff', 2.5);
     if (B.p.st > 0) for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * 2.1; box(c, '#ffd23f', px + Math.cos(a) * 10, py - tall * 1.2 + Math.sin(a) * 3, 3, 3); }
   } };
   const shots = B.pr.map(q => { const lane = q.c, row = q.y + q.v * ahead; return { z: lane + .1, f() {
@@ -525,6 +527,7 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
   for (const f of B.fx) {
     if (!f.seen && (f.die || f.boom)) { f.seen = 1; B.punch = { at: B.t, x: X(f.y, f.x), y: Y(f.x) - 25, k: .07 }; }
     if (f.use) chipEffect(c, f.use, Math.min(1, f.t / .8), { w, h, top: gy, bottom: gy + LANES * TH, me: spot([f.l, f.r]), cells: (f.at || []).map(spot), laneY: l => Y(l) });
+    else if (f.mark) { const q = spot(f.mark), k = f.t / f.time; fade(c, .9, () => { halo(c, q.x, q.y - 4, 30 - k * 18, 13 - k * 8, '#ff7a2f', 3); halo(c, q.x, q.y - 4, 30, 13, '#ffd23f', 1); }); }
     else if (f.die) defeat(c, f, X(f.y, f.x), Y(f.x), calm, muzzle);
     else if (f.spark && !calm) star(c, X(f.y, f.x), Y(f.x) - 30, f.t / .2);
     else if (f.boom && !calm) boom(c, X(f.y, f.x), Y(f.x) - 14, f.t);
@@ -545,8 +548,11 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
   chipBar(c, B.p, w, h, B.t, calm);
 
   // ---------- Banners
-  const chip = B.fx.findLast(f => f.name);
-  if (chip) {
+  const chip = B.fx.findLast(f => f.name), big = B.fx.findLast(f => f.ult);
+  if (big) { // an Ultima is announced large, across the middle
+    const mid = gy + TH * 1.5 - 6, k = Math.min(1, big.t * 8, (1.3 - big.t) * 5);
+    fade(c, Math.max(0, k), () => { box(c, '#14081cd0', 0, mid - 13, w, 26); box(c, big.col, 0, mid - 13, w, 2); box(c, big.col, 0, mid + 11, w, 2); title(c, big.ult.toUpperCase(), w / 2, mid, 20); });
+  } else if (chip) {
     const slide = Math.min(1, chip.t * 8);
     if (slide == 1) title(c, chip.name.toUpperCase(), cx, 40, 12);
   }
@@ -685,6 +691,8 @@ export function paintHud(c, B, w, h, { calm, heads, bar }) {
     if (rivals.length > 1) for (const { u, x, y: top } of rivals) meter(c, x - 18, Math.max(3, top), 36, 6, u.hp / u.max, '#ff2438', '#ff6a5c', u.hp / u.max, 4);
   }
   you(c, B.p, B.t, mine); if (!B.over) ramBar(c, B.p, bar, B.t, calm);
+  const big = B.fx.findLast(f => f.ult);
+  if (big && !B.over) shout(c, big.ult.toUpperCase() + '!', w / 2, mid, Math.min(44, w * .1), Math.max(0, Math.min(1, big.t * 8, (1.3 - big.t) * 5)), '#fff', big.col);
   if (B.t < 1.1) shout(c, 'JACK IN!', w / 2, mid, Math.min(54, w * .11), Math.min(1, B.t * 6, (1.1 - B.t) * 6), '#fff', '#7fdcff');
   if (B.over) {
     const got = B.won?.at(-1)?.[1]; B.overAt ??= B.t + (got ? .9 : .5);

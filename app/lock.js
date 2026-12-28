@@ -15,7 +15,7 @@ export function createLock(el, { calm = false, sound = () => {} } = {}) {
   let run = null;
   const end = () => { const r = run; run = null; el.hidden = true; r.done(r.marks.filter(Boolean).length); };
   function judge(hit) {
-    run.marks.push(hit); run.wait = PAUSE; sound(hit, run.marks.length);
+    run.marks.push(hit); run.wait = PAUSE; sound(hit, run.marks.length, run.marks.length == 3 && run.marks.every(Boolean));
   }
   function draw() {
     const d = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight, c = canvas.getContext('2d');

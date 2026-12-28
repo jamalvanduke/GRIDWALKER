@@ -15,7 +15,8 @@ The words Gridwalkers uses. Use these in the game, the code comments and the doc
 | Term | Meaning |
 |---|---|
 | Script | An ability you play; it then needs to recharge |
-| Toolkit | The six scripts taken into a fight |
+| Toolkit | The deck of 8 to 12 Scripts taken into a fight, 4 in hand at a time |
+| Ultima | A Digitar's ultimate attack. Ten exist; a Digitar has one. Fighting charges it, and one button fires it |
 | RAM Bar | Energy that fills during a fight and pays for scripts |
 | Grid | The battle world you enter from the overworld |
 | Menu | The middle button on the map |

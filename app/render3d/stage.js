@@ -119,6 +119,7 @@ export function createStage(canvas, { calm = false } = {}) {
       case 'thrown': return act(me, 'shoot', { level: v.level || 0 });
       case 'pull': { const e = units.get(v.id); if (e) { e.c = v.c; e.r = v.r; } return; } // dragged there, so no step of its own
       case 'played': case 'skill': return act(me, 'cast', { card: v.card });
+      case 'ultima': world.punch(.6, v.c, v.r); return act(me, 'cast', { card: 'hexburst' }); // braced, as for a beam
       case 'hit': return act(v.id, 'hurt', { d: v.d });
       case 'hurt': return act(0, 'hurt', { d: v.d });
       case 'windup': foretold = true; return act(v.id, 'windup', { time: v.time });

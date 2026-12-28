@@ -419,7 +419,7 @@ test('Scripts reward timing: a counter cancels the attack, a combo wakes the tar
     return { lost: hp - e.hp, events, e };
   };
   const plain = cast(() => {}), counter = cast(e => e.wind = { t: 5, m: 5, a: 'charge' }), combo = cast(e => { e.st = 1; e.stk = 'stun'; });
-  assert.equal(plain.lost, 60); assert.equal(counter.lost, 90); assert.equal(combo.lost, 90);
+  assert.equal(plain.lost, 60); assert.equal(counter.lost, 120); assert.equal(combo.lost, 120); // Lamp beam is a payoff
   assert.ok(counter.events.some(v => v.type == 'interrupt') && !counter.e.wind);
   assert.ok(!(combo.e.st > 0));
 });
