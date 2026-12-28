@@ -45,7 +45,7 @@ function figure(look) {
     c.warm(look).then(() => { if (c == carrier) { ready = true; tell(); } });
   } catch (e) {
     failed = true; console.warn('No 3D courier:', e.message);
-    if (++tries < 4) setTimeout(() => { failed = false; }, 4000 * tries); // a busy phone may refuse now and allow it later
+    if (e.message != 'software renderer' && ++tries < 4) setTimeout(() => { failed = false; }, 4000 * tries); // a busy phone may refuse now and allow it later
   }
   return ready ? carrier : null;
 }

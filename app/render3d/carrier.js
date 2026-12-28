@@ -1,5 +1,6 @@
 // The walkers on screen: one small WebGL renderer that draws the chosen person live, on the map and in the creator.
 // For phones too slow for that it draws them once into a sheet of frames instead, and is let go.
+import { needChip } from './chip.js';
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BONE, CAST, buildWalker } from './carrier-cast.js';
 import { walkPose, idlePose, RAD } from './carrier-move.js';
@@ -45,6 +46,7 @@ const ink = map => {
 export function createCarrier() {
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+  needChip(renderer);
   renderer.setPixelRatio(1); renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(12, FRAME.w / FRAME.h, 4, 20), root = new THREE.Group(), ramp = tones(), bones = [], base = [];
   scene.add(root);

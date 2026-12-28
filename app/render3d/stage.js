@@ -6,6 +6,7 @@ import { createArena } from './arena.js';
 import { createDigitar } from './digitar.js';
 import { createHexling, prepareHexling } from './hexling.js';
 import { createFx } from './fx.js';
+import { needChip } from './chip.js';
 
 // Small tiles against 1.9 m fighters: the camera comes in to fit the board, so the fighters fill the screen.
 export const TILE_W = 1.07, TILE_D = 1;
@@ -20,17 +21,10 @@ const LEVELS = [
 ];
 let level = matchMedia('(pointer:coarse)').matches ? 2 : 3; // kept from one battle to the next
 
-// Tests set this to run the 3D battle on a software renderer.
-const forced = () => { try { return localStorage.getItem('gridwalkers-3d') == '1'; } catch { return false; } };
-
 /** Throws when the phone has no WebGL 2 or no graphics chip; the caller then keeps the flat battle. */
 export function createStage(canvas, { calm = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
-  // Without a graphics chip a frame takes seconds and the queued work can crash the tab: keep the flat battle.
-  const chip = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
-  if (chip && /swiftshader|llvmpipe|software|basic render/i.test(renderer.getContext().getParameter(chip.UNMASKED_RENDERER_WEBGL)) && !forced()) {
-    renderer.dispose(); renderer.forceContextLoss(); throw new Error('software renderer');
-  }
+  needChip(renderer); // else the caller keeps the flat battle
   renderer.toneMapping = THREE.NoToneMapping; // post.js does it, after the glow
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.info.autoReset = false;
