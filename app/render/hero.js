@@ -34,10 +34,12 @@ function fetchStills(model) {
 
 // ---------- the 3D figure: there is at most one WebGL context here, and none once a slow phone has its frames
 let kit = null, failed = false, tries = 0, ready = false, carrier = null, sheet = null, live = 0;
+let mob3d = null, pack = null; // the live Hexlings, drawn by the courier's renderer
+import('../render3d/hexling-map.js').then(m => { mob3d = m; }).catch(() => {});
 import('../render3d/carrier.js').then(m => { kit = m; tell(); }).catch(e => { failed = true; console.warn('No 3D courier:', e.message); });
 /** The figure, or null while it is not ready to be drawn. */
 function figure(look) {
-  if (carrier?.lost) carrier = null;
+  if (carrier?.lost) { carrier = null; scatter(); }
   if (!carrier && kit && !failed) try {
     const c = carrier = kit.createCarrier(); ready = false;
     c.warm(look).then(() => { if (c == carrier) { ready = true; tell(); } });
@@ -47,7 +49,7 @@ function figure(look) {
   }
   return ready ? carrier : null;
 }
-function release() { carrier?.lose(); carrier = null; ready = false; }
+function release() { scatter(); carrier?.lose(); carrier = null; ready = false; }
 const same = (a, b) => a && ['model', 'coat', 'skin', 'hair'].every(k => a[k] == b[k]);
 let cost = 0, next = 0, slow = 0, soon = 0;
 /** Draws the next missing frames: all that is needed for one view at first, then a few at a time. */
@@ -72,11 +74,11 @@ export const hasPainting = look => { fetchStills(look.model); return !!(kit && !
 
 // ---------- the figure on the map, live
 const RATE = 1.7, LOOK_DOWN = 24 * Math.PI / 180, TALL = 1.78 * 1.045, SHOWN = 2.16; // strides a second, and the figure's scale in metres
-const me = { angle: null, k: 0, phase: 0, still: 0, gaze: 0, lean: 0, at: 0, tick: 0, spent: 0, gap: 0, n: 0, level: 0 };
-/** 0: live every frame. 1: live every second frame. 2: too slow, so the sheet of frames is used. */
-export const heroLevel = () => failed ? 3 : me.level;
+const me = { angle: null, k: 0, phase: 0, still: 0, gaze: 0, lean: 0, at: 0, spent: 0, gap: 0, n: 0, level: 0, px: 320 };
+/** 0: everything live. 1: Hexlings drawn half as often. 2: Hexlings stand still. 3: the courier comes from the sheet. 4: no graphics chip. */
+export const heroLevel = () => failed ? 4 : me.level;
 const toward = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-function blit(c, fig, h) { const H = h / TALL * SHOWN, W = H * .75; c.drawImage(fig.canvas, -W / 2, -H * fig.feet, W, H); }
+function blit(c, fig, h) { const H = h / TALL * SHOWN, W = H * fig.canvas.width / fig.canvas.height; c.drawImage(fig.canvas, -W / 2, -H * fig.feet, W, H); }
 const sized = (c, h) => { const m = c.getTransform(), px = Math.hypot(m.a, m.b) * h / TALL * SHOWN; return Math.max(160, Math.min(640, Math.ceil(px / 32) * 32)); };
 /**
  * Draws the live figure standing on (0, 0), `h` tall, and says whether it could.
@@ -84,7 +86,7 @@ const sized = (c, h) => { const m = c.getTransform(), px = Math.hypot(m.a, m.b) 
  * eye: the way to something worth looking at, or null. calm: no movement but the walking itself.
  */
 export function mapHero(c, look, h, { to = 0, walk = false, eye = null, calm = false } = {}) {
-  if (me.level > 1 || failed) return false;
+  if (me.level > 2 || failed) return false;
   const fig = figure(look); if (!fig) return false;
   const now = performance.now(), gone = now - me.at, dt = Math.min(.1, gone / 1000); me.at = now;
   if (me.angle === null || gone > 1000) { me.angle = to; me.k = walk ? 1 : 0; me.gaze = me.lean = 0; }
@@ -96,18 +98,53 @@ export function mapHero(c, look, h, { to = 0, walk = false, eye = null, calm = f
   const off = eye === null ? 0 : Math.atan2(Math.sin(eye - me.angle), Math.cos(eye - me.angle)) * 180 / Math.PI, near = 1 - Math.exp(-dt * 5);
   me.gaze += ((Math.abs(off) > 115 ? 0 : Math.max(-62, Math.min(62, off)) * (walk ? .5 : 1)) - me.gaze) * near;
   me.lean += (Math.max(-7, Math.min(7, -turning * 1.6)) * me.k - me.lean) * near;
-  if (!me.level || me.tick++ % 2 == 0 || fig.busy) {
+  {
     const u = me.still % 9, ease = (a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, raise = calm ? 0 : ease(4, 4.6) - ease(7.4, 8);
     const pose = { breath: calm ? 0 : me.still / 3 % 1, look: raise, gaze: calm ? 0 : me.gaze * (1 - raise), lean: calm ? 0 : me.lean };
     if (me.k > 0 && !calm) Object.assign(pose, { walk: me.phase, stride: me.k * me.k * (3 - 2 * me.k) });
-    const px = sized(c, h); fig.draw(look, pose, me.angle, px * .75, px, SHOWN, LOOK_DOWN); fig.busy = false;
+    const px = me.px = sized(c, h); fig.draw(look, pose, me.angle, px, px, SHOWN, LOOK_DOWN); // square, the same as the Hexlings: changing size every frame is slow
   }
   blit(c, fig, h);
   // what it costs: the drawing itself where that is done by the processor, or else the time between frames
   me.spent += (performance.now() - now - me.spent) * .15; if (gone < 400) me.gap += (gone - me.gap) * .05;
-  if (++me.n > 12 && me.spent > 30) { failed = true; tries = 9; me.level = 2; release(); } // no real graphics chip
-  else if (me.n > 90 && me.gap > 40) { me.level++; me.n = 0; me.gap = 0; if (me.level > 1) release(); }
+  if (++me.n > 12 && me.spent > 30) { failed = true; tries = 9; me.level = 3; release(); } // no real graphics chip
+  else if (me.n > 90 && me.gap > 40) { me.level++; me.n = 0; me.gap = 0; if (me.level > 2) release(); }
   return true;
+}
+
+// ---------- the Hexlings on the map, live. Each keeps its last picture; a few are drawn afresh in every frame.
+const METRE = 54, herd = new Map(), MOST = 10; // units a metre, and how many are kept
+let calling = 0, called = 0;
+function scatter() { for (const e of herd.values()) if (e.one && pack) pack.remove(e.one); herd.clear(); pack?.dispose(); pack = null; }
+/**
+ * Draws Hexling m (kind m.k) standing on (0, 0) and says whether it could.
+ * to: the way it should face on the screen. near: whether the courier is close, which makes it show its attack. k: size.
+ */
+export function mapHexling(c, m, { to = 0, near = false, k = 1 } = {}) {
+  if (me.level > 2 || failed || !pack && !(mob3d && carrier && ready)) return false;
+  let e = herd.get(m); if (!e) { if (herd.size >= MOST) return false; herd.set(m, e = { m, cv: null, one: null, at: 0, angle: to, next: 2, wind: 0 }); }
+  // never quite side-on: a wing or a face seen from the edge says nothing. The owl is the flattest.
+  const most = m.k == 'hexchrono' ? .55 : 1.05; to = Math.atan2(Math.sin(to), Math.cos(to)); to = Math.max(-most, Math.min(most, to));
+  e.asked = performance.now(); e.px = k > 2 ? sized(c, mob3d.SPAN * METRE * k * TALL / SHOWN) : 0; e.to = to; // a close-up gets a sharper picture e.near = near;
+  if (!e.cv) return false;
+  const H = mob3d.SPAN * METRE * k; c.drawImage(e.cv, -H / 2, -H * pack.feet, H, H); return true;
+}
+/** Draws the Hexlings that have waited longest. Call once a frame, after the map. */
+export function tendHexlings(calm = false) {
+  const now = performance.now(); if (!herd.size || !carrier || !ready || failed || !mob3d) return;
+  for (const [m, e] of herd) if (now - e.asked > 4000) { if (e.one) pack.remove(e.one); herd.delete(m); }
+  pack ||= mob3d.createPack(carrier.renderer, calm);
+  // making a creature takes a moment, so one at a time with a rest between
+  const fresh = [...herd.values()].find(e => !e.one); if (fresh && now > calling && now - called > 250) { called = now; fresh.one = pack.add(fresh.m.k); calling = performance.now() + Math.min(900, (performance.now() - now) * 5); return; }
+  const due = [...herd.values()].filter(e => e.one?.ready && now - e.asked < 200 && (!e.cv || me.level < 2)).sort((a, b) => (a.cv ? a.at - (a.near ? 25 : 0) : 0) - (b.cv ? b.at - (b.near ? 25 : 0) : 0));
+  for (const e of due.slice(0, me.level ? 1 : 2)) {
+    const dt = e.at ? Math.min(.1, (now - e.at) / 1000) : .016; e.at = now; e.angle = calm ? e.to : toward(e.angle, e.to, 1 - Math.exp(-dt * 4));
+    // close to the courier it squares up: the same wind-up and strike as in battle
+    if (e.near && !calm) { e.next -= dt; if (e.next <= 0 && !e.wind) { e.wind = .8; e.one.unit.act('windup', { time: .8 }); } } else if (!e.wind) e.next = Math.max(e.next, 1);
+    if (e.wind) { e.wind -= dt; if (e.wind <= 0) { e.wind = 0; e.next = 4 + Math.random() * 3; e.one.unit.act('attack', {}); } }
+    const src = pack.draw(e.one, e.angle, dt, e.px || me.px), size = src.width; e.cv ||= document.createElement('canvas'); const q = e.cv.getContext('2d');
+    if (e.cv.width != size) e.cv.width = e.cv.height = size; else q.clearRect(0, 0, size, size); q.drawImage(src, 0, 0);
+  }
 }
 
 let gait = false, since = 0;
@@ -116,9 +153,9 @@ let gait = false, since = 0;
  * how: { walk, t } - whether they are walking, and the game time in seconds.
  */
 export function paintedHero(c, look, view, h, { walk = false, t = 0, flat = false } = {}) {
-  if (me.level < 2 && !failed) { // the live figure does the walking; this is for portraits, and the moment before it is ready
+  if (me.level < 3 && !failed) { // the live figure does the walking; this is for portraits, and the moment before it is ready
     const fig = figure(look);
-    if (fig) { const px = sized(c, h); fig.draw(look, { breath: 0, look: 0 }, { front: 0, side: Math.PI / 2, back: Math.PI }[view], px * .75, px); fig.busy = true; return blit(c, fig, h); }
+    if (fig) { const px = sized(c, h); fig.draw(look, { breath: 0, look: 0 }, { front: 0, side: Math.PI / 2, back: Math.PI }[view], px, px); return blit(c, fig, h); }
     const im = stills[look.model]?.[view]; if (im) puppet(c, im, view, walk ? [1, 0, 2, 0][Math.floor(t * 8) % 4] : 0, h);
     return;
   }
@@ -132,10 +169,10 @@ export function paintedHero(c, look, view, h, { walk = false, t = 0, flat = fals
 export function liveHero(c, look, w, h, t, angle) {
   const fig = figure(look); fetchStills(look.model);
   if (!fig) { const im = stills[look.model].front; if (im) { c.save(); c.translate(w / 2, h * (1 - .115 / 2.16)); puppet(c, im, 'front', 0, h * 1.86 / 2.13); c.restore(); } return; }
-  live = performance.now(); clearTimeout(soon); soon = setTimeout(() => { if (me.level > 1 && (!sheet || sheet.done)) release(); }, 1500);
+  live = performance.now(); clearTimeout(soon); soon = setTimeout(() => { if (me.level > 2 && (!sheet || sheet.done)) release(); }, 1500);
   const u = t % 14, ease = (a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, calm = still.matches;
   const pose = calm ? { breath: 0, look: 0 } : { breath: t / 3 % 1, look: ease(2.5, 3.2) - ease(6, 6.6), walk: t * 1.15 % 1, stride: ease(7.6, 8.1) - ease(12.6, 13.1) };
-  const k = Math.min(2, devicePixelRatio || 1); fig.busy = true; c.drawImage(fig.draw(look, pose, angle, Math.round(w * k), Math.round(h * k), 2.13), 0, 0, w, h);
+  const k = Math.min(2, devicePixelRatio || 1); c.drawImage(fig.draw(look, pose, angle, Math.round(w * k), Math.round(h * k), 2.13), 0, 0, w, h);
 }
 
 // A still painting walked as a cut-out: two halves of a step.

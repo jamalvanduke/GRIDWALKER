@@ -9,7 +9,14 @@ export function createProps(world) {
   const box = (x, y, z, hue, dx = 0, dy = 0, dz = 0) => paint(new THREE.BoxGeometry(x, y, z).translate(dx, dy, dz), hue);
   const cyl = (a, b, h, hue, y = 0, n = 14) => paint(new THREE.CylinderGeometry(a, b, h, n).translate(0, y, 0), hue);
   // everything points along +x
+  const cog = (n, R, hue) => { // a toothed wheel with a hub and spokes, facing +z
+    const s = new THREE.Shape(), hole = new THREE.Path(), at = (p, r, a, go) => p[go](Math.cos(a) * r, Math.sin(a) * r);
+    for (let i = 0; i < n; i++) for (const [q, r] of [[0, .82], [.2, 1], [.5, 1], [.7, .82]]) at(s, R * r, (i + q) / n * Math.PI * 2, i || q ? 'lineTo' : 'moveTo');
+    hole.absarc(0, 0, R * .6, 0, Math.PI * 2, true); s.holes.push(hole); const flat = g => { return paint(g.index ? g.toNonIndexed() : g, hue); }, D = { depth: .035, bevelEnabled: false, curveSegments: 10 };
+    return [flat(new THREE.ExtrudeGeometry(s, D)), ...[0, 1, 2].map(i => flat(new THREE.BoxGeometry(R * 1.25, R * .13, .03).translate(0, 0, .017).rotateZ(i * Math.PI / 3))), flat(new THREE.CylinderGeometry(R * .22, R * .22, .05, 10).rotateX(Math.PI / 2).translate(0, 0, .017))];
+  };
   const shapes = {
+    gear: cog(10, .24, '#ffb43a'),
     dart: [tris([.42, 0, 0, -.3, .1, -.26, -.3, .1, 0, .42, 0, 0, -.3, .1, 0, -.3, .1, .26, .42, 0, 0, -.3, .1, 0, -.3, -.14, 0], '#e8f6ff')],
     link: [paint(new THREE.TorusGeometry(.075, .024, 5, 9).scale(1.45, 1, 1), '#58ffa8')],
     hook: [box(.34, .07, .07, '#8a7bb0', -.1), ...[1, -1].flatMap(s => [paint(new THREE.TorusGeometry(.17, .035, 6, 12, 2.5).rotateZ(s > 0 ? -1.1 : 1.1 - 2.5).translate(.02, s * .15, 0), '#5dffa8'), paint(new THREE.ConeGeometry(.055, .17, 6).rotateZ(s > 0 ? 2.1 : 1.04).translate(-.07, s * .32, 0), '#d8ffe8')])],

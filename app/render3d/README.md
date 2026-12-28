@@ -17,6 +17,7 @@ Coordinates: metres. Tile (l, r) from the rules has its centre at `world.at(l, r
 | `arena.js` | `createArena(world)` returning `{ update(B, dt, t, units), tile(l, r), ownWarnings }` | floor, tiles, divider, monitors, city, a mood for each `B.zone` |
 | `digitar.js` | `createDigitar(world, { parts, rival, frame })` returning a unit | the jointed fighter |
 | `hexling.js` | `createHexling(world, kind, state)` returning a unit (`state.boss`, `state.clone`), `prepareHexling(kind, state)` | the creatures |
+| `hexling-map.js` | `createPack(renderer, calm)` returning `{ add(kind), draw(one, angle, dt, size), remove(one), feet, dispose() }` | the same creatures live on the map, drawn with the courier's renderer; `app/render/hero.js` decides which are drawn in each frame |
 | `fx.js` | `createFx(world)` returning `{ update(B, dt, t), event(v, B) }` | shots, scripts, hits, tile damage, capture |
 
 The HUD (health and parts top left, rival plates top right, RAM Bar, banners) is `paintHud()` in `app/render/battle.js`, drawn on the flat canvas on top.

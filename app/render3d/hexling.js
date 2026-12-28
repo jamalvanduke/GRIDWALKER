@@ -80,7 +80,7 @@ export function createHexling(world, kind, state0) {
   const s = { t: R() * 9 + id * 2.27, w: 0, k: 0, o: 0, h: 0, d: 0, m: 0, f: 0, sd: 0, ph: 0, st: 0, shake: 0, side: 1, slam: false, move: '', alt: 0, v: 0, j: 0, n: 0, since: 9, calm: world.calm, u };
   let wind = null, windSet = false, hit = 9, hurtAge = 9, hurtK = 0, last = null, lag = new THREE.Vector3(), lagV = new THREE.Vector3(), wasWind = false, prev = new THREE.Vector3(), rootPrev = new THREE.Vector3(), first = true, end = null, endT = 0, to = null, seenAt = null, bases = def.bases || {};
   const unit = {
-    kind, group, height: def.height * scale, linger: 0, stats: { tris: (m.solid.index.count + (m.clear?.index.count || 0)) / 3 },
+    kind, group, front: FACE + (def.turn || 0), height: def.height * scale, linger: 0, stats: { tris: (m.solid.index.count + (m.clear?.index.count || 0)) / 3 },
     act(name, o = {}) {
       if (end && !(name == 'captured' && end == 'delete' && endT < .12)) return;
       if (name == 'windup') { if (!wind) { wind = { t: 0, m: Math.max(.12, o.time || .5) }; windSet = true; } }

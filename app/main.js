@@ -6,7 +6,7 @@ import { FRAMES } from './render3d/frames.js';
 import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, onFoot, startCharge, tradeOffer, legalDeck, STARTER_OWN, STARTER_DECK, roll, rareRoll, spendBits } from '../core/world.js';
 import { snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/streets.js';
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
-import { onPainted, settle, liveHero, mapHero, heroLevel } from './render/hero.js';
+import { onPainted, settle, liveHero, mapHero, heroLevel, mapHexling, tendHexlings } from './render/hero.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
 import { joinDuel, findDuels, view, mirror } from './duel.js';
 import { createNetworkView } from './dungeon.js';
@@ -97,7 +97,8 @@ function arrive(g){if(g.kind=='trader'||g.kind=='shop'){SHOP=g.kind=='shop';retu
 const SPOT={kiosk:'Data Node',shop:'Workshop',term:'Terminal',vault:'Relay Vault',trader:'Script Trader',depot:'Tram depot'};
 const spotName=m=>m.kind=='mob'?CR[m.k].n:m.name?`${m.name}: ${SPOT[m.kind]}`:SPOT[m.kind];
 // Draws whatever stands at a spot, feet on (0, 0).
-function drawSpot(c,m,t,tall,lift){if(m.kind=='kiosk')return dataNode(c,t+m.y,!(m.cd>W.t));if(m.kind=='vault')return tower(c,t,!(m.cd>W.t));if(m.kind=='shop')return cubes(c,t);if(m.kind=='term')return terminal(c,t,!(m.cd>W.t));spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),0,lift,tall,{px:tall/2})}
+function drawSpot(c,m,t,tall,lift,way){if(m.kind=='mob'&&way!==undefined){c.save();c.translate(0,-4);c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,4,tall*.4,tall*.13,0,0,TAU);c.fill();const ok=mapHexling(c,m,{to:way,near:near(m)<REACH,k:tall/76});c.restore();if(ok)return}
+ if(m.kind=='kiosk')return dataNode(c,t+m.y,!(m.cd>W.t));if(m.kind=='vault')return tower(c,t,!(m.cd>W.t));if(m.kind=='shop')return cubes(c,t);if(m.kind=='term')return terminal(c,t,!(m.cd>W.t));spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),0,lift,tall,{px:tall/2})}
 // ---------- Relay Vaults: three battles in a row, health carried over, a rare script at the end
 let VAULT=null,SHOP=false;
 function openVault(v){VAULT={post:v,stage:0,hp:null,next:false};show('vault');const wait=v.cd>W.t;$('vt').textContent=spotName(v);$('vd').textContent=wait?`Sealed. It opens again in ${Math.ceil((v.cd-W.t)/60)} min.`:'Three chambers, each harder than the last. Your health carries over. Clear all three for a rare script.';$('venter').disabled=wait}
@@ -119,6 +120,8 @@ const VIEW={th:0,turn:0,compass:null,ar:false};
 // Which way the courier looks, as seen on screen.
 function heading(dx,dy){if(Math.hypot(dx,dy)<.01)return;W.dir=[dx,dy];const[u,v]=turned(dx,dy,VIEW.th*DEG_);const was=[W.face??'b',W.flip||1];if(Math.abs(u)>Math.abs(v)*(was[0]=='s'?.8:1.25)/* hold a view near the diagonals */){W.flip=u>0?1:-1;W.face='s'}else{W.flip=1;W.face=v>0?'':'b'}if(W.face!=was[0]||W.flip!=was[1]){W.was=was;W.turnAt=W.t}}
 const DEG_=Math.PI/180;
+// Which way a Hexling faces on the screen: at you when you are close, else slowly looking about.
+function mobWay(m,th){const d=near(m),ph=m.ph||0;let x=W.x-m.x,y=W.y-m.y;if(d>4.5){const a=ph*7+(calm?0:Math.sin(W.t*.25+ph)*1.6);x=Math.sin(a);y=Math.cos(a)}const[u,v]=turned(x,y,th);return Math.atan2(u,v)}
 let cam=null,shown=[];const street=document.createElement('canvas'),REACH=2.5;
 function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.transform=`rotate(${-VIEW.th}deg)`;const t=calm?0:W.t,hour=new Date().getHours(),th=VIEW.th*DEG_;setNight(hour>=19||hour<6);if(VIEW.ar)return drawNav(c,w,h,t,th);cam=camera(w,h);
  // ---- the ground, painted flat
@@ -140,8 +143,8 @@ function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.tran
     near1=W.mobs.reduce((a,b)=>near(b)<(a?near(a):REACH*1.6)?b:a,null);put(m.x,m.y,c=>{c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,0,34,12,0,0,TAU);c.fill();
     if(mapHero(c,settle(S.hero),125.4,{to:way(...W.dir),walk:W.mv,eye:near1?way(near1.x-W.x,near1.y-W.y):null,calm}))return;c.scale(flip*(.3+.7*Math.abs(2*k-1))/* a turn narrows the figure, then opens on the new view */,1);spr(c,key,0,0,112,{t:W.t})})}
   else{const[u,v]=turned((m.x-W.x)*T,(m.y-W.y)*T,th);if(v<cam.vFar||v>cam.vNear)continue;const[X,Y,s]=cam.project(u,v),tall=m.kind=='depot'?96:76;shown.push({m,X,Y,s,v});
-   put(m.x,m.y,c=>drawSpot(c,m,t,tall,m.kind=='mob'&&bob>.4?-3:0),m.kind!='mob')}}
- up.sort((a,b)=>a.v-b.v);for(const o of up)o.draw();
+   put(m.x,m.y,c=>drawSpot(c,m,t,tall,m.kind=='mob'&&bob>.4?-3:0,mobWay(m,th)),m.kind!='mob')}}
+ up.sort((a,b)=>a.v-b.v);for(const o of up)o.draw();tendHexlings(calm);
  for(const{m,X,Y,s}of shown){if(s<.6||X<0||X>w)continue;const n=spotName(m).toUpperCase();c.font='800 11px Figtree,sans-serif';c.textAlign='center';const tw=c.measureText(n).width+14,y=Y+6*s;
   // a label never covers you: it moves aside of your figure
   const[mx,my]=cam.project(0,0),x=y+19>my-104&&y<my+4&&Math.abs(X-mx)<tw/2+26?mx+(X<mx?-1:1)*(tw/2+28):X;c.fillStyle='#1d3a52e0';c.strokeStyle='#8fe9ff';c.lineWidth=1;c.beginPath();c.roundRect(x-tw/2,y,tw,19,5);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,x,y+14)}
@@ -179,11 +182,11 @@ function drawNav(c,w,h,t,th){c.clearRect(0,0,w,h);const FOV=35;
  if(!document.body.classList.contains('cam')){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3a2a55');g.addColorStop(.52,'#f2a65a');g.addColorStop(.53,'#6b4659');g.addColorStop(1,'#33121f');c.fillStyle=g;c.fillRect(0,0,w,h)}
  const list=targets().map(m=>{const dx=m.x-W.x,dy=m.y-W.y,d=Math.hypot(dx,dy);return{m,d,rel:ang(Math.atan2(dx,-dy)/DEG-VIEW.th)}}).filter(o=>o.d<=12).sort((a,b)=>b.d-a.d);
  shown=[];for(const{m,d,rel}of list){if(Math.abs(rel)>FOV+8)continue;const X=w/2+rel/FOV*w/2,s=clamp(2.4/(1+d*.4),.5,1.5),Y=h*(.5+.22/(1+d*.35));shown.push({m,X,Y,s,v:-d});
-  c.save();c.translate(X,Y);c.scale(s,s);drawSpot(c,m,t,m.kind=='depot'?110:90,calm?0:Math.sin(W.t*3+(m.ph||0))*4);c.restore();
+  c.save();c.translate(X,Y);c.scale(s,s);drawSpot(c,m,t,m.kind=='depot'?110:90,calm?0:Math.sin(W.t*3+(m.ph||0))*4,d<6?0:Math.sin((m.ph||0)*7+(calm?0:W.t*.25))*.9);c.restore();
   const n=`${spotName(m)}  ${Math.round(d*20)} m`;c.font='800 12px Figtree,sans-serif';c.textAlign='center';const tw=c.measureText(n).width+14;c.fillStyle=d<=REACH?'#17697a':INK;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.roundRect(X-tw/2,Y+6,tw,19,9);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,X,Y+20)}
  // nothing in sight: point to the closest Hexling
  const next=list.filter(o=>o.m.kind=='mob').at(-1);if(next&&Math.abs(next.rel)>FOV+8){const right=next.rel>0,X=right?w-26:26;c.fillStyle='#ffd23f';c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(X+(right?14:-14),h*.5);c.lineTo(X-(right?10:-10),h*.5-18);c.lineTo(X-(right?10:-10),h*.5+18);c.closePath();c.fill();c.stroke()}
- radar(c,58,150,42,list.map(o=>[o.m.x-W.x,o.m.y-W.y,o.m.kind=='mob'?'#ff6a8a':o.m.kind=='kiosk'?'#8ffaf2':'#ffd23f']),th);tracker()}
+ tendHexlings(calm);radar(c,58,150,42,list.map(o=>[o.m.x-W.x,o.m.y-W.y,o.m.kind=='mob'?'#ff6a8a':o.m.kind=='kiosk'?'#8ffaf2':'#ffd23f']),th);tracker()}
 const screenOf=(x,y)=>cam.project(...turned((x-W.x)*T,(y-W.y)*T,VIEW.th*DEG_));
 $('bMenu').onclick=()=>{const o=$('bot').classList.toggle('open');$('bMenu').setAttribute('aria-expanded',o);sound('tap')};
 // ---------- Data Nodes: swipe or tap the disc to collect
@@ -226,7 +229,7 @@ function pano(c,w,h,yaw,hy){const sky=c.createLinearGradient(0,0,0,hy+8);sky.add
 function stepAR(dt){E.t+=dt;const v=look(),dx=ang(E.yaw-v.yaw),dy=E.pitch-v.pitch;if(Math.abs(dx)<8&&Math.abs(dy)<16){if(!E.lock){$('at').textContent=`Found ${CR[E.k].n}! Hold steady.`;sound('scanLock')}E.lock+=dt/1.1;if(E.lock>=1)engage()}else{if(E.lock)$('at').textContent=`Lost it. ${CR[E.k].n} is to your ${dx<0?'left':'right'}.`;E.lock=0;if(E.t>2.5&&!E.h){E.h=1;$('at').textContent=(L.on?'Turn with your phone':'Drag the view')+`. It’s to your ${dx<0?'left':'right'}.`}}}
 function drawAR(){const[c,w,h]=fit($('ac'));if(!w)return;c.clearRect(0,0,w,h);const v=look(),pp=w/48,dx=ang(E.yaw-v.yaw),x=w/2+dx*pp,hy=h*.42+(v.pitch-(E.pitch+9))*pp*.8,y=hy+h*.22,s=Math.min(w*.5,h*.3)*(E.m.kind=='depot'?1.3:1);
  if(!document.body.classList.contains('cam'))pano(c,w,h,v.yaw,hy);
- if(x>-s*.4&&x<w+s*.4){c.strokeStyle='#ffd23f';c.lineWidth=5;c.setLineDash([12,9]);c.lineDashOffset=calm?0:-E.t*20;c.beginPath();c.ellipse(x,y,s*.58,s*.17,0,0,TAU);c.stroke();c.setLineDash([]);spr(c,E.k,x,y-(calm?0:Math.abs(Math.sin(E.t*3))*10),s,{sq:calm?1:1+Math.sin(E.t*6)*.03});
+ if(x>-s*.4&&x<w+s*.4){c.strokeStyle='#ffd23f';c.lineWidth=5;c.setLineDash([12,9]);c.lineDashOffset=calm?0:-E.t*20;c.beginPath();c.ellipse(x,y,s*.58,s*.17,0,0,TAU);c.stroke();c.setLineDash([]);c.save();c.translate(x,y);const solid=E.m.kind=='mob'&&mapHexling(c,E.m,{to:-dx*DEG,near:E.t>1.5,k:s/76});c.restore();if(solid)tendHexlings(calm);else spr(c,E.k,x,y-(calm?0:Math.abs(Math.sin(E.t*3))*10),s,{sq:calm?1:1+Math.sin(E.t*6)*.03});
   if(E.lock>0){c.strokeStyle='#fff';c.lineWidth=9;c.lineCap='round';c.beginPath();c.arc(x,y-s*.5,s*.72,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,E.lock));c.stroke()}}
  else{const d=Math.sign(dx),a=d>0?w-42:42;c.fillStyle='#ffd23f';c.strokeStyle=INK;c.lineWidth=4;c.lineJoin='round';c.beginPath();c.moveTo(a+d*22,h*.45);c.lineTo(a-d*14,h*.45-26);c.lineTo(a-d*14,h*.45+26);c.closePath();c.fill();c.stroke()}}
 let dr=null;$('ac').addEventListener('pointerdown',e=>{dr=[e.clientX,e.clientY];try{e.target.setPointerCapture(e.pointerId)}catch{}});
@@ -332,6 +335,9 @@ function move(dx,dy){if(B&&!B.over)queue.push({move:[dy,B.duel?.side?dx:-dx]})}
 function capture(){if(!B||B.over||lock.open)return;const prey=B.duel?null:B.en.find(e=>e.k&&!e.clone&&!e.held&&e.c==B.p.c&&low(e));
  if(!prey||B.p.ch<CAPTURE_COST||B.p.sure>0)return void queue.push({capture:true});/* the rules say why it cannot be thrown; after Clean Catch it needs no lock */
  held.shot=0;queue=[];lock.start((h,m)=>catchOdds(prey,h,m),hits=>queue=[{capture:true,hits}])}
+// How fast a battle runs: 1 is full speed. It slows both sides, the scripts and the animations alike, so the balance stays the same.
+// Duels run at full speed, because both phones have to keep the same time.
+const PACE=.75;
 function stepFight(dt){for(const f of B.fx)f.t+=dt;B.fx=B.fx.filter(f=>f.t<(f.cells?.28:f.spark?.2:f.die?.9:f.ult?1.3:f.mark?f.time:.8));B.sh=Math.max(0,B.sh-dt);B.cast=Math.max(0,(B.cast||0)-dt);B.skill=Math.max(0,(B.skill||0)-dt);
  for(acc+=dt;acc>=TICK&&!B.done;acc-=TICK)for(const v of step(B,{actions:queue.splice(0),shot:!!held.shot})){deep?.event(v,B);if(v.type!='ultready'&&v.type!='ultima'||!v.side)sound(v.type,v);SHOW[v.type]?.(v)}
  for(const o of[...B.en,...B.fork])if(o.x===undefined){o.x=o.c;o.y=o.r;o.fl=0} // copies and decoys join mid-battle
@@ -350,7 +356,7 @@ const stage=document.createElement('canvas');
 let deep=null,deepB=null,drawn=0;
 import('./render3d/stage.js').then(m=>{deep=m.createStage($('b3'),{calm});$('b3').hidden=false}).catch(e=>console.warn('No 3D battle:',e.message));
 // Returns where each fighter's head is, for the tags. `open` is the height that no control covers.
-function drawDeep(dpr){if(deepB!=B){deep.clear();deepB=B;drawn=performance.now()}const n=performance.now(),dt=Math.min(.05,(n-drawn)/1000);drawn=n;
+function drawDeep(dpr){if(deepB!=B){deep.clear();deepB=B;drawn=performance.now()}const n=performance.now(),dt=Math.min(.05,(n-drawn)/1000)*(B.duel?1:PACE);drawn=n;
  const v=$('b3'),top=v.getBoundingClientRect().top,controls=Math.min(...['ram','dp'].map(id=>$(id).getBoundingClientRect().top));deep.draw(B,dt,v.clientWidth,v.clientHeight,dpr,Math.round(controls-top)-9);/* the tiles end above every control */return deep.heads(B)}
 // The message line steps aside once it has been read.
 let noted='',noteAt=0;function note(){const el=$('msg'),t=performance.now();if(el.textContent!=noted){noted=el.textContent;noteAt=t}el.classList.toggle('read',t-noteAt>2600)}
@@ -474,7 +480,7 @@ $('upright').onclick=()=>upright=1;
 let hum=0,stride=0;function feet(dt){// the blaster's charge loop, after a tap has had its chance, and the courier's footsteps
  const h=scr=='fight'&&B&&!B.over&&held.shot?hum+dt:0;if(h>.25&&hum<=.25)sound('chargeLoop');else if(!h&&hum>.25)sound('chargeStop');hum=h;
  if(scr=='map'&&W.mv){if((stride+=dt)>.294){stride=0;sound('step')}}else stride=.2}
-let last=0;function frame(n){requestAnimationFrame(frame);/* first, so one bad frame cannot stop the game */const dt=Math.min(.05,(n-last)/1000||0);last=n;feet(dt);if(scr=='map'){coach('map');stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait||!!B.duel;if(B.duel)stepDuel(dt);else if(wait||coach('fight')){held.shot=0;if(!lock.open)queue=[]}else if(lock.open){held.shot=0;lock.step(dt)}else stepFight(dt);if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n)}
+let last=0;function frame(n){requestAnimationFrame(frame);/* first, so one bad frame cannot stop the game */const dt=Math.min(.05,(n-last)/1000||0);last=n;feet(dt);if(scr=='map'){coach('map');stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait||!!B.duel;if(B.duel)stepDuel(dt);else if(wait||coach('fight')){held.shot=0;if(!lock.open)queue=[]}else if(lock.open){held.shot=0;lock.step(dt)}else stepFight(dt*PACE);if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n)}
 audio.setEnabled(!!S.snd);audio.music('map');
 refill();hud();if(!S.hero)show('hero');requestAnimationFrame(frame);
 window.gridwalkers={heroLevel,lock,VIEW,get deep(){return deep},get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};

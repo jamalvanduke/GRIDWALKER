@@ -95,7 +95,7 @@ export function createCarrier() {
     renderer.render(scene, camera); return canvas;
   }
   return {
-    canvas, busy: false, draw, dress, get feet() { return feet; },
+    canvas, renderer, draw, dress, get feet() { return feet; },
     /** Dresses the figure and lets the browser compile its shaders in the background. */
     warm(look) { dress(look); return renderer.compileAsync(scene, camera); },
     info: renderer.info, get lost() { return renderer.getContext().isContextLost(); },

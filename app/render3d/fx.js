@@ -9,7 +9,7 @@ import { ULT } from '../../core/ultimas.js';
 
 const RED = '#ff1e30', BLUE = '#3ab4ff', WHITE = '#ffffff', AMBER = '#ffb52e';
 // The colour of each script and of each Hexling's ground strike
-const ICE = '#6fe6ff', GREEN = '#3dff9a', FIRE = '#ff6a1a', PINK = '#ff5ad0', TEAL = '#4ff0dc', VOLT = '#ffe23f';
+const GOLD = '#ffb02e', SKY = '#58b8ff', VIOLET = '#c23cff', ICE = '#6fe6ff', GREEN = '#3dff9a', FIRE = '#ff6a1a', PINK = '#ff5ad0', TEAL = '#4ff0dc', VOLT = '#ffe23f';
 const HUE = { ball: BLUE, bolt: '#59d8ff', blast: '#8cf0ff', dart: '#7fdcff', bollard: '#5fe8ff', puddle: '#4aa8ff', espresso: '#7dff8a', lamp: '#ffd23f', sweep: '#ff9a2e', roadworks: '#ff8a1e', gust: '#d8f4ff', decoy: PINK,
   hexchrono: ICE, hextether: GREEN, hexwall: FIRE, hexecho: PINK, hexburst: VOLT, clock: ICE, tick: ICE, hook: GREEN, claw: GREEN, charge: FIRE, ember: FIRE, stampede: FIRE, fork: PINK, echo: PINK, pounce: PINK, spark: VOLT, burst: VOLT };
 
@@ -82,8 +82,23 @@ export function createFx(world) {
       for (const c of lanes) wave(p.x - .3, near + .2, Z(c), hue, .13);
     } else if (v.a == 'charge' || v.a == 'stampede') { // a wall of heat runs ahead of the boar
       for (const c of lanes) { shaft(front, -4.2, .5, Z(c), FIRE, .7, .45, .75); wave(front, -3.4, Z(c), FIRE, .2, .7); at(front, .5, Z(c), b_); decal(SHAPE.fire, b_, [.6, 0, 0], [0, .75, 0], FIRE, { life: .32, vel: [-19, 0, 0] }); }
+      for (const c of lanes) for (let i = 0; i < 4; i++) { // a curtain of flame goes up along the border it crosses
+        at(.1, .62, Z(c) - .45 + i * .3, b_); decal(SHAPE.fire, b_, [.36, 0, 0], [0, .8, 0], FIRE, { life: .85, delay: .05 + i * .02, from: .6, to: 1.15, gain: .8 });
+        spark(.1 + rnd(.2), .9, Z(c) + rnd(.4), rnd(.4), 1.1, 0, '#2a1410', { life: 1.2, size: .34, shape: DOT.smoke, drag: 1, stretch: 0, delay: .25 + i * .05 }); }
+      stomp(X(v.r), Z(v.c), 1);
       burst(at(front, .4, Z(v.c)), 30, [FIRE, '#ffd06a'], { speed: 6, dx: -1.4, life: .6 }); props.debris(front, .3, Z(v.c), 7, { size: .1, flat: 2, dx: -2 }); world.shake(.4);
-    } else if (v.a == 'burst') { flash(p, hue, 1.1); for (const [c, r] of t.cells) { at(X(r), .1, Z(c)); bolt(p, a_, VOLT, .5, .28, 1.4); } burst(p, 20, [VOLT, WHITE], { speed: 5, life: .35 }); }
+    } else if (v.a == 'burst') { // a dome of shock rolls out over two rings on the floor, with lightning thrown clear of it
+      const x = X(v.r), z = Z(v.c); shock = { t: 0, x, z }; for (let i = 0; i < 3; i++) { at(x, .05 + i * .01, z, b_); decal(SHAPE.ring, b_, [3.6 - i * .9, 0, 0], [0, 0, 2.7 - i * .7], i == 1 ? AMBER : SKY, { life: .6 + i * .08, from: .1, to: 1, delay: i * .05, gain: 1.3 }); }
+      for (let i = 0; i < 9; i++) { const a = i * .698 + .2, far = 1.9 + (i % 3) * .5; bolt(p, new THREE.Vector3(p.x + Math.cos(a) * far, p.y + Math.sin(a) * far * .62 + .25, p.z), i % 3 ? SKY : AMBER, .34, .3, 1.3); }
+      after(.2, () => { for (const [c, r] of t.cells) { at(X(r), .3, Z(c), b_); flash(b_.clone(), AMBER, .55, .2); burst(b_, 12, [AMBER, WHITE], { speed: 4.6, lift: 1.6, life: .6 }); } }); world.shake(.35);
+      flash(p, hue, 1.1); for (const [c, r] of t.cells) { at(X(r), .1, Z(c)); bolt(p, a_, VOLT, .5, .28, 1.4); } burst(p, 20, [VOLT, WHITE], { speed: 5, life: .35 }); }
+    else if (v.a == 'clock') { // a golden crescent sweeps over the board, and the clocks and wheels it shook loose hang in the air
+      const z = lanes.reduce((n, c) => n + Z(c), 0) / lanes.length, end = Math.min(...t.cells.map(q => X(q[1]))) - .3;
+      flash(at(front, .9, z).clone(), GOLD, .8, .2); shaft(front, end, .85, z, GOLD, .3, .3, 1.1); burst(p, 26, [GOLD, WHITE], { speed: 6, dx: -1, life: .5 });
+      for (let i = 0; i < 3; i++) { at(front, .95, z + .1, b_); decal(SHAPE.slash, b_, [-.62 - i * .1, 0, 0], [0, 1.25 - i * .12, -.35], i == 1 ? WHITE : GOLD, { life: .5, delay: i * .035, vel: [(end - front) / .42, 0, 0], from: .75, to: 1.15, gain: i ? .8 : 1.5, ease: 2 }); }
+      loose = Array.from({ length: 11 }, (_, i) => { const [c, r] = t.cells[i % t.cells.length]; return { t: -.1 - i * .012, x: X(r) + (i % 2 ? .55 : -.55) + rnd(.2), y: .55 + (i * .37) % 1.35, z: Math.min(Z(c), Z(B.p.c)) - .75 - rnd(.2), s: .5 + (i * .29) % .6, // behind the fighter, who must stay readable
+        gear: i % 5 < 3, spin: i % 2 ? 2.4 : -1.8, a: i }; });
+    }
     else { flash(p, hue, .45); burst(p, 18, [hue, WHITE], { speed: 4, life: .4 }); at(p.x, p.y, p.z - .55, b_); decal(SHAPE.clock, b_, [.75, 0, 0], [0, .75, 0], hue, { life: .24, from: .4, to: 1.4, gain: .45 }); } // behind the caster, so its face stays clear
     light(p.x, p.y, p.z, hue, .7); spill(p, hue, 1.8, .4, 1.6);
   }
@@ -101,7 +116,14 @@ export function createFx(world) {
       light(x, .6, z, hue, .7);
     });
   }
-  let frost = [], chains = [];
+  let frost = [], chains = [], loose = [], shock = null;
+  // The ground giving way under a hoof: a burning ring and a ragged crown of flame
+  function stomp(x, z, k) { ring(at(x, 0, z), FIRE, 1.1 + k * .5, .5, { gain: 1.3 }); spill(at(x, 0, z), '#ff8a2a', 1.4 + k * .5, .6, 1.3); for (let i = 0; i < 7; i++) { const a = i * .9; at(x + Math.cos(a) * .6, .24, z + Math.sin(a) * .42, b_); decal(SHAPE.fire, b_, [.2, 0, 0], [0, .3 + k * .15, 0], FIRE, { life: .4, delay: i * .015, from: .6, to: 1.1, gain: .8 }); } burst(at(x, .1, z), 14, [FIRE, '#ffd06a'], { speed: 3, lift: 2.4, life: .6 }); props.debris(x, .1, z, 4, { size: .06, lift: 3, flat: 4 }); }
+  // The shock dome: brightest at its rim, gone in half a second
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { k: { value: 0 } },
+    vertexShader: 'varying vec3 n, v; void main() { vec4 m = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; v = -m.xyz; gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'uniform float k; varying vec3 n, v; void main() { float f = pow(1. - abs(dot(normalize(n), normalize(v))), 2.4); gl_FragColor = vec4(mix(vec3(.05, .22, .5), vec3(.5, .95, 1.5), f) * (f + .06) * k, 0.); }' }));
+  dome.visible = false; dome.renderOrder = 19; dome.frustumCulled = false; world.scene.add(dome);
 
   // ---------- Scripts. s is +1 when fired from the left. Contact comes with the 'hit' events that follow.
   const CAST = {
@@ -178,10 +200,12 @@ export function createFx(world) {
     for (let i = 0; i < n; i++) { const k = (i + .5) / n; props.show('link', p.x + dx * k, p.y + dy * k - Math.sin(k * Math.PI) * sag, p.z + dz * k, i % 2 ? Math.PI / 2 : 0, yaw, rise, 1); }
     at((p.x + x) / 2, (p.y + y) / 2 - sag * .6, (p.z + z) / 2); hold(SHAPE.trail, a_, [dx / 2, dy / 2, dz / 2], [0, .2, 0], GREEN, .3, .55);
   }
+  // Two strands of light twisting round a taut line
+  function lash(p, q, k, seed) { const dx = (q.x - p.x) / 2, dy = (q.y - p.y) / 2, dz = (q.z - p.z) / 2; b_.set(p.x + dx, p.y + dy, p.z + dz); hold(SHAPE.beam, b_, [dx, dy, dz], [0, .13 * k, 0], GREEN, .25, 1.1 * k, seed); hold(SHAPE.bolt, b_, [dx, dy, dz], [0, .34 * k, 0], GREEN, .2, .9 * k, seed); hold(SHAPE.bolt, b_, [dx, dy, dz], [0, -.26 * k, 0], '#c8ffd8', .2, .6 * k, seed + 3); hold(SHAPE.star, p, [.3 * k, 0, 0], [0, .3 * k, 0], GREEN, .3, .9, seed); }
   const SIZE = { ball: .85, bolt: 1.35, blast: 2.5, hook: 1.1, ember: 1.8 };
   function draw(q, dt) {
     const way = Math.sign(q.v), hue = HUE[q.k] || BLUE, big = SIZE[q.k] || 1.2, blast = q.k == 'blast', long = Math.min(W * (blast ? 3 : q.k == 'ball' ? 2 : 2.4), Math.abs(q.v) * q.t + .35);
-    if (q.k == 'hook') chain(point(q.id, 'hand'), q.x, q.y, q.z);
+    if (q.k == 'hook') { const h = point(q.id, 'hand'); chain(h, q.x, q.y, q.z); a_.set(q.x, q.y, q.z); lash(h, a_.clone(), 1, q.n); }
     else { a_.set(q.x - way * long / 2 + way * .12, q.y, q.z); hold(SHAPE.trail, a_, [way * long / 2, 0, 0], [0, .15 * big, 0], hue, .3, 1.5, q.spin); }
     a_.set(q.x, q.y, q.z); hold(SHAPE.star, a_, [.24 * big, 0, 0], [0, .24 * big, 0], hue, .25, 1, q.spin);
     b_.set(q.x - way * .5, .03, q.z); hold(SHAPE.floor, b_, [1.1 + big * .3, 0, 0], [0, 0, .4 + big * .12], hue, .2, .8 * big);
@@ -196,7 +220,7 @@ export function createFx(world) {
     else if (q.k == 'hook') props.show('hook', q.x, q.y, q.z, q.spin * .5, way < 0 ? Math.PI : 0, 0, 1.15);
     else if (q.k == 'ember') { props.show('ember', q.x, q.y, q.z, q.spin * .7, 0, q.spin * -way, 1); a_.set(q.x - way * .1, q.y + .28, q.z); hold(SHAPE.fire, a_, [.34, 0, 0], [0, .45, 0], FIRE, .3, 1, q.n); }
     else if (q.k == 'spark') { a_.set(q.x - way * .35, q.y, q.z); hold(SHAPE.bolt, a_, [way * .6, 0, 0], [0, .35, 0], VOLT, .2, 1.3, q.n); }
-    else if (q.k == 'echo') { a_.set(q.x - way * .5, q.y + .1, q.z); hold(SHAPE.trail, a_, [way * .6, 0, 0], [0, .1, 0], TEAL, .3, 1.3, 5); a_.set(q.x + way * .05, q.y, q.z); hold(SHAPE.slash, a_, [-way * .3, 0, 0], [0, .42, 0], q.spin % 1 < .5 ? PINK : TEAL, .4, 1.4, 2); }
+    else if (q.k == 'echo') { a_.set(q.x + way * .05, q.y, q.z); hold(SHAPE.spike, a_, [0, .2, 0], [way * .75, 0, 0], VIOLET, .25, 1.6, 4); b_.set(q.x - way * .6, q.y, q.z); hold(SHAPE.beam, b_, [way * .8, 0, 0], [0, .11, 0], VIOLET, .3, 1, 2); a_.set(q.x - way * .5, q.y + .1, q.z); hold(SHAPE.trail, a_, [way * .6, 0, 0], [0, .1, 0], TEAL, .3, 1.3, 5); a_.set(q.x + way * .05, q.y, q.z); hold(SHAPE.slash, a_, [-way * .3, 0, 0], [0, .42, 0], q.spin % 1 < .5 ? PINK : TEAL, .4, 1.4, 2); }
   }
 
   // ---------- Things that last more than an instant
@@ -228,9 +252,12 @@ export function createFx(world) {
     for (let i = 0; i < 18; i++) if (B.tiles?.[i] > 0) rubble(i, B.tiles[i]);
     for (const q of B.fork || []) { const x = X(q.r), z = Z(q.c); hold(SHAPE.ring, at(x, .03, z), [.8, 0, 0], [0, 0, .66], q.side ? RED : PINK, .3, q.t < 1.5 ? .35 + .35 * Math.sin(q.t * 14) : .7); if (Math.random() < dt * 10) spark(x + rnd(.4), Math.random(), z + rnd(.2), rnd(1), 0, 0, Math.random() < .5 ? PINK : TEAL, { life: .3, size: .035, shape: DOT.cube, stretch: 0 }); }
     for (let i = frost.length - 1; i >= 0; i--) { const q = frost[i]; q.t += dt; if (q.t > q.time) { frost.splice(i, 1); continue; } const k = Math.min(1, q.t * 14, (q.time - q.t) * 5); props.show('ice', q.x, 0, q.z, 0, q.turn, 0, q.s, q.s * k * .42, q.s * .9); }
+    for (const q of loose) { q.t += dt; if (q.t < 0) continue; const k = Math.min(1, q.t * 9, (1.05 - q.t) * 5); if (k <= 0) continue; const y = q.y + .06 * Math.sin(q.t * 3 + q.a), s = q.s * k; if (q.gear) props.show('gear', q.x, y, q.z, .15, -.35 + .3 * Math.sin(q.a), q.t * q.spin + q.a, s); else { b_.set(q.x, y, q.z); hold(SHAPE.clock, b_, [.42 * s, 0, .1 * s], [0, .42 * s, 0], ICE, .4, 1.2, q.a); } }
+    if (loose.length && loose[0].t > 1.2) loose = [];
+    if (shock) { shock.t += dt; const k = shock.t / .55; dome.visible = k < 1; if (k < 1) { const s = .5 + 2.3 * (1 - (1 - k) ** 3); dome.position.set(shock.x, .02, shock.z); dome.scale.set(s, s * .82, s * .8); dome.material.uniforms.k.value = (1 - k) * (calm ? .6 : 1.3); } else shock = null; }
     for (let i = chains.length - 1; i >= 0; i--) { // out in a flash, then reeling in whoever it caught
       const q = chains[i]; q.t += dt; const e = world.unit(q.to) && point(q.to, 'chest', q.c, q.r); if (q.t > q.time || !e) { chains.splice(i, 1); continue; }
-      const h = point(q.from, 'hand', q.hc, q.hr, 1), k = Math.min(1, q.t / .14), x = h.x + (e.x - h.x) * k, y = h.y + (e.y - h.y) * k, z = h.z + (e.z - h.z) * k; chain(h, x, y, z, .1 * (1 - k)); props.show('hook', x, y, z, 0, e.x < h.x ? Math.PI : 0, 0, 1.2);
+      const h = point(q.from, 'hand', q.hc, q.hr, 1), k = Math.min(1, q.t / .14), x = h.x + (e.x - h.x) * k, y = h.y + (e.y - h.y) * k, z = h.z + (e.z - h.z) * k; chain(h, x, y, z, .1 * (1 - k)); lash(h, new THREE.Vector3(x, y, z), Math.min(1, (q.time - q.t) * 6), i + 5); props.show('hook', x, y, z, 0, e.x < h.x ? Math.PI : 0, 0, 1.2);
     }
     for (const b of B.blk) { const s = b.side ? 1 : -1, x = s * GATE * W, z = Z(b.c), hue = b.side ? RED : HUE.bollard; if (b.fire) { props.show('wall', x, 0, z, 0, 0, 0, 1.1); for (let n = 0; n < 2; n++) { at(x, .75, z + .25 - n * .4); hold(SHAPE.fire, a_, [.42, 0, 0], [0, .72, 0], FIRE, .3, .3, b.c * 3 + n * 5); } hold(SHAPE.floor, at(x, .03, z), [1, 0, 0], [0, 0, .8], FIRE, .3, .9); continue; } props.show('barrier', x, 0, z, 0, 0, 0, 1); at(x, .55, z); hold(SHAPE.hex, a_, [.2, 0, .5], [-.03, .55, 0], hue, .4, .32, b.c); hold(SHAPE.floor, floor(a_), [.9, 0, 0], [0, 0, .7], hue, .3, .7); }
     if (drop) { drop.t += dt; const k = Math.min(1, drop.t / drop.time); if (drop.t > drop.time + .55) drop = null; else { const y = k < 1 ? 5.5 - 4.5 * k * k * k : 1; props.show('girder', drop.x, y, drop.z, 0, k < 1 ? drop.t * 5 : 2.2, 0, 1, Math.min(1, (drop.time + .55 - drop.t) * 5)); if (k < 1) { at(drop.x, y + 1.4, drop.z); hold(SHAPE.trail, a_, [0, -1.5, 0], [.3, 0, 0], HUE.roadworks, .3, 1.2); at(drop.x, .04, drop.z); hold(SHAPE.ring, a_, [1.1 - k * .4, 0, 0], [0, 0, .9 - k * .35], HUE.roadworks, .2, 1); } } }
@@ -317,6 +344,8 @@ export function createFx(world) {
     if (v.by && v.by != 'strike') claim(c, X(r));
     p.x = X(r); p.z = Z(c); // where the rules say it stands, even if it is still being pushed there
     at(p.x - way * .28, p.y, p.z + .15); const q = a_.clone(), hue = HUE[v.by] || (v.by == 'strike' && struck) || (mine ? RED : BLUE);
+    if (v.by == 'hook') for (let i = 0; i < 5; i++) { at(p.x, p.y, p.z, b_); const a = i * .63; decal(SHAPE.ring, b_, [Math.cos(a) * .85, Math.sin(a) * .85, 0], [-Math.sin(a) * .3, Math.cos(a) * .3, 0], GREEN, { life: .42, from: .35, to: 1.1, delay: i * .02, gain: .9 }); if (!i) burst(b_, 34, [GREEN, '#d8ffe0'], { speed: 5.5, life: .7, stretch: .09 }); }
+    if (v.by == 'echo') { flash(p.clone(), VIOLET, .75, .2, 1.1); for (let i = 0; i < 30; i++) spark(p.x + rnd(.6), Math.random() * .3, p.z + rnd(.35), 0, 1 + Math.random() * 2.6, 0, i % 3 ? VIOLET : PINK, { life: .5 + Math.random() * .6, size: .04, shape: DOT.cube, drag: .8, stretch: 0, g: .4, delay: (i % 6) * .03 }); }
     impact(q, hue, mine ? .42 : k, way); // on the player it stays small: where you stand must stay readable
     number((mine ? Math.max(-3.2, p.x - .72) : Math.min(v.d > 99 ? 2.95 : 3.2, p.x + .74)) + rnd(.05), (mine ? 1.05 : .85) + (nudge = (nudge + 1) % 3) * .13, p.z + .2, v.d, mine ? '#ff6a5a' : v.d >= 40 ? '#ffd84a' : WHITE, mine ? .3 : Math.min(.4, .2 + v.d * .003));
     if (mine) world.shake(.35 + Math.min(.4, v.d / 40)); else if (big) { world.shake(Math.min(.65, v.d / 110)); if (v.d >= 40) world.punch(Math.min(.8, v.d / 100), c, r); }
@@ -338,5 +367,5 @@ export function createFx(world) {
       tiles.update(B, dt); props.flush(dt); pools.flush();
     }
   };
-  function reset(B) { last = B; waits = []; shots.clear(); drop = null; frost = []; chains = []; charges.length = 0; slow = 0; pools.clear(); tiles.clear(); props.clear(); capture.clear(); }
+  function reset(B) { last = B; waits = []; loose = []; shock = null; dome.visible = false; shots.clear(); drop = null; frost = []; chains = []; charges.length = 0; slow = 0; pools.clear(); tiles.clear(); props.clear(); capture.clear(); }
 }
