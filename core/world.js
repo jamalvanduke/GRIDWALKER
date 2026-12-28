@@ -42,15 +42,15 @@ export function travel(w, metres, today, now) {
 /** Terminal energy raises the charge a battle starts with, from 2.5 up to 6. */
 export const startCharge = energy => 2.5 + 3.5 * Math.min(1, energy / ENERGY_MAX);
 
-/** Chips owned beyond the one in the folder, most duplicated first. */
-export function spares(own) {
+/** Scripts owned beyond those in the deck, most duplicated first. The last copy of a Script is never a spare. */
+export function spares(own, deck = []) {
   return Object.keys(own).filter(k => ST[k])
-    .map(k => [k, own[k] - 1]) // the last copy of a script is never a spare, in the toolkit or not
+    .map(k => [k, own[k] - Math.max(1, deck.filter(d => d == k).length)])
     .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 /** The chips a trade would take, or null when there are not enough spares. */
 export function tradeOffer(own, folder, size = TRADE_SIZE) {
-  const give = spares(own).flatMap(([k, n]) => Array(n).fill(k)).slice(0, size);
+  const give = spares(own, folder).flatMap(([k, n]) => Array(n).fill(k)).slice(0, size);
   return give.length == size ? give : null;
 }
 // Hexling chips are the rare rolls.
@@ -67,4 +67,16 @@ export function spendBits(bits, price) {
     bits[k] -= n; price -= n;
   }
   return true;
+}
+
+/** The collection a new player starts with, and the deck built from it. */
+export const STARTER_OWN = { dart: 3, bollard: 2, puddle: 2, espresso: 2, lamp: 2, sweep: 2, roadworks: 1, gust: 1 };
+export const STARTER_DECK = ['dart', 'dart', 'bollard', 'puddle', 'puddle', 'espresso', 'lamp', 'lamp', 'sweep', 'roadworks'];
+
+/** A deck the player may take into battle: only copies they own, within the limits, filled up to the smallest size. */
+export function legalDeck(deck, own, min, max, copies) {
+  const out = [], room = k => ST[k] && out.filter(d => d == k).length < Math.min(copies, own[k] || 0);
+  for (const k of deck) if (out.length < max && room(k)) out.push(k);
+  for (const k of [...STARTER_DECK, ...Object.keys(own)]) if (out.length < min && room(k)) out.push(k);
+  return out;
 }

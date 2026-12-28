@@ -173,3 +173,13 @@
 #lock{position:fixed;inset:0;z-index:15;background:#07121fcc;touch-action:none;user-select:none;cursor:pointer}
 #lock[hidden]{display:none}
 #lock canvas{display:block;width:100%;height:100%}
+
+/* A Script that would cost health, and Scripts that would hit harder right now */
+#hand .card::before{content:attr(data-over);position:absolute;right:2px;top:2px;z-index:2;padding:0 3px;border-radius:4px;background:#b3122b;color:#fff;font:900 10px/15px Figtree,system-ui,sans-serif;pointer-events:none}
+#hand .card[data-over=""]::before,#hand .card:not([data-over])::before{display:none}
+#hand .card.hot,#fight.deep .card.hot{border-color:#ffd23f;filter:drop-shadow(0 0 6px #ffd23f)}
+
+/* The next card off the deck, and the deck builder's summary */
+#hand .next{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;opacity:.7;color:#cfefff;font:800 10px Figtree,system-ui,sans-serif;pointer-events:none}
+#hand .next img{width:30px;height:30px;object-fit:contain}
+#notes{margin:0 0 8px;font-size:14px}

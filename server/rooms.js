@@ -2,7 +2,7 @@
 // player predicts their own (see core/netcode.js). Used by tools/serve.js and server/worker.js,
 // so it takes plain peers ({ send(text), close() }) and knows nothing about sockets.
 import { createServer } from '../core/netcode.js';
-import { TICK, FOLDER } from '../core/battle.js';
+import { TICK, DECK_MAX } from '../core/battle.js';
 
 const MAX_SECONDS = 300, MAX_WAIT = 600, MAX_MESSAGE = 4000;
 export const roomCode = code => /^[a-z0-9]{1,12}$/i.test(code) ? code.toLowerCase() : null;
@@ -52,7 +52,7 @@ export function createRooms({ max = 50 } = {}) {
             room.wait = setTimeout(() => finish(waiting), MAX_WAIT * 1000);
           }
           if (!room || room.players.length > 1) { peer.send(JSON.stringify({ type: 'full' })); return peer.close(); }
-          player = { peer, deck: m.deck.filter(k => typeof k === 'string').slice(0, FOLDER) };
+          player = { peer, deck: m.deck.filter(k => typeof k === 'string').slice(0, DECK_MAX) };
           room.players.push(player);
           if (room.players.length === 2) start(room);
         },

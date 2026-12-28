@@ -9,13 +9,20 @@ import { SETS, SLOTS, ARMOR, loadout } from './parts.js';
 export const TICK = 1 / 30;
 export const DUEL_HP = 300; // not playtested yet
 export const LANES = 3;
-export const FOLDER = 6; // chips a folder holds, one of each (provisional)
+// The deck: a player builds it, it is shuffled for each battle, and a few Scripts are in hand at a time.
+export const DECK_MIN = 8, DECK_MAX = 12, COPIES = 3, HAND = 4; // not playtested
 export const MOVE_CD = .2; // seconds between steps
 export const CAPTURE_COST = 2;
+// Risk and reward. A Script does BONUS times its damage to a Hexling that is winding up (a counter, which also
+// cancels the attack) or stunned or frozen (a combo, which wakes it). A player short of RAM may play a Script anyway
+// and pay OVERDRAW health for each energy missing. Espresso cannot: it would pay health to heal.
+export const BONUS = 1.5, OVERDRAW = 12;
+export const overdrawPrice = (u, k) => Math.ceil(Math.max(0, ST[k].c - u.ch) * OVERDRAW - 1e-9);
+export const canOverdraw = (u, k) => k != 'espresso' && u.hp > overdrawPrice(u, k);
 // Seconds before the same chip can be played again, by its energy cost, so one chip cannot be spammed. Not playtested.
 export const chipCooldown = k => [0, 2, 3.5, 5, 7][ST[k].c];
 const CHARGE_RATE = .75;
-const HP_SCALE = 10, HEXLING_DAMAGE = .75; // tuned with a scripted player, not people
+const HP_SCALE = 10.7, HEXLING_DAMAGE = .75; // tuned with a scripted player, not people
 // Pacing, in seconds. Every attack is a wind-up, an action and a recovery; see docs/BAR.md.
 export const CAST = .17; // a script goes off this long after it is played; the player stands still until then
 export const CATCH = .7; // a Debug Script's flight, from throw to contact
@@ -42,6 +49,16 @@ function rand(s) { // mulberry32, state kept in the battle
 }
 const rnd = (s, n) => rand(s) * n, ri = (s, n) => Math.floor(rnd(s, n)), pick = (s, a) => a[ri(s, a.length)];
 
+function shuffle(s, list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) { const j = ri(s, i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+function draw(s, u) { // an empty pile is the used Scripts, shuffled again
+  if (!u.pile.length) { u.pile = shuffle(s, u.used); u.used = []; }
+  return u.pile.pop();
+}
+
 const rows = side => side ? [0, 1, 2] : [3, 4, 5];
 const dir = side => side ? 1 : -1; // which way this side's shots travel
 
@@ -54,9 +71,12 @@ function assemble(parts) {
 }
 
 function makePlayer(s, { id, side, hp, deck, levels = {}, charge = 2.5, parts }) {
-  const folder = [...new Set(deck.filter(k => Object.hasOwn(ST, k)))].slice(0, FOLDER);
-  if (!folder.length) folder.push('dart');
-  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, stk: '', safe: 0, ch: charge, cd: 0, down: false, press: false, live: false, tap: 0, hold: 0, mcd: 0, cool: {}, want: null, folder, levels: { ...levels }, bot: parts ? assemble(parts) : null };
+  const cards = [], count = {};
+  for (const k of deck) if (Object.hasOwn(ST, k) && (count[k] = (count[k] || 0) + 1) <= COPIES && cards.length < DECK_MAX) cards.push(k);
+  if (!cards.length) cards.push('dart');
+  const pile = shuffle(s, cards), folder = []; // `folder` is the hand; a played Script's slot draws the next one
+  while (folder.length < HAND && pile.length) folder.push(pile.pop());
+  return { id, side, c: 1, r: side ? 1 : 4, hp, max: hp, inv: 0, st: 0, stk: '', safe: 0, ch: charge, cd: 0, down: false, press: false, live: false, tap: 0, hold: 0, mcd: 0, cool: {}, want: null, folder, pile, used: [], levels: { ...levels }, bot: parts ? assemble(parts) : null };
 }
 
 const hexling = (id, k, c, r, hp) => ({ id, side: 1, k, c, r, hp, max: hp, mt: 1, at: 0, st: 0, stk: '', wind: null, rest: 0, turn: 0, held: false });
@@ -208,6 +228,15 @@ function pull(s, u) {
 function hurt(s, u, d, by) {
   if (s.over || u.hp <= 0 || u.held) return;
   if (u.decoy) return pop(s, u);
+  // only Scripts earn the bonus, not the blaster; a stun about to end does not count
+  if (u.k && !u.clone && (s.casting || Object.hasOwn(ST, by ?? ''))) {
+    const kind = u.wind ? 'counter' : u.st > .15 ? 'combo' : null;
+    if (kind) {
+      d = Math.round(d * BONUS);
+      if (kind == 'counter') cancel(s, u); else u.st = 0;
+      emit(s, 'bonus', { id: u.id, kind, c: u.c, r: u.r });
+    }
+  }
   u.hp -= d;
   if (u !== s.p) {
     if (!u.clone) emit(s, 'hit', { id: u.id, d, c: u.c, r: u.r, by });
@@ -295,7 +324,9 @@ const LATE = {
 function cast(s, u, k) {
   emit(s, 'cast', { id: u.id, side: u.side, card: k, c: u.c, r: u.r });
   const from = s.ev.length;
+  s.casting = true;
   USE[k](s, u);
+  s.casting = false;
   for (const v of s.ev.slice(from)) {
     if (v.type == 'beam' || v.type == 'hit' || v.type == 'hurt') v.by ??= k;
     if ((v.type == 'hit' || v.type == 'hurt') && v.d >= CRACKING) crack(s, v.c, v.r);
@@ -417,7 +448,10 @@ function act(s, u, a) {
   } else if (Number.isInteger(a.play)) {
     const k = u.folder[a.play];
     if (k && u.cool[k] > 0) emit(s, 'cooling', { card: k, side: u.side });
-    else if (k && spend(s, u, k, ST[k].c)) { u.cool[k] = chipCooldown(k); emit(s, 'played', { card: k, side: u.side }); ready(s, u, k); }
+    else if (k) {
+      if (u.ch < ST[k].c && canOverdraw(u, k)) { const price = overdrawPrice(u, k); u.hp -= price; u.ch = ST[k].c; emit(s, 'overdraw', { card: k, d: price, side: u.side }); }
+      if (spend(s, u, k, ST[k].c)) { u.cool[k] = chipCooldown(k); u.used.push(k); u.folder[a.play] = draw(s, u); emit(s, 'played', { card: k, side: u.side }); ready(s, u, k); }
+    }
   }
 }
 // ---------- The blaster
@@ -480,7 +514,7 @@ function fly(s, b, dt) {
 
 /**
  * Moves the battle on by one tick and returns what happened.
- * inputs: { actions: [{move:[lanes,rows]} | {play:folderIndex} | {capture:true, hits:0-3} | {part:'head'|'larm'}], shot: bool, is the blaster button down }
+ * inputs: { actions: [{move:[lanes,rows]} | {play:handSlot} | {capture:true, hits:0-3} | {part:'head'|'larm'}], shot: bool, is the blaster button down }
  * `other` is the second player's inputs in a duel. Moves are in board directions.
  */
 export function step(s, inputs = {}, other = {}) {

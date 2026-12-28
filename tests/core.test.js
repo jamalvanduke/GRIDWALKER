@@ -410,3 +410,44 @@ test('the capture lock: rings locked raise the odds, misses lower them, and each
     assert.ok(!onTarget(n, 0, slow), 'it does not start on target');
   }
 });
+
+test('Scripts reward timing: a counter cancels the attack, a combo wakes the target, the blaster earns neither', () => {
+  const cast = (setup, action = { play: 0 }) => {
+    const s = createBattle({ seed: 1, kind: 'hexwall', deck: ['lamp'], charge: 6 }), e = s.en[0];
+    e.at = 99; e.mt = 99; s.p.c = e.c; setup(e, s);
+    const hp = e.hp, events = [...step(s, { actions: [action] }), ...ticks(s, CAST + TICK * 2)];
+    return { lost: hp - e.hp, events, e };
+  };
+  const plain = cast(() => {}), counter = cast(e => e.wind = { t: 5, m: 5, a: 'charge' }), combo = cast(e => { e.st = 1; e.stk = 'stun'; });
+  assert.equal(plain.lost, 60); assert.equal(counter.lost, 90); assert.equal(combo.lost, 90);
+  assert.ok(counter.events.some(v => v.type == 'interrupt') && !counter.e.wind);
+  assert.ok(!(combo.e.st > 0));
+});
+test('a player short of RAM pays health, never their last point, and never for Espresso', () => {
+  const run = (deck, hp) => { const s = createBattle({ seed: 1, kind: 'hexwall', deck: [deck], charge: 0 }); s.p.hp = hp; return { s, ev: step(s, { actions: [{ play: 0 }] }) }; };
+  const paid = run('lamp', 100);
+  assert.ok(paid.ev.some(v => v.type == 'overdraw' && v.d == 24)); assert.equal(paid.s.p.hp, 76);
+  assert.ok(run('lamp', 24).ev.some(v => v.type == 'noCharge'));
+  assert.ok(run('espresso', 100).ev.some(v => v.type == 'noCharge'));
+});
+
+test('the deck: a hand of four, each play draws the next, and used Scripts come round again', () => {
+  const s = createBattle({ seed: 4, kind: 'hexwall', deck: ['dart', 'dart', 'dart', 'dart', 'lamp', 'lamp', 'sweep', 'bollard', 'puddle'], charge: 6 });
+  assert.equal(s.p.folder.length, 4);
+  const cards = () => [...s.p.folder, ...s.p.pile, ...s.p.used].sort();
+  const before = cards();
+  assert.equal(before.filter(k => k == 'dart').length, 3, 'no more than three copies');
+  for (let i = 0; i < 12; i++) {
+    s.p.ch = 6; s.p.cool = {}; s.p.mcd = 0; s.p.st = 0; s.en[0].hp = s.en[0].max;
+    const next = s.p.pile.at(-1), ev = step(s, { actions: [{ play: 1 }] });
+    assert.ok(ev.some(v => v.type == 'played'));
+    if (next) assert.equal(s.p.folder[1], next);
+    assert.equal(s.p.folder.length, 4); assert.deepEqual(cards(), before);
+  }
+});
+test('a saved deck is made legal: owned copies only, between the limits', async () => {
+  const { legalDeck, STARTER_OWN } = await import('../core/world.js');
+  const out = legalDeck(['dart', 'dart', 'dart', 'dart', 'nope', 'gust', 'gust'], STARTER_OWN, 8, 12, 3);
+  assert.equal(out.length, 8);
+  assert.equal(out.filter(k => k == 'dart').length, 3); assert.equal(out.filter(k => k == 'gust').length, 1);
+});

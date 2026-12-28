@@ -1,8 +1,8 @@
 import { ST, CR, MAXLV, pw as scale, describe, cost, low } from '../core/content.js';
-import { TICK, LANES, FOLDER, CAPTURE_COST,catchOdds, createBattle, step,chipCooldown} from '../core/battle.js';
+import { TICK, LANES, DECK_MIN, DECK_MAX, COPIES, CAPTURE_COST,catchOdds, overdrawPrice, canOverdraw, createBattle, step,chipCooldown} from '../core/battle.js';
 import { isOld, migrate } from '../core/migrate.js';
 import { FRAMES } from './render3d/frames.js';
-import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, onFoot, startCharge, tradeOffer, roll, rareRoll, spendBits } from '../core/world.js';
+import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, onFoot, startCharge, tradeOffer, legalDeck, STARTER_OWN, STARTER_DECK, roll, rareRoll, spendBits } from '../core/world.js';
 import { snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/streets.js';
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
 import { onPainted, settle, liveHero } from './render/hero.js';
@@ -19,10 +19,10 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,INK='#33121f';
 // ---------- Rules
 // Painted portraits, for the places a Hexling is shown large. Sprites are used everywhere else.
 const painted=k=>`app/art/${k}.webp`;
-const fresh=()=>({v:1,streets:0,hero:null,frame:'runner',parts:{...STOCK},ownP:{stock:[...SLOTS]},own:{dart:3,bollard:1,puddle:1,espresso:1,lamp:1,sweep:1,roadworks:1},deck:['dart','bollard','puddle','espresso','lamp','sweep'],xp:0,m:0,seen:{},got:{},fights:0,wins:0,secs:0,boost:0,snd:1,ar:0,bits:{},bug:{},lv:{},energy:0,day:'',today:0,traderDay:'',traderUntil:0,net:{}});
+const fresh=()=>({v:1,streets:0,hero:null,frame:'runner',parts:{...STOCK},ownP:{stock:[...SLOTS]},own:{...STARTER_OWN},deck:[...STARTER_DECK],deckv:2,xp:0,m:0,seen:{},got:{},fights:0,wins:0,secs:0,boost:0,snd:1,ar:0,bits:{},bug:{},lv:{},energy:0,day:'',today:0,traderDay:'',traderUntil:0,net:{}});
 const lvl=k=>S.lv[k]||1,upc=k=>cost(k)*lvl(k),pw=(k,d,l=lvl(k))=>scale(d,l),desc=(k,l=lvl(k))=>describe(k,l);
 let S=fresh();const hot=window.claude?.hot;
-function load(d){try{const j=d?.v?d:JSON.parse(localStorage.getItem('gridwalkers')||'null');if(j?.v===1){let q=j;if(ST.hexwall&&isOld(j)){if(!localStorage.getItem('gridwalkers-before-roster'))localStorage.setItem('gridwalkers-before-roster',JSON.stringify(j));q=migrate(j)}S={...fresh(),...q};S.deck=[...new Set(S.deck.filter(k=>ST[k]))].slice(0,FOLDER);if(!S.deck.length)S.deck=fresh().deck;S.parts=loadout(S.parts);S.ownP={...S.ownP,stock:[...SLOTS]}}}catch{}}
+function load(d){try{const j=d?.v?d:JSON.parse(localStorage.getItem('gridwalkers')||'null');if(j?.v===1){let q=j;if(ST.hexwall&&isOld(j)){if(!localStorage.getItem('gridwalkers-before-roster'))localStorage.setItem('gridwalkers-before-roster',JSON.stringify(j));q=migrate(j)}S={...fresh(),...q};if(!q.deckv){/* a save from before deck building gets the extra starter cards once */for(const[k,n]of Object.entries(STARTER_OWN))S.own[k]=Math.max(S.own[k]||0,n);if(S.deck.join()=='dart,bollard,puddle,espresso,lamp,sweep')S.deck=[...STARTER_DECK]/* never changed it */}S.deck=legalDeck(S.deck,S.own,DECK_MIN,DECK_MAX,COPIES);S.parts=loadout(S.parts);S.ownP={...S.ownP,stock:[...SLOTS]}}}catch{}}
 function save(){try{localStorage.setItem('gridwalkers',JSON.stringify(S))}catch{}}
 load(hot?.data);hot?.snapshot?.(()=>S);setHero(S.hero);
 const level=()=>1+Math.floor(S.xp/60);
@@ -31,10 +31,11 @@ let AC;function beep(f,t=.08,ty='square',v=.04){if(!S.snd)return;try{AC=AC||new 
 function orientation(s){window.Capacitor?.Plugins?.ScreenOrientation?.lock({orientation:s=='boot'||s=='fight'?'landscape':'portrait'}).catch(()=>{})}
 orientation('map');
 let scr='map',sure=0;
+const NO_DAMAGE=['bollard','puddle','espresso','hexecho'];
 const lock=createLock($('lock'),{calm:matchMedia('(prefers-reduced-motion: reduce)').matches,sound:(hit,n)=>beep(hit?520+n*160:170,.15,hit?'triangle':'sawtooth',.08)});
 // One-time help for a brand new player: S.coach holds what has not been shown yet.
 const COACH={map:['Find a Hexling','Tap a street to walk there. When a Hexling is close, tap the banner to meet it. To walk for real, turn on GPS in the Menu.'],
- fight:['How to fight','Step off the glowing warning tiles. Tap a Script or the Blaster to attack, and hold the Blaster to charge it. When a Hexling is dazed, get in its lane and throw the Debug Script. Tap each shrinking ring as the gold reaches the pointer: the weaker the Hexling and the more rings you lock, the better your chance.']};
+ fight:['How to fight','Step off the glowing warning tiles. Tap a Script or the Blaster to attack, and hold the Blaster to charge it. A Script that lands while a Hexling is aiming or stunned hits harder; out of RAM, a Script can burn health instead. When a Hexling is dazed, get in its lane and throw the Debug Script. Tap each shrinking ring as the gold reaches the pointer: the weaker the Hexling and the more rings you lock, the better your chance.']};
 let coaching=null;function coach(k){if(!coaching&&S.coach?.[k]){coaching=k;$('coachT').textContent=COACH[k][0];$('coachP').textContent=COACH[k][1];$('coach').hidden=false}return !!coaching}
 $('coachOk').onclick=()=>{delete S.coach[coaching];coaching=null;$('coach').hidden=true;save()};
 function show(s){scr=s;sure=0;lock.close();$('reset').textContent='Reset progress';if(coaching){coaching=null;$('coach').hidden=true}orientation(s);$('bot').classList.remove('open');for(const i of['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage','net'])$(i).classList.toggle('on',i==s);if(s=='map'){VAULT=null;hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='net')networks.render();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}}
@@ -273,7 +274,8 @@ function startFight(m){const boss=m.kind=='depot'||!!m.boss;camOff();
  B.p.frame=S.frame;Object.assign(B,{m,fx:[],sh:0,zone:boss?'depot':m.zone??zone(Math.round(m.x),Math.round(m.y))});queue=[];acc=0;for(const o of[B.p,...B.en]){o.x=o.c;o.y=o.r;o.fl=0}
  for(const e of B.en)S.seen[e.k]=1;if(!m.net){S.boost=0;S.energy=0}save();for(const k in held)held[k]=0;show('fight');hand();msg(boss?'The giant Hex-Wall! Watch for the charge.':`${CR[m.k].n}! ${CR[m.k].d.split('. ').pop()}`);beep(300,.25,'sawtooth')}
 const msg=t=>$('msg').textContent=t;
-function hand(){$('hand').innerHTML=B.p.folder.map((k,i)=>`<button class="card" data-i="${i}"><img src="${icon(k)}" alt=""><span>${ST[k].n}<small>${ST[k].c} energy${lvl(k)>1?`, L${lvl(k)}`:''}</small></span></button>`).join('')}
+const handKey=()=>B.p.folder?.join()+'/'+B.p.pile?.at(-1);
+function hand(){B.shown=handKey();const next=B.p.pile?.at(-1);$('hand').innerHTML=(B.p.folder||[]).map((k,i)=>`<button class="card" data-i="${i}"><img src="${icon(k)}" alt=""><span>${ST[k].n}<small>${ST[k].c} energy${lvl(k)>1?`, L${lvl(k)}`:''}</small></span></button>`).join('')+`<div class="next" aria-label="Next Script">${next?`<img src="${icon(next)}" alt=""><span>Next</span>`:'<span>Shuffle</span>'}</div>`}
 const fx=(x,y,s,c='#fff')=>B.fx.push({x,y,s,c,t:0});
 const spill=(e,n)=>{fx(e.c,e.r+.5,`+${n} Bits`,'#8fd3d6');for(let i=0;i<n;i++)B.fx.push({bit:1,x:e.c,y:e.r,a:rnd(TAU),v:.5+rnd(1.2),t:0,col:pick(['#ffd23f','#8fd3d6','#fff'])})};
 // Screen and sound react to what the rules report; they never change the battle.
@@ -281,6 +283,8 @@ const SHOW={
  moved:()=>beep(220,.03,'sine',.05),
  played:v=>{msg(desc(v.card)+'.');B.cast=.3;B.skill=0;B.fx.push({name:ST[v.card].n,x:0,y:0,t:0});B.fx.push({use:v.card,l:B.p.c,r:B.p.r,t:0});beep(620,.12,'triangle',.07)},
  cooling:v=>msg(`${ST[v.card].n} is still recharging.`),
+ bonus:v=>{msg(v.kind=='counter'?'Counter! Half again the damage, and its attack is cancelled.':'Combo! Half again the damage, and it wakes up.');B.fx.push({name:v.kind=='counter'?'COUNTER!':'COMBO!',x:v.c,y:v.r,t:0});beep(v.kind=='counter'?990:880,.22,'square',.07)},
+ overdraw:v=>{msg(`Overdraw: ${v.d} health paid for the missing RAM.`);beep(150,.2,'sawtooth',.08)},
  noCharge:v=>msg(v.card=='capture'?`Debug Script needs ${CAPTURE_COST} energy.`:`${ST[v.card].n} needs ${ST[v.card].c} energy.`),
  noTarget:()=>msg('No dazed Hexling in your lane.'),
  hit:v=>{const e=B.en.find(o=>o.id==v.id);if(e)e.fl=.12;B.fx.push({spark:1,x:v.c,y:v.r,t:0});fx(v.c,v.r,v.d);beep(480,.05)},
@@ -318,7 +322,7 @@ function stepFight(dt){for(const f of B.fx)f.t+=dt;B.fx=B.fx.filter(f=>f.t<(f.ce
  for(const o of[...B.en,...B.fork])if(o.x===undefined){o.x=o.c;o.y=o.r;o.fl=0} // copies and decoys join mid-battle
  const ease=1-Math.exp(-dt*26);for(const o of[B.p,...B.en,...B.fork]){o.x+=(o.c-o.x)*ease;o.y+=(o.r-o.y)*ease;o.fl=Math.max(0,o.fl-dt)}
  if(B.done)finish()}
-function finish(){const b=B;B=null;S.fights++;S.secs+=b.t;let t,x,k=b.m.k||'hexwall';if(b.lost){t='Signal lost';x=b.m.vault?'You were knocked back to the street.':'You were knocked back to the street. The Hexling is still there.'}else{S.wins++;const L=level(),had={...S.bits};let xp=0;for(const[q,c,n]of b.won){xp+=(b.m.kind=='depot'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;if(S.deck.length<FOLDER&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1}S.xp+=xp;const cg=b.won.filter(w=>w[1]),ks=[...new Set(b.won.map(w=>w[0]))];
+function finish(){const b=B;B=null;S.fights++;S.secs+=b.t;let t,x,k=b.m.k||'hexwall';if(b.lost){t='Signal lost';x=b.m.vault?'You were knocked back to the street.':'You were knocked back to the street. The Hexling is still there.'}else{S.wins++;const L=level(),had={...S.bits};let xp=0;for(const[q,c,n]of b.won){xp+=(b.m.kind=='depot'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;if(S.deck.length<DECK_MAX&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1}S.xp+=xp;const cg=b.won.filter(w=>w[1]),ks=[...new Set(b.won.map(w=>w[0]))];
   t=b.won.map(w=>`${CR[w[0]].n} ${w[1]?'debugged':'deleted'}`).join(', ')+'!';x=ks.map(q=>{const n=S.bits[q],c=cost(q);return `+${n-(had[q]||0)} ${CR[q].n} Bits (${n} of ${c}). `+(n>=c?`You can forge ${ST[q].n} under Crafting. `:'')}).join('')+(cg.length?cg.map(w=>`You got the ${ST[w[0]].n} script. `).join(''):'Use the Debug Script on a dazed Hexling to tame it and get its script. ')+`${xp} XP in ${Math.round(b.t)} seconds.`+(level()>L?` You reached level ${level()}.`:'');const got=[];for(const[q]of b.won){const slot=nextPart(S.ownP,q,Math.random());if(slot){(S.ownP[q]??=[]).push(slot);got.push(partName(q,slot))}}if(got.length)x+=` New Digitar part: ${got.join(' and ')}. Fit it in the Garage.`;W.mobs=W.mobs.filter(m=>m!=b.m);refill()}
  $('rb').textContent='Back to map';if(b.m.vault&&VAULT)x+=vaultResult(b);backTo=b.m.net?'net':null;if(backTo){const line=networks.finish(b);x=b.lost?line:`${x} ${line}`;$('rb').textContent='Back to the network'}
  save();$('ri').src=`app/art/cut/${k}.webp`;$('ri').className='painted';$('rt').textContent=t;$('rp').textContent=x;$('res').classList.add('on');$('rb').focus()}
@@ -339,7 +343,7 @@ function drawFight(){const[c,w,h]=fit($('bc'));if(!w)return;const dpr=c.getTrans
  if(solid){const r=$('ram');c.clearRect(0,0,w,h);paintHud(c,B,w,h,{calm,heads,bar:r.getBoundingClientRect()})}
  else{const px=Math.max(1,Math.floor(Math.min(w/248,h/130)*dpr))/dpr,sw=Math.ceil(w/px),sh=Math.ceil(h/px),k=px*dpr,cw=Math.ceil(sw*k),ch=Math.ceil(sh*k);if(stage.width!=cw||stage.height!=ch){stage.width=cw;stage.height=ch}
   const g=stage.getContext('2d');g.setTransform(k,0,0,k,0,0);paintBattle(g,B,sw,sh,{calm,ahead:B.over?0:acc});c.drawImage(stage,0,0,cw/dpr,ch/dpr)}
- [...$('hand').children].forEach((b,i)=>{const k=p.folder[i],left=Math.max(0,p.cool[k]||0);b.style.opacity=p.ch>=ST[k].c&&!left?1:.55;
+ if(B.shown!==handKey())hand();const opening=!B.duel&&B.en.some(e=>e.k&&!e.clone&&(e.wind||e.st>.15));[...$('hand').querySelectorAll('button')].forEach((b,i)=>{const k=p.folder[i],left=Math.max(0,p.cool[k]||0),owe=!left&&p.ch<ST[k].c&&canOverdraw(p,k)?`-${overdrawPrice(p,k)} HP`:'';b.style.opacity=left?.55:p.ch>=ST[k].c?1:owe?.8:.55;if(b.dataset.over!==owe)b.dataset.over=owe;b.classList.toggle('hot',opening&&!left&&!NO_DAMAGE.includes(k));
   b.style.setProperty('--cool',left/chipCooldown(k));const t=left?Math.ceil(left)+'s':'';if(b.dataset.cool!==t)b.dataset.cool=t});
  const gun=$('shot'),hold=Math.max(0,Math.min(1,p.hold||0));gun.style.setProperty('--hold',hold.toFixed(3));gun.classList.toggle('full',hold>=1);
  const prey=B.duel?null:B.en.filter(low).sort((a,b)=>(b.c==B.p.c)-(a.c==B.p.c)||a.hp-b.hp)[0],odds=prey?`${Math.round(catchOdds(prey)*100)}% chance`:'2 energy';$('cat').disabled=!prey;if($('cat').dataset.o!=odds){$('cat').dataset.o=odds;$('cat').firstElementChild.innerHTML=`Debug Script<br>${odds}`}partButton($('pHead'),'head');partButton($('pArm'),'larm')}
@@ -360,7 +364,7 @@ $('join').onclick=()=>{const code=$('room').value.trim();if(!/^[a-z0-9]{1,12}$/i
   lost(why){if(B?.duel)endDuel('Duel ended',why);else $('ds').textContent=why}})};
 function endDuel(t,x){B=null;D=null;$('ri').src=icon('dart');$('ri').className='';$('rt').textContent=t;$('rp').textContent=x;$('res').classList.add('on');$('rb').focus()}
 // Own moves and scripts are reported at once by the prediction; damage only by the server.
-const OWN=['moved','played','skill','cast','noCharge','cooling','thrown','charged'];
+const OWN=['moved','overdraw','played','skill','cast','noCharge','cooling','thrown','charged'];
 function duelEvents(list,server){if(!B?.duel)return;
  for(const e of list){const v=mirror(e,B.duel.side),own=v.side===0&&OWN.includes(v.type);if(own==server)continue;deep?.event(v,B);
   if(v.type=='beam')B.fx.push({cells:v.cells,col:v.col,t:0});
@@ -410,10 +414,17 @@ function preview(t){if(scr=='garage'&&bay){const v=$('bay'),dt=Math.min(.05,(t-b
  if(scr=='hero')liveHero(c,draft||HERO,w,h,t/1000,heroTurn);else spr(c,botKey(S.parts),w/2,h-18,h*.82,{px:56,pose})}
 // ---------- Sheets
 const face=(k,x)=>`<img src="${icon(k)}" alt=""><b>${ST[k].n}</b><small>${CR[k]?`Level ${lvl(k)}. `:''}${ST[k].c} energy. ${desc(k)}${x}</small>`;
-function book(){$('dh').textContent=`Toolkit, ${S.deck.length} of ${FOLDER}. Tap to remove`;$('deck').innerHTML=S.deck.map((k,i)=>`<button data-i="${i}" ${S.deck.length<=1?'disabled':''}>${face(k,'.')}</button>`).join('');$('own').innerHTML=Object.keys(ST).filter(k=>S.own[k]).map(k=>{const inn=S.deck.includes(k);return`<button data-k="${k}" ${inn||S.deck.length>=FOLDER?'disabled':''}>${face(k,`. You own ${S.own[k]}${inn?', in toolkit':''}`)}</button>`}).join('');
+// ---------- The deck builder
+const inDeck=k=>S.deck.filter(d=>d==k).length,SETUPS=['puddle','hexchrono','hexburst'];
+function deckNotes(){const n=S.deck.length,avg=S.deck.reduce((a,k)=>a+ST[k].c,0)/n,setups=S.deck.filter(k=>SETUPS.includes(k)).length,hitters=S.deck.filter(k=>!NO_DAMAGE.includes(k)).length;
+ const tip=hitters<3?'Few Scripts that hit: you will lean on the Blaster.':!setups?'No set-ups: add Puddle to make combos.':avg>2.2?'An expensive deck: expect to pay health for RAM.':n>DECK_MIN+2?'A bigger deck draws your best Scripts less often.':'A lean deck: your best Scripts come round quickly.';
+ return`Average cost ${avg.toFixed(1)}. Set-ups ${setups}, hitters ${hitters}, others ${n-hitters}. ${tip}`}
+function book(){$('dh').textContent=`Your deck: ${S.deck.length} Scripts (${DECK_MIN} to ${DECK_MAX}). ${S.deck.length>DECK_MIN?'Tap to remove a copy':'To swap one out, add its replacement first'}`;$('notes').textContent=deckNotes();
+ $('deck').innerHTML=[...new Set(S.deck)].sort((a,b)=>ST[a].c-ST[b].c).map(k=>`<button data-k="${k}" ${S.deck.length<=DECK_MIN?'disabled':''}>${face(k,`. <b>×${inDeck(k)}</b>`)}</button>`).join('');
+ $('own').innerHTML=Object.keys(ST).filter(k=>S.own[k]).map(k=>{const n=inDeck(k),most=Math.min(COPIES,S.own[k]);return`<button data-k="${k}" ${n>=most||S.deck.length>=DECK_MAX?'disabled':''}>${face(k,`. ${n} of ${most} in deck`)}</button>`}).join('');
  const total=Object.values(S.bits).reduce((a,b)=>a+b,0);$('craft').innerHTML=Object.keys(ST).filter(k=>!CR[k]).map(k=>`<button data-k="${k}" ${total<CRAFT_COST?'disabled':''}>${face(k,`. Craft for ${CRAFT_COST} Bits`)}</button>`).join('');$('ch').textContent=`Craft a script. You have ${total} Bits`}
-$('deck').onclick=e=>{const b=e.target.closest('button');if(b&&S.deck.length>1){S.deck.splice(+b.dataset.i,1);save();book()}};
-$('own').onclick=e=>{const b=e.target.closest('button');if(b&&S.deck.length<FOLDER&&!S.deck.includes(b.dataset.k)){S.deck.push(b.dataset.k);save();book()}};
+$('deck').onclick=e=>{const b=e.target.closest('button');if(b&&S.deck.length>DECK_MIN){S.deck.splice(S.deck.lastIndexOf(b.dataset.k),1);save();book()}};
+$('own').onclick=e=>{const b=e.target.closest('button'),k=b?.dataset.k;if(k&&S.deck.length<DECK_MAX&&inDeck(k)<Math.min(COPIES,S.own[k])){S.deck.push(k);save();book()}};
 $('craft').onclick=e=>{const b=e.target.closest('button');if(!b||!spendBits(S.bits,CRAFT_COST))return;const k=b.dataset.k;S.own[k]=(S.own[k]||0)+1;save();book();beep(1040,.3,'triangle',.08)};
 const names=give=>give.map(k=>ST[k].n).join(', ');
 // A Workshop trades and forges. The daily Script Trader also offers the rare trade.
@@ -426,7 +437,7 @@ $('tgo').onclick=()=>trade(TRADE_SIZE,roll);$('trare').onclick=()=>trade(RARE_SI
 function album(){$('nums').innerHTML=[[S.fights,'battles'],[S.fights?Math.round(S.secs/S.fights)+' s':'0 s','average battle'],[Object.values(S.got).reduce((a,b)=>a+b,0),'caught'],[Math.round(S.m)+' m','walked']].map(([a,b])=>`<div><div class="big">${a}</div>${b}</div>`).join('');
  $('beasts').innerHTML=Object.keys(CR).map(k=>`<div class="beast ${S.seen[k]?'':'no'}"><img ${S.seen[k]?`class="painted" src="${painted(k)}"`:`class="painted" src="app/art/cut/${k}.webp"`} alt=""><b>${S.seen[k]?CR[k].n:'Not met yet'}</b><small>${S.seen[k]?CR[k].d+` Debugged ${S.bug[k]||0}, caught ${S.got[k]||0}.`:'Keep walking to find it.'}</small>${S.seen[k]?`<div class="bar"><i style="width:${Math.min(100,(S.bits[k]||0)/cost(k)*100)}%"></i></div><small><b>${S.bits[k]||0} of ${cost(k)} Bits</b><br>${ST[k].n}${S.own[k]?`, level ${lvl(k)}, ${S.own[k]} script${S.own[k]>1?'s':''}`:''}: ${desc(k)}.</small><button class="go" data-k="${k}" data-a="forge" ${(S.bits[k]||0)<cost(k)?'disabled':''}>${S.own[k]?'Forge another':'Forge script'}<br><small>${cost(k)} Bits</small></button>${S.own[k]?lvl(k)>=MAXLV?'<small><b>Top level reached</b></small>':`<button class="go up" data-k="${k}" data-a="up" ${(S.bits[k]||0)<upc(k)?'disabled':''}>Upgrade to level ${lvl(k)+1}<br><small>${upc(k)} Bits, ${pw(k,+ST[k].d.match(/\d+(?= damage)/)[0],lvl(k)+1)} damage</small></button>`:''}`:''}</div>`).join('')}
 $('beasts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,up=b.dataset.a=='up',c=up?upc(k):cost(k);if((S.bits[k]||0)<c||up&&(!S.own[k]||lvl(k)>=MAXLV))return;S.bits[k]-=c;let t;
- if(up){S.lv[k]=lvl(k)+1;t=`${ST[k].n} is now level ${lvl(k)}: ${desc(k)}.`}else{S.own[k]=(S.own[k]||0)+1;t=`Forged ${ST[k].n}! `;if(S.deck.includes(k))t+='The spare can be traded.';else if(S.deck.length<FOLDER){S.deck.push(k);t+='It’s in your toolkit.'}else t+='Open Scripts and remove one to make room for it.'}
+ if(up){S.lv[k]=lvl(k)+1;t=`${ST[k].n} is now level ${lvl(k)}: ${desc(k)}.`}else{S.own[k]=(S.own[k]||0)+1;t=`Forged ${ST[k].n}! `;if(S.deck.includes(k))t+='Add the extra copy in Scripts, or trade it.';else if(S.deck.length<DECK_MAX){S.deck.push(k);t+='It’s in your toolkit.'}else t+='Open Scripts and remove one to make room for it.'}
  save();album();beep(up?1040:880,.35,'triangle',.08);$('cm').textContent=t;$('cm').scrollIntoView({block:'center'})};
 $('bBook').onclick=()=>show('book');$('bAlb').onclick=()=>show('alb');$('bSnd').onclick=()=>{S.snd=S.snd?0:1;save();hud();beep(600)};
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('map'));

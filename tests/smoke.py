@@ -133,7 +133,7 @@ with sync_playwright() as p:
     assert pg.evaluate("gridwalkers.S.own.hexwall") == 1; pg.click("#rb")
     pg.evaluate("()=>{gridwalkers.walked(600);gridwalkers.S.own.dart=4}")
     pg.wait_for_timeout(300); assert pg.evaluate("gridwalkers.S.traderUntil>Date.now()&&gridwalkers.S.energy==100")
-    menu(pg, "#bBook"); assert pg.locator("#deck button").count() == 6; cx.close(); print("ok  capture, travel rewards")
+    menu(pg, "#bBook"); assert 8 <= pg.evaluate("gridwalkers.S.deck.length") <= 12 and pg.locator("#deck button").count() >= 5; cx.close(); print("ok  capture, travel rewards")
     # a Relay Vault is also a way into a network: play the whole Sluice on screen, reloading halfway
     cx, pg = page()
     pg.evaluate("gridwalkers.walkTo(24,18,{kind:'vault',x:24,y:18,cd:0})"); pg.wait_for_selector("#vault.on", timeout=25000); pg.click("#vnet")
@@ -149,7 +149,7 @@ with sync_playwright() as p:
     pg.evaluate("gridwalkers.walkTo(24,18,{kind:'vault',x:24,y:18,cd:0})"); pg.wait_for_selector("#vault.on", timeout=25000); pg.click("#vnet")
     walk("overflow", "gallery", "pipe", "sump", "pump", "intake", "spillway", "gallery", "weir", "floodgate")
     assert pg.evaluate("gridwalkers.S.net.sluice.done") and "Network cleared" in pg.inner_text("#net .note")
-    assert pg.evaluate("[gridwalkers.S.own.gust,gridwalkers.S.own.hexwall]") == [1, 1]
+    assert pg.evaluate("[gridwalkers.S.own.gust,gridwalkers.S.own.hexwall]") == [2, 1]  # a starter has one gust already
     pg.click("#netLeave"); pg.wait_for_selector("#map.on"); cx.close(); print("ok  network")
     # The 3D battle. A software renderer gets the flat battle instead: its frames take seconds and can crash the tab.
     cx, pg = page()
