@@ -139,8 +139,8 @@ export function createTiles(world, now) {
       for (let i = 0; i < 18; i++) {
         const s = B.tiles?.[i] || 0, hole = s > 0 && s < .55 ? s / .55 : +(s > 0);
         crack[i] = s < 0 ? Math.min(-s < .8 ? -s / .8 : 1, crack[i] + dt * 7) : s > 0 ? 1 : Math.max(0, crack[i] - dt * 4);
-        broken[i] += Math.max(-dt * 2.4, Math.min(dt * 2.4, hole - broken[i])); // about ten frames to fall in
-        heat[i] = Math.max(0, heat[i] - dt * .36); flash[i] = Math.max(0, flash[i] - dt * 9); ember[i] = Math.max(0, ember[i] - dt * 1.3); // heat: about three seconds from white to cold
+        broken[i] += Math.max(-dt * 2.4, Math.min(dt * 4.2, hole - broken[i])); // about eight frames to fall in
+        heat[i] = Math.max(0, heat[i] - dt * (s > 0 ? 1.7 : .36)); flash[i] = Math.max(0, flash[i] - dt * 9); ember[i] = Math.max(0, ember[i] - dt * 1.3); // heat: about three seconds from white to cold
         const shut = B.off?.[i] || 0, to = Math.sign(shut) * Math.min(1, Math.abs(shut) * 3); off[i] = off[i] * to < 0 ? to : off[i] + Math.max(-dt * 6, Math.min(dt * 6, to - off[i]));
         const mending = s > 0 && s < .55 || (s == 0 && broken[i] > 0) ? 1 : 0;
         a.setXYZW(i, crack[i] * (1 - mending), heat[i], broken[i], mending); b.setXYZW(i, warned[i], world.calm ? flash[i] * .4 : flash[i], ember[i], off[i]);

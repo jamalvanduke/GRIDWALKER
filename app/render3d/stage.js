@@ -11,6 +11,7 @@ import { needChip } from './chip.js';
 // Small tiles against 1.9 m fighters: the camera comes in to fit the board, so the fighters fill the screen.
 export const TILE_W = 1.07, TILE_D = 1;
 const MIRROR = 1; // layer of everything the wet floor reflects
+const ROOM = 2; // layer of everything behind the board
 
 // What a slow phone gives up, best picture first. `mirror` is the size of the floor's reflection against the screen.
 const LEVELS = [
@@ -43,13 +44,13 @@ export function createStage(canvas, { calm = false } = {}) {
   const warm = new THREE.DirectionalLight('#ff5a4a', 2.6); warm.position.set(6, 3.2, -5);
   const cool = new THREE.DirectionalLight('#4aa8ff', 2.8); cool.position.set(-6, 3.4, -5);
   const flash = new THREE.PointLight('#ffffff', 0, 6, 1.6); flash.position.y = 1;
-  for (const l of [hemi, key, warm, cool, flash]) { l.layers.enable(MIRROR); scene.add(l, ...(l.target ? [l.target] : [])); }
+  for (const l of [hemi, key, warm, cool, flash]) { l.layers.enable(MIRROR); l.layers.enable(ROOM); scene.add(l, ...(l.target ? [l.target] : [])); }
 
   const units = new Map(), ghosts = [];
   const spot = new THREE.Vector3(), was = new THREE.Vector3(), at = new THREE.Vector3();
   let tallest = 1.9, shake = 0, punch = 0, focus = null, near = 0, size = '', time = 0, view = { w: 1, h: 1 }, lost = false, foretold = false;
   const world = {
-    THREE, scene, camera, calm, quality: 1, MIRROR, tileW: TILE_W, tileD: TILE_D,
+    THREE, scene, camera, calm, quality: 1, MIRROR, ROOM, tileW: TILE_W, tileD: TILE_D,
     // r counts from the enemy's back row (0) to yours (5)
     at: (l, r, y = 0) => new THREE.Vector3((2.5 - r) * TILE_W, y, (l - 1) * TILE_D),
     unit: id => units.get(id)?.unit || ghosts.find(g => g.id == id)?.unit,
@@ -134,7 +135,7 @@ export function createStage(canvas, { calm = false } = {}) {
         if (v.caught && !B.threw) { B.threw = 1; act(0, 'throw', { time: .1 }); }
         if (e) end(e, v.caught ? 'captured' : 'delete');
         const [c, r] = [v.c ?? 1, v.r ?? 1];
-        if (v.caught) world.focus(c * .5 + (B.p.c ?? 1) * .5, r + .9, .34, 1.5); else if (!e?.state?.clone) world.punch(.8, c, r);
+        if (v.caught) world.focus(c * .5 + (B.p.c ?? 1) * .5, r + .9, .46, 1.5); else if (!e?.state?.clone) world.punch(.8, c, r);
       }
     }
   }
@@ -143,7 +144,7 @@ export function createStage(canvas, { calm = false } = {}) {
   const base = new THREE.Vector3(), aim = new THREE.Vector3(), edge = new THREE.Vector3();
   let zoom = 0, kick = 0;
   function frame(w, h, open) { // open: how much of the height, from the top, no control covers
-    const tall = w < h, pitch = (tall ? 38 : 18) * Math.PI / 180, far = tall ? 11 : 9.2, board = 6 * TILE_W;
+    const tall = w < h, pitch = (tall ? 38 : 20.5) * Math.PI / 180, far = tall ? 11 : 9.2, board = 6 * TILE_W;
     aim.set(0, .35, 0); base.set(0, Math.sin(pitch), Math.cos(pitch)).multiplyScalar(far).add(aim);
     camera.clearViewOffset(); camera.aspect = w / h;
     const front = far - Math.cos(pitch) * 1.5 * TILE_D; let half = Math.max(board / 2 / (tall ? .965 : .94), w / h * 1.55);
@@ -189,6 +190,18 @@ export function createStage(canvas, { calm = false } = {}) {
     renderer.shadowMap.autoUpdate = LEVELS[level].shadow > 0; scene.background = back;
   }
 
+  // ---------- The room behind the board: drawn at half the size and blurred, then laid under everything else. It gives the
+  // picture its depth, and costs a phone a quarter of the pixels.
+  const rough = new THREE.WebGLRenderTarget(2, 2, { type: post.type, samples: 0 }), soft = new THREE.WebGLRenderTarget(2, 2, { type: post.type, samples: 0, depthBuffer: false });
+  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { map: { value: soft.texture } }, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.); }' }));
+  backdrop.renderOrder = -1000; backdrop.frustumCulled = false; scene.add(backdrop);
+  function room() {
+    camera.layers.set(ROOM); renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(rough); renderer.clear(); renderer.render(scene, camera);
+    camera.layers.set(0); renderer.shadowMap.autoUpdate = LEVELS[level].shadow > 0; post.soften(rough, soft);
+  }
+
   // ---------- Quality: when frames come late for a while, take one step down, and stay there
   let last = 0, late = 0, count = 0, turn = 0;
   function pace() {
@@ -206,6 +219,7 @@ export function createStage(canvas, { calm = false } = {}) {
     renderer.setPixelRatio(k); renderer.setSize(w, h, false);
     post.bloom = q.bloom; post.size(w * k, h * k, q.samples);
     pond.setSize(Math.max(2, w * k * q.mirror | 0), Math.max(2, h * k * q.mirror | 0)); world.arena.wet(q.mirror ? pond : null);
+    for (const t of [rough, soft]) t.setSize(Math.max(2, w * k * .5 | 0), Math.max(2, h * k * .5 | 0));
     // the light keeps its shadow slot, only faded out: taking it away would rebuild every shader mid-battle
     renderer.shadowMap.autoUpdate = q.shadow > 0; key.shadow.intensity = q.shadow ? 1 : 0;
     if (q.shadow && key.shadow.mapSize.x != q.shadow) { key.shadow.mapSize.set(q.shadow, q.shadow); key.shadow.map?.dispose(); key.shadow.map = null; }
@@ -213,7 +227,7 @@ export function createStage(canvas, { calm = false } = {}) {
   }
 
   /** Gives back everything a battle needed; the next draw() makes it again. */
-  function rest() { size = ''; clear(); post.free(); pond.dispose(); key.shadow.map?.dispose(); key.shadow.map = null; renderer.setSize(2, 2, false); }
+  function rest() { size = ''; clear(); post.free(); pond.dispose(); rough.dispose(); soft.dispose(); key.shadow.map?.dispose(); key.shadow.map = null; renderer.setSize(2, 2, false); }
   function clear() { for (const e of [...units.values(), ...ghosts]) free(e); units.clear(); ghosts.length = 0; shake = punch = near = kick = 0; tallest = 1.9; focus = null; foretold = false; flash.intensity = 0; }
   const seen = new ResizeObserver(() => { if (!canvas.clientWidth && units.size) rest(); }); seen.observe(canvas);
   const drop = e => { e.preventDefault(); lost = true; }, regain = () => { lost = false; size = ''; environment(); };
@@ -232,7 +246,7 @@ export function createStage(canvas, { calm = false } = {}) {
     const done = () => { for (const u of ready) scene.remove(u.group); };
     await renderer.compileAsync(scene, camera).catch(() => {});
     if (units.size || lost) return done(); // a battle got there first
-    reflect(); renderer.setRenderTarget(post.target); renderer.render(scene, camera); post.render(); done(); rest();
+    reflect(); room(); renderer.setRenderTarget(post.target); renderer.render(scene, camera); post.render(); done(); rest();
   }
   prepare().catch(e => console.warn('3D warm-up:', e.message));
 
@@ -255,7 +269,7 @@ export function createStage(canvas, { calm = false } = {}) {
       if (LEVELS[level].mirror && (level > 2 || (turn ^= 1))) reflect(); // every second frame unless the phone is quick
       const me = units.get(0)?.unit.group.position;
       if (me) { head.set(me.x, 1, me.z).project(camera); post.uniforms.hero.value.set((head.x + 1) / 2, (head.y + 1) / 2, w / h); }
-      renderer.setRenderTarget(post.target); renderer.clear(); renderer.render(scene, camera); post.render();
+      room(); renderer.setRenderTarget(post.target); renderer.clear(); renderer.render(scene, camera); post.render();
     },
     /** Where each fighter's head is on the canvas, for the tags: id -> { x, y }. */
     // A creature that rears up pushes its tag up at once; the tag sinks back slowly.

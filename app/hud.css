@@ -170,7 +170,7 @@
 #heroDone{position:sticky;bottom:8px;z-index:3}
 
 /* The capture lock, over a waiting battle */
-#lock{position:fixed;inset:0;z-index:15;background:#07121fcc;touch-action:none;user-select:none;cursor:pointer}
+#lock{position:fixed;inset:0;z-index:15;touch-action:none;user-select:none;cursor:pointer}
 #lock[hidden]{display:none}
 #lock canvas{display:block;width:100%;height:100%}
 
@@ -230,3 +230,6 @@ button:not(:disabled):active{filter:brightness(1.25)}
 @media (orientation:portrait){#quit{top:86px}}
 /* The flat battle's D-pad needs this much on a narrow phone, or it covers the first Script. */
 @media (orientation:landscape) and (max-height:600px){#fight.on:not(.deep){grid-template-columns:minmax(154px,20%) minmax(0,1fr) minmax(134px,20%)}}
+/* the narrowest phones, upright */
+@media (orientation:portrait) and (max-width:379px){#fight.deep .pad .act #shot{font-size:12px;letter-spacing:0;padding:2px}}
+@media (orientation:portrait) and (max-width:339px){#fight.deep .pad .act button{font-size:10px;padding:2px;letter-spacing:0}#fight.deep .pad .act #shot{font-size:9.5px}}

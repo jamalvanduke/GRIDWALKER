@@ -127,7 +127,7 @@ export function createFx(world) {
 
   // ---------- Scripts. s is +1 when fired from the left. Contact comes with the 'hit' events that follow.
   const CAST = {
-    beam(p, s, c, hue, height) { muzzle(p, hue, 1, s); const z = Z(c), end = s * 4.3, x = p.x + s * .1; at((x + end) / 2, (p.y + .62) / 2, z, b_); decal(SHAPE.beam, b_, [(end - x) / 2, (.62 - p.y) / 2, 0], [0, height, 0], hue, { life: .5, gain: 1.35 }); for (let i = 0; i < 3; i++) { at(s * (1 + i), .04, z, b_); decal(SHAPE.floor, b_, [1.6, 0, 0], [0, 0, .7], hue, { life: .5, gain: 1.05 }); } for (let i = 0; i < 26; i++) spark(p.x + (end - p.x) * Math.random(), p.y + rnd(.15), z + rnd(.1), s * 3, rnd(1.5), rnd(.6), i % 3 ? hue : WHITE, { life: .3 + Math.random() * .5, size: .022, g: 2 }); },
+    beam(p, s, c, hue, height) { muzzle(p, hue, 1, s); const z = Z(c), end = s * 4.3, x = p.x - s * .22, y = p.y; /* from behind the hand, which recoils */ /* level, or it would seem to leave its lane */ at((x + end) / 2, y, (p.z + z) / 2, b_); decal(SHAPE.beam, b_, [(end - x) / 2, 0, (z - p.z) / 2], [0, height, 0], hue, { life: .5, gain: 1.35 }); for (let i = 0; i < 3; i++) { at(s * (1 + i), .04, z, b_); decal(SHAPE.floor, b_, [1.6, 0, 0], [0, 0, .7], hue, { life: .5, gain: 1.05 }); } for (let i = 0; i < 26; i++) spark(p.x + (end - p.x) * Math.random(), p.y + rnd(.15), z + rnd(.1), s * 3, rnd(1.5), rnd(.6), i % 3 ? hue : WHITE, { life: .3 + Math.random() * .5, size: .022, g: 2 }); },
     dart(p, s) { muzzle(p, HUE.dart, .5, s); },
     lamp(p, s, c) { CAST.beam(p, s, c, HUE.lamp, .55); },
     puddle(p, s) { muzzle(p, HUE.puddle, .5, s); for (let i = 0; i < 3; i++) { at(s * 1.9, .05, 0, b_); decal(SHAPE.ring, b_, [2.6, 0, 0], [0, 0, 2.1], HUE.puddle, { life: .7, from: .1, to: 1, delay: i * .1, gain: 1.3 }); } for (let i = 0; i < 40; i++) spark(s * (.3 + Math.random() * 3.4), .05, rnd(1.7), 0, 2 + Math.random() * 2.5, 0, i % 2 ? '#9fd8ff' : HUE.puddle, { life: .6, size: .03, g: 9, hot: .4, delay: Math.random() * .2 }); },
@@ -271,7 +271,7 @@ export function createFx(world) {
     const k = Math.min(1, Math.max(0, BROKEN - left - .12) * 5), end = Math.min(1, Math.max(0, left - .3) * 3); // lands after the fall, leaves as the tile mends
     const flip = i % 2 ? -1 : 1, swap = i % 3 == 1;
     for (const [u, w, size, y, a, b] of SLABS) {
-      const dx = (swap ? w : u) * flip, dz = (swap ? u : w) * (i % 4 < 2 ? 1 : -1), s = size * k * end * (.85 + ((i * 7 + u * 13) % 3 + 3) % 3 * .1);
+      const dx = (swap ? w : u) * flip, dz = (swap ? u : w) * (i % 4 < 2 ? 1 : -1), s = size * .72 * k * end * (.85 + ((i * 7 + u * 13) % 3 + 3) % 3 * .1);
       if (s > .01) props.show('rubble', x + dx * W * .46, y + (1 - k) * .4, z + dz * D * .45, a * flip, i * 1.7 + u * 9, b, s, s * .9, s * .85);
     }
     if (k >= 1 && Math.random() < .12) spark(x + rnd(.35), .03, z + rnd(.3), rnd(.15), .35 + Math.random() * .5, 0, '#ff7a2a', { life: 1.3, size: .022, g: -.1, drag: .3, stretch: 0, hot: .2 });
@@ -320,7 +320,7 @@ export function createFx(world) {
     blocked(v) { const s = v.side ? -1 : 1, x = s * -.12, z = Z(v.c), hue = v.side ? HUE.bollard : RED; at(x, .75, z, b_); decal(SHAPE.hex, b_, [.28, 0, .5], [0, .6, 0], hue, { life: .35, from: .9, to: 1.15, gain: .8 }); impact(at(x, .8, z).clone(), hue, .25, -s); claim(v.c, x); },
     heal(v, B) { const u = v.side ? B.en[0] : B.p; if (u) number(X(u.r) + (v.side ? .7 : -.7), 1.1, Z(u.c), `+${v.d}`, '#7dff8a', .3); },
     crack(v) { const i = v.c * 6 + v.r, x = X(v.r), z = Z(v.c); tiles.crack(i); burst(at(x, .06, z), 16, ['#ff7a2a', '#ffc06a'], { speed: 2.2, lift: 2.2, life: .8, spread: .35 }); props.debris(x, .06, z, 4, { size: .05, flat: 4, lift: 2.6 }); },
-    break(v) { const x = X(v.r), z = Z(v.c); tiles.crack(v.c * 6 + v.r); props.debris(x, .08, z, 13, { size: .2, flat: 1.4, lift: 3.1, speed: 1.3, life: 1.2, sink: true, wide: .5 }); burst(at(x, .08, z), 30, ['#ff5a1a', '#ffb05a'], { speed: 3, lift: 3.5, life: 1, spread: .4 }); for (let i = 0; i < 12; i++) spark(x + rnd(.5), .05, z + rnd(.45), 0, .5 + Math.random() * .7, 0, '#ffc8a0', { life: 1.4, size: .035, shape: DOT.cube, drag: .2, stretch: 0, hot: .2, delay: Math.random() * .4 }); spill(a_, '#ff5a1a', 1.6, .8, 1.7); light(x, .4, z, '#ff6a2a', .5); world.shake(.28); },
+    break(v) { const x = X(v.r), z = Z(v.c); tiles.crack(v.c * 6 + v.r); props.debris(x, .08, z, 13, { size: .17, flat: 1.4, lift: 2.1, speed: 1.1, life: .5, sink: true, wide: .5 }); burst(at(x, .08, z), 30, ['#ff5a1a', '#ffb05a'], { speed: 3, lift: 3.5, life: 1, spread: .4 }); for (let i = 0; i < 12; i++) spark(x + rnd(.5), .05, z + rnd(.45), 0, .5 + Math.random() * .7, 0, '#ff9a5a', { life: .7, size: .028, shape: DOT.cube, drag: .2, stretch: 0, hot: .2, delay: Math.random() * .2 }); spill(a_, '#ff5a1a', 1.6, .8, .4); /* brief, or it paints the hole orange */ light(x, .4, z, '#ff6a2a', .5); world.shake(.28); },
     mend(v) { at(X(v.r), .05, Z(v.c)); ring(a_, '#6fe0ff', .8, .4, { from: 1, to: .7, gain: .7 }); },
     capture(v, B) { shots.clear(); drop = null; frost = []; chains = []; charges.length = 0; const p = point(v.id, 'chest', v.c, v.r); capture.start(v, at(p.x, Math.max(.6, p.y), p.z)); },
     broke() { capture.escape(); },

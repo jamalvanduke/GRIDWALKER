@@ -37,7 +37,7 @@ A giant Hex-Wall is the only boss.
 - **Nothing to aim for after five.** Five Debugs completes the set. Levels are only more damage.
 - **Some Scripts make no choice.** Overload does nearly all of Crosswind and all of Puddle for little or no extra cost. Basic Scripts cannot be upgraded.
 - **Places barely matter.** The game knows water, park, crossing and street. It fetches heritage sites and markets but forgets which is which.
-- **Driving counts as walking.** The GPS handler has no speed limit, so a car earns metres, spawns and the Trader. This must be fixed before anything here rewards travel.
+- **Driving no longer counts as walking.** Metres covered faster than a run are ignored (`core/world.js`), so a car earns no metres, spawns or Trader.
 
 ## 2. Season 1: five new Hexlings
 

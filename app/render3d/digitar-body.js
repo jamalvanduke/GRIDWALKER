@@ -74,8 +74,8 @@ const mirror = pts => pts.map(([x, y]) => [-x, y]);
 /** `plain` leaves out every plate: a smooth figure for the echoes. */
 export function buildBody(parts, { rival = false, q = 1, plain = false, frame = 'runner' } = {}) {
   const b = Object.assign(new Builder(q), { plain }), h = Object.assign(new Builder(q), { taper: true }), B = BONE, low = q < .7, F = BUILD[frame], human = !F.head;
-  const suit = F.suit ? { ...F.suit, ...(rival && { glow: '#ff4a3c' }) } : rival ? { main: '#8c2434', trim: '#9c8c92', glow: '#ff5a4a' } : { main: '#23447c', trim: '#c6cedb', glow: '#1fc4f0' };
-  const UNDER = look(suit.under || '#101728', 0, .82, 0), SOFT = look(suit.soft || '#1c2c4e', .15, .55, 2), MAIN = look(suit.main, .3, .52), TRIM = look(suit.trim, .12, .55), GLOW = look(suit.glow, 0, .3, 1, 1.5);
+  const suit = F.suit ? { ...F.suit, ...(rival && { glow: '#ff4a3c' }) } : rival ? { main: '#8c2434', trim: '#9c8c92', glow: '#ff5a4a' } : { main: '#3b6199', trim: '#cdd4df', glow: '#1fc4f0' };
+  const UNDER = look(suit.under || '#1a2540', 0, .82, 0), SOFT = look(suit.soft || '#2f4a78', .15, .55, 2), MAIN = look(suit.main, .3, .52), TRIM = look(suit.trim, .12, .55), GLOW = look(suit.glow, 0, .3, 1, 1.5);
   const on = l => (b.look = l, b), info = {};
   const own = { M: MAIN, T: TRIM, G: GLOW, D: DARK, S: STEEL, soft: SOFT };
   const paint = set => {

@@ -29,7 +29,7 @@ An original AR walking game with real-time grid battles. Walk your streets as a 
 
 ## Install on Android
 
-**[Download gridwalkers.apk](https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.6/gridwalkers.apk)** (about 7 MB, test build). Other versions are on the [releases page](https://github.com/jamalvanduke/GRIDWALKER/releases).
+**[Download gridwalkers.apk](https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.7/gridwalkers.apk)** (about 7 MB, test build). Other versions are on the [releases page](https://github.com/jamalvanduke/GRIDWALKER/releases).
 
 1. Open this page on your Android phone and tap the download link.
 2. Open the downloaded file. If Android asks, allow your browser to install apps.
@@ -37,7 +37,7 @@ An original AR walking game with real-time grid battles. Walk your streets as a 
 
 The game asks for the camera and your location only when you turn those features on, and works without them. Real streets sends the area you are in, or the town you pick, to OpenStreetMap to fetch the map, rounded to about 200 m. A place you search for is sent there too. Nothing is sent until you choose on that screen. Joining Wi-Fi while walking with GPS marks a Terminal there; the game reads only that you are on Wi-Fi, not the network's name, and the list of places stays on your device.
 
-The app loads the latest game each time it starts, so it needs a connection. Close and reopen it to get an update. To install v0.1.6 on a phone that already has Gridwalkers, copy your save code first (Menu, Settings), remove the old app, then paste the code into the new one. Removing the app erases its progress. A phone with v0.1.5 can keep it: it gets the same game updates, only the icon is older.
+The app loads the latest game each time it starts, so it needs a connection. Close and reopen it to get an update. To install v0.1.7 on a phone that already has Gridwalkers, copy your save code first (Menu, Settings), remove the old app, then paste the code into the new one. Removing the app erases its progress. A phone with v0.1.5 or v0.1.6 can keep it: it gets the same game updates, but does not vibrate.
 
 On an iPhone, use the [browser version](https://jamalvanduke.github.io/GRIDWALKER/).
 

@@ -12,7 +12,6 @@ The core target is in [BAR.md](BAR.md). These are its wishes.
 
 | Wish | Size | Done when |
 |---|---|---|
-| Decide how toolkits are balanced | S | One of toolkit limits, point budget or rarity cooldowns is chosen. Today: 6 scripts, one of each |
 | Put duels online | L | Two phones on mobile data finish a duel. The server is written (`server/`); it needs a Cloudflare account, a deploy and its address in `app/config.js` |
 
 The rest of The Bar is built. See the [gap report](GAP_REPORT.md).
@@ -87,8 +86,10 @@ The overworld is real-time AR map navigation, like the best location-based creat
 
 | Wish | Size | Done when |
 |---|---|---|
-| Quest log and stamp book | M | The main story in [QUESTS.md](QUESTS.md) can be followed in the game |
-| Walking only counts at walking speed | S | A car ride earns no metres, Hexlings or Script Trader. Today it does |
+| Journal, side quests and stamp book | M | Built: a tester finishes season one without help |
+| Season two: Return to Sender | L | Its arc in [STORY.md](STORY.md) can be played |
+| Quests that need a real place or another player | M | The place and code quests in [QUESTS.md](QUESTS.md) work, each with its easy way |
+| Painted portraits for Dee, Pim and Ren | S | The Journal shows a face instead of a letter |
 | Five season Hexlings (coast, mountain, farmland, heritage, market) | L | Each one in [GAME_DESIGN.md](GAME_DESIGN.md) is built and plays differently |
 | First town trail with checked places | L | One town's places are visited, permitted and playable |
 | A province passport and in-person swap cards | M | Both work without a server |
@@ -100,7 +101,6 @@ The overworld is real-time AR map navigation, like the best location-based creat
 |---|---|---|
 | Choose a license | S | A `LICENSE` file is in the repo |
 | Try it on a real Android phone | S | Camera, motion and GPS are tested outdoors and problems are written up |
-| Run the tests on every pull request | S | A failing test shows on the pull request |
 | Tune battle pacing | M | Human players' normal battles last 30-60 seconds and a first battle feels winnable |
 | Split up `app/main.js` | M | City, encounter, battle screen, saves and sensors are separate files |
 
@@ -112,14 +112,14 @@ The overworld is real-time AR map navigation, like the best location-based creat
 | Android app | M | Built: check GPS and camera on a phone |
 | Demo server | L | Two phones see the same Hexling and a faked result is refused |
 | Tune duel health and script strength | M | Playtesters find duels fair and worth replaying |
-| Upgradeable starter scripts | S | There is a way to upgrade the seven starting scripts |
 
 ## Later
 
 | Wish | Size | Done when |
 |---|---|---|
-| Real streets on a phone | M | An outdoor walk follows real roads, and large parks, water areas and coastline show up |
-| Keep spawns safe | M | No Hexlings on roads, private property or schools |
+| Real streets on a phone | M | An outdoor walk follows real roads. Large parks, lakes and the coast are read now: check them in your own town |
+| Our own street data | M | Real streets load when the public OpenStreetMap server is busy or down |
+| Keep spawns safe | M | Built on real streets: nothing appears at schools, hospitals, graves, railways and similar. Check it in your own town. Private gardens are not marked on the map |
 | More Hexlings and scripts | M | Each one is original and plays differently |
 | Original music and sound | M | The city and battles have their own sound |
 | iPhone app | M | The game installs on an iPhone (needs a Mac to build) |

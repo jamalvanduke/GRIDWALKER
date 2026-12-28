@@ -1,6 +1,6 @@
 # Story
 
-Status: proposed. Quests are in [QUESTS.md](QUESTS.md). Words follow [GLOSSARY.md](GLOSSARY.md).
+Status: season one is in the game, told in short messages. Season two is proposed. Quests are in [QUESTS.md](QUESTS.md). Words follow [GLOSSARY.md](GLOSSARY.md).
 
 ## Premise
 

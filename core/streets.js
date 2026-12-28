@@ -12,28 +12,50 @@ export const toTile = ([lat, lon], centre, n) => [
 // Busy roads are left out so the game does not send anyone along them.
 const WALK = /^(residential|living_street|pedestrian|footway|path|unclassified|tertiary|service|cycleway|steps|track)$/;
 
+// Places where nothing may appear, so that the game never sends anyone there: schools, hospitals, graves, soldiers, tracks and the like.
+const KEEP_OUT = { amenity: 'school|kindergarten|childcare|hospital|clinic|prison|police|fire_station|grave_yard', landuse: 'cemetery|military|railway|quarry|landfill|construction',
+  railway: 'rail|light_rail|narrow_gauge', aeroway: 'runway|taxiway|apron', power: 'plant|substation' };
+// What a landmark is, for the quests that ask for a kind of place.
+const LANDMARK = { tourism: { museum: 'museum', gallery: 'museum', artwork: 'artwork', viewpoint: 'viewpoint', attraction: 'heritage' },
+  amenity: { library: 'library', marketplace: 'market', community_centre: 'community', townhall: 'community', fountain: 'fountain' } };
+const among = (tags, table) => Object.entries(table).some(([k, v]) => tags[k] && new RegExp(`^(${v})$`).test(tags[k]));
+const kindOf = t => LANDMARK.tourism[t.tourism] || LANDMARK.amenity[t.amenity] || (t.historic && !/^(tomb|grave|cemetery|no)$/.test(t.historic) ? 'heritage' : '');
+
 /** The Overpass query for the area around an already rounded centre. */
 export function query(centre, n) {
   const half = n * TILE_M / 2, dLat = half / M_PER_DEG, dLon = half / (M_PER_DEG * Math.cos(centre[0] * RAD));
   const box = [centre[0] - dLat, centre[1] - dLon, centre[0] + dLat, centre[1] + dLon].map(v => v.toFixed(5)).join(',');
-  return `[out:json][timeout:25];(way[highway](${box});way[leisure~"^(park|garden|playground|pitch)$"](${box});` +
-    `way[landuse~"^(grass|forest|meadow|recreation_ground)$"](${box});way[natural~"^(water|wood)$"](${box});way[waterway~"^(river|stream|canal)$"](${box});` +
-    `node[historic](${box});node[tourism~"^(artwork|attraction|viewpoint|museum)$"](${box});node[amenity~"^(library|fountain|community_centre|townhall|marketplace)$"](${box}););out geom;`;
+  const any = (types, table) => Object.entries(table).map(([k, v]) => `${types}[${k}~"^(${v})$"](${box});`).join('');
+  return `[out:json][timeout:25];(way[highway](${box});` +
+    any('way', { leisure: 'park|garden|playground|pitch', landuse: 'grass|forest|meadow|recreation_ground', natural: 'water|wood|coastline', waterway: 'river|stream|canal' }) +
+    any('relation', { leisure: 'park|garden', landuse: 'forest', natural: 'water|wood' }) +
+    any('nwr', KEEP_OUT) + `nwr[military](${box});node[historic](${box});` +
+    any('nwr', Object.fromEntries(Object.entries(LANDMARK).map(([k, v]) => [k, Object.keys(v).join('|')]))) + `);out geom;`;
 }
 
-/** elements: Overpass ways with `geometry`. Returns {n, road, park, water, cross}, or null with too few streets. */
+/**
+ * elements: what Overpass sent, with `geometry`. Returns {n, road, park, water, cross, keep, marks}, or null with too few streets.
+ * `keep` marks the tiles in and around places where nothing may appear; marks are [x, y, name, kind].
+ */
 export function buildStreets(elements, centre, n) {
-  const g = { n, road: new Uint8Array(n * n), park: new Uint8Array(n * n), water: new Uint8Array(n * n), cross: new Uint8Array(n * n) };
+  const g = { n, road: new Uint8Array(n * n), park: new Uint8Array(n * n), water: new Uint8Array(n * n), cross: new Uint8Array(n * n), keep: new Uint8Array(n * n) };
   const inside = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
   const nodes = new Map(), found = [];
   for (const el of elements || []) {
-    if (el.type == 'node') {
-      const [x, y] = toTile([el.lat, el.lon], centre, n).map(Math.round);
-      if (inside(x, y)) found.push([x, y, (el.tags?.name || '').slice(0, 24)]);
+    const t = el.tags || {}, out = among(t, KEEP_OUT) || !!t.military, kind = out ? '' : kindOf(t);
+    // the outlines: one for a way, one for each part of a relation, none for a point
+    const rings = (el.type == 'relation' ? (el.members || []).filter(m => m.type == 'way').map(m => m.geometry) : [el.geometry])
+      .map(r => (r || []).filter(Boolean).map(p => toTile([p.lat, p.lon], centre, n))).filter(r => r.length > 1);
+    const all = rings.flat(), mid = el.type == 'node' ? toTile([el.lat, el.lon], centre, n) : all.length ? [0, 1].map(i => (Math.min(...all.map(p => p[i])) + Math.max(...all.map(p => p[i]))) / 2) : null;
+    if (kind && mid) { const [x, y] = mid.map(Math.round); if (inside(x, y)) found.push([x, y, (t.name || '').slice(0, 24), kind]); }
+    if (out) {
+      const put = (x, y, r = 1) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (inside(x + i, y + j)) g.keep[(y + j) * n + x + i] = 1; };
+      if (el.type == 'node') put(...mid.map(Math.round), 2);
+      else { rings.forEach(r => line(r, put)); if (!t.railway) fill(rings, n, (x, y) => put(x, y, 0)); }
       continue;
     }
-    const t = el.tags || {}, pts = (el.geometry || []).filter(Boolean).map(p => toTile([p.lat, p.lon], centre, n));
-    if (pts.length < 2) continue;
+    if (!rings.length) continue;
+    const pts = rings[0];
     if (t.highway) {
       if (!WALK.test(t.highway) || /^(private|no)$/.test(t.access || '') || /^(sidewalk|crossing)$/.test(t.footway || '')) continue;   // pavements would double every street
       line(pts, (x, y) => { if (inside(x, y)) g.road[y * n + x] = 1; });
@@ -41,16 +63,16 @@ export function buildStreets(elements, centre, n) {
         const [x, y] = p.map(Math.round);
         if (inside(x, y)) nodes.set(y * n + x, (nodes.get(y * n + x) || 0) + (i == 0 || i == pts.length - 1 ? 1 : 2));
       });
-    } else if (t.waterway) line(pts, (x, y) => { if (inside(x, y)) g.water[y * n + x] = 1; });
-    else fill(pts, n, t.natural == 'water' ? g.water : g.park);
+    } else if (t.waterway || t.natural == 'coastline') line(pts, (x, y) => { if (inside(x, y)) g.water[y * n + x] = 1; });
+    else if (t.leisure || t.landuse || t.natural) fill(rings, n, (x, y) => { (t.natural == 'water' ? g.water : g.park)[y * n + x] = 1; });
   }
   for (const [i, arms] of nodes) if (arms >= 3 && g.road[i]) g.cross[i] = 1;
   largestPiece(g.road, n);
   // public landmarks become waypoints: named ones first, no two on top of each other
   g.marks = [];
   for (const m of found.sort((a, b) => !a[2] - !b[2]))
-    if (g.marks.length < 16 && g.marks.every(o => Math.hypot(o[0] - m[0], o[1] - m[1]) >= 4)) g.marks.push(m);
-  return g.road.reduce((a, b) => a + b, 0) >= 30 ? g : null;
+    if (g.marks.length < 16 && !g.keep[m[1] * n + m[0]] && g.marks.every(o => Math.hypot(o[0] - m[0], o[1] - m[1]) >= 4)) g.marks.push(m);
+  return g.road.reduce((a, b) => a + b, 0) >= 30 && g.road.filter((r, i) => r && !g.keep[i]).length >= 12 ? g : null;
 }
 
 // Every tile a polyline passes through, moving one side at a time so the walker can follow it.
@@ -65,16 +87,15 @@ function line(pts, put) {
     }
   }
 }
-// Tiles whose middle is inside a closed outline.
-function fill(pts, n, out) {
+// Tiles whose middle is inside the outlines taken together. A hole is an outline inside another, and an outline may come in pieces.
+function fill(rings, n, put) {
+  const edges = rings.length == 1 ? rings[0].map((p, i, r) => [p, r[(i || r.length) - 1]]) : rings.flatMap(r => r.slice(1).map((p, i) => [p, r[i]]));
   for (let y = 0; y < n; y++) {
     const xs = [];
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [ax, ay] = pts[i], [bx, by] = pts[j];
-      if ((ay > y) != (by > y)) xs.push(ax + (y - ay) / (by - ay) * (bx - ax));
-    }
+    for (const [[ax, ay], [bx, by]] of edges) if ((ay > y) != (by > y)) xs.push(ax + (y - ay) / (by - ay) * (bx - ax));
+    if (xs.length % 2) continue;   // a piece is missing: leave the row out rather than guess
     xs.sort((a, b) => a - b);
-    for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.ceil(xs[i])); x <= Math.min(n - 1, Math.floor(xs[i + 1])); x++) out[y * n + x] = 1;
+    for (let i = 0; i < xs.length; i += 2) for (let x = Math.max(0, Math.ceil(xs[i])); x <= Math.min(n - 1, Math.floor(xs[i + 1])); x++) put(x, y);
   }
 }
 // Keeps only the biggest connected set of streets, so every tile shown can be walked to.
@@ -99,10 +120,12 @@ export function zoneAt(g, x, y) {
   const near = layer => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = x + i, b = y + j; if (a >= 0 && b >= 0 && a < g.n && b < g.n && layer[b * g.n + a]) return true; } return false; };
   return near(g.water) ? 'water' : near(g.park) ? 'park' : g.cross[y * g.n + x] ? 'crossing' : 'street';
 }
-/** The closest street tile to (x, y). */
-export function nearestRoad(g, x, y) {
+/** May something stand on this tile? */
+export const safeAt = (g, x, y) => !g.keep?.[y * g.n + x];
+/** The closest street tile to (x, y), or the closest where something may stand. */
+export function nearestRoad(g, x, y, safe = false) {
   let best = null, d = Infinity;
-  for (let i = 0; i < g.road.length; i++) if (g.road[i]) {
+  for (let i = 0; i < g.road.length; i++) if (g.road[i] && !(safe && g.keep?.[i])) {
     const a = i % g.n, b = Math.floor(i / g.n), e = (a - x) ** 2 + (b - y) ** 2;
     if (e < d) { d = e; best = [a, b]; }
   }
@@ -114,10 +137,10 @@ export const fromTile = ([x, y], centre, n) => [
   centre[0] - (y - (n - 1) / 2) * TILE_M / M_PER_DEG,
   centre[1] + (x - (n - 1) / 2) * TILE_M / (M_PER_DEG * Math.cos(centre[0] * RAD))];
 
-/** A grid as short text, to keep on the phone: one digit from 0 to 15 for each tile. */
-export const pack = g => ({ n: g.n, t: Array.from(g.road, (r, i) => (r | g.park[i] << 1 | g.water[i] << 2 | g.cross[i] << 3).toString(16)).join(''), marks: g.marks });
+/** A grid as short text, to keep on the phone: one digit from 0 to v (31) for each tile. */
+export const pack = g => ({ n: g.n, t: Array.from(g.road, (r, i) => (r | g.park[i] << 1 | g.water[i] << 2 | g.cross[i] << 3 | g.keep[i] << 4).toString(32)).join(''), marks: g.marks });
 export function unpack(p) {
-  if (!p || !Number.isInteger(p.n) || typeof p.t != 'string' || p.t.length != p.n * p.n || !/^[0-9a-f]+$/.test(p.t)) return null;
-  const layer = bit => Uint8Array.from(p.t, c => parseInt(c, 16) >> bit & 1);
-  return { n: p.n, road: layer(0), park: layer(1), water: layer(2), cross: layer(3), marks: Array.isArray(p.marks) ? p.marks : [] };
+  if (!p || !Number.isInteger(p.n) || typeof p.t != 'string' || p.t.length != p.n * p.n || !/^[0-9a-v]+$/.test(p.t)) return null;
+  const layer = bit => Uint8Array.from(p.t, c => parseInt(c, 32) >> bit & 1);
+  return { n: p.n, road: layer(0), park: layer(1), water: layer(2), cross: layer(3), keep: layer(4), marks: Array.isArray(p.marks) ? p.marks : [] };
 }

@@ -19,7 +19,7 @@
     <div class="cell money">BITS<b id="bits"></b></div>
     <button id="bNorth" aria-label="Face north"><i id="needle"></i><span>N</span></button></div>
   <div id="dist"></div><button id="goal" hidden><small>NEXT STEP</small><span></span></button><button id="newer" hidden>A new version is ready. Tap to update.</button>
-  <div class="bot" id="bot"><div class="nav"><button id="bGarage" class="go">Digitar garage</button><button id="bPlaces">Places nearby</button><button id="bGuide">How to play</button><button id="bOpts">Settings</button><button id="bExplain" aria-pressed="true">Explain taps: on</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" hidden>Walk with GPS: off</button><button id="bStreets" aria-pressed="false" hidden>Real streets: off</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bDuel" hidden>Duel a friend</button></div>
+  <div class="bot" id="bot"><div class="nav"><button id="bQuest" class="go">Journal</button><button id="bGarage" class="go">Digitar garage</button><button id="bPlaces">Places nearby</button><button id="bGuide">How to play</button><button id="bOpts">Settings</button><button id="bExplain" aria-pressed="true">Explain taps: on</button><button id="bSnd">Sound: on</button><button id="bGPS" aria-pressed="false" hidden>Walk with GPS: off</button><button id="bStreets" aria-pressed="false" hidden>Real streets: off</button><button id="bAR" aria-pressed="false">AR camera: off</button><button id="bDuel" hidden>Duel a friend</button></div>
   <p id="tip" role="status">Tap a street to walk. Tap a Hexling to meet it.</p>
   <button id="detect" hidden></button>
   <div class="dock"><button id="bBook" class="dk"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h9v3"/><path d="M3 19l3-8h16l-3 8z" fill="#8fe9ff66"/></svg></i><span>TOOLKIT</span></button>
@@ -54,6 +54,7 @@
 <section id="alb" class="scr sheet"><div><header><h1>Hexlings</h1><button class="back go">Back to map</button></header>
   <h2>Your numbers</h2><div class="nums" id="nums"></div><h2>Forge and upgrade with Bits</h2><p id="cm" role="status">Delete a Hexling to collect its Bits. Debugging one with the Debug Script also gives you its script. Forge a script first, then upgrade it: the script gets 25% stronger per level.</p><div class="grid" id="beasts"></div></div></section>
 <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
+<section id="journal" class="scr sheet"><div><header><h1>Journal</h1><button class="back go">Back to map</button></header><div id="jr"></div></div></section>
 <section id="guide" class="scr sheet"><div><header><h1>How to play</h1><button class="back go">Back to map</button></header>
   <button id="train" class="go wide">Train with Dee<small>A practice fight that teaches every button. About two minutes.</small></button>
   <h2 id="stepsT"></h2><div id="steps"></div><h2>Chapters</h2><div id="chapters"></div></div></section>
@@ -65,7 +66,7 @@
   <h2>Pick a town</h2><div id="towns" class="grid"></div>
   <p class="small">What you search for goes to OpenStreetMap, and so does the spot you choose, rounded to about 200 m, to fetch its map. Maps and search: © OpenStreetMap contributors.</p></div></section>
 <section id="opts" class="scr sheet"><div><header><h1>Settings</h1><button class="back go">Back to map</button></header><div id="optList"></div>
-  <h2>Move your progress</h2><p>Copy a save code, then paste it in the game on another phone, or after installing the app again. It leaves out the places you have been.</p>
+  <h2>Move your progress</h2><p>Copy a save code, then paste it in the game on another phone, or after installing the app again. It leaves out the places you have been and the notes in your Journal.</p>
   <div class="row"><button id="codeCopy">Copy my save code</button><button id="codeOpen">Use a save code</button></div>
   <div id="codeBox" hidden><textarea id="code" rows="4" aria-label="Save code" spellcheck="false" autocapitalize="off"></textarea><button id="codeUse" class="go">Load this code</button></div><p id="codeSay" role="status"></p>
   <h2>Start over</h2><p>This clears your scripts, catches and distance on this device.</p><button id="reset">Reset progress</button></div></section>

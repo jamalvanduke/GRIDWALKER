@@ -26,7 +26,7 @@ export function createProps(world) {
     barrier: [cyl(.07, .1, .95, '#26364c', .48, 10), cyl(.085, .085, .1, '#7ff0ff', .72, 10), cyl(.085, .085, .06, '#7ff0ff', .42, 10), cyl(.14, .18, .08, '#1a2434', .04, 10)],
     girder: [box(.2, 1.5, .2, '#ffb52e'), box(.215, .16, .215, '#15181f', 0, .45), box(.215, .16, .215, '#15181f', 0, .1), box(.215, .16, .215, '#15181f', 0, -.25), cyl(.0, .15, .4, '#cfd8e4', 0, 8).rotateX(Math.PI).translate(0, -.9, 0)],
     shard: [box(1, .12, 1, '#33425f'), box(1.02, .03, 1.02, '#a8380c', 0, -.05)],
-    rubble: [cyl(.5, .42, .2, '#31436a', 0, 5), cyl(.42, .3, .14, '#0e1420', -.17, 5), cyl(.425, .425, .025, '#c0480f', -.1, 5)] // a broken corner of tile
+    rubble: [cyl(.5, .42, .2, '#18223a', 0, 5), cyl(.42, .3, .14, '#0e1420', -.17, 5), cyl(.425, .425, .025, '#c0480f', -.1, 5)] // a broken corner of tile
   };
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .25, roughness: .45, emissive: '#ffffff', emissiveIntensity: .16, side: THREE.DoubleSide, flatShading: true });
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .3, emissive: '#ff5a1a', emissiveIntensity: .05 });

@@ -1,9 +1,10 @@
 // Save codes: the whole save as one line of text, to move it to another phone or a new install.
-// The places where you joined Wi-Fi and the town you picked are left out, because a code may be sent to someone.
+// The places where you joined Wi-Fi, the town you picked and your journal notes are left out, because a code may be sent to someone.
 import { ST, CR, MAXLV } from './content.js';
 import { SETS, SLOTS } from './parts.js';
 import { ULT } from './ultimas.js';
 import { RETIRED } from './migrate.js';
+import { tidy } from './quests.js';
 
 const MARK = 'GRID1';
 const bytes = text => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -11,7 +12,9 @@ const text = code => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array
 function sumOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
 
 export function toCode(save) {
-  const { terms, place, ...rest } = save, body = bytes(JSON.stringify(rest));
+  const { terms, place, ...rest } = save;
+  if (rest.q) rest.q = { ...rest.q, notes: {} };
+  const body = bytes(JSON.stringify(rest));
   return `${MARK}.${body}.${sumOf(body)}`;
 }
 
@@ -42,6 +45,7 @@ function clean(j) {
   }
   // a network's own rules check its contents when it is opened
   if (j.net && typeof j.net == 'object') out.net = Object.fromEntries(Object.entries(j.net).filter(([k, v]) => /^\w{1,16}$/.test(k) && v && typeof v == 'object'));
+  if (j.q) out.q = tidy(j.q);
   if (j.set && typeof j.set == 'object') out.set = Object.fromEntries(Object.entries(j.set).filter(([k, v]) => /^\w{1,12}$/.test(k) && (Number.isFinite(v) || typeof v == 'string' && word(v))));
   return out;
 }

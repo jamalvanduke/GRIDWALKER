@@ -1,6 +1,6 @@
 # Quests
 
-Status: proposed. None of this is built. The story is in [STORY.md](STORY.md). Reward sizes and numbers belong to the game design; here they are named only by kind: **Bits** (small, medium, large), **Script**, **Digitar part**, **cosmetic**, **stamp**, **story**.
+Status: the twelve main quests of season one, thirteen side quests and eight stamps are in the game (`core/quests.js`). The other side quests are proposed. The story is in [STORY.md](STORY.md). Reward sizes and numbers belong to the game design; here they are named only by kind: **Bits** (small, medium, large), **Script**, **Digitar part**, **cosmetic**, **stamp**, **story**.
 
 ## Rules for every quest
 

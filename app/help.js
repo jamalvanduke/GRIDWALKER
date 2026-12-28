@@ -37,7 +37,8 @@ const WHAT = [
   ['.cell.money', () => ['Bits', 'Hexlings drop Bits of their own kind. Spend them under Crafting.']],
   ['#bNorth', () => ['Compass', 'The red end points north. Tap it to face that way again after turning the map.']],
   ['#dist', () => ['Distance', `How far you have walked in all, and today. ${DAILY_GOAL_M} m in a day brings a Script Trader.`]],
-  ['#goal', () => ['Next step', 'Something you have not done yet. Nothing is locked behind these.']],
+  ['#goal', () => ['What next', 'Your next first step, or where the story stands. Nothing in the game is locked behind it.']],
+  ['#bQuest', () => ['Journal', 'The story, side quests for the real world, and your stamp book.']],
   ['#detect', () => ['In range', 'You are close enough to meet this Hexling. Find it first, then the battle starts.']],
   ['#bBook', () => ['Toolkit', `Your Scripts. Choose the ${DECK_MIN} to ${DECK_MAX} you take into battle.`]],
   ['#bAlb', () => ['Crafting', 'Every Hexling you have met, and what you can make from its Bits.']],
@@ -67,6 +68,12 @@ const WHAT = [
   ['#netFight', () => ['Guard', 'Beat it to enter the room. Your health carries through the network until a rest point.']],
   ['#net [data-go],#net [data-room]', () => ['Room', 'Rooms you have not seen are marked ?. Some hold keys, data caches or rest points.']],
   ['#room', () => ['Room code', 'Agree on any word of up to 12 letters or numbers. Anyone who knows it can join.']],
+  // ---- journal
+  ['#jr [data-tab=story]', () => ['Story', 'Twelve quests in seven parts, about why places are forgotten and who carries them.']],
+  ['#jr [data-tab=side]', () => ['Side quests', 'Small things to do near home. More open up as the story goes on.']],
+  ['#jr [data-tab=stamps]', () => ['Stamp book', 'One stamp for each kind of thing you do, and the notes you wrote.']],
+  ['#jr [data-do=start]', () => ['Take this on', 'Adds it to your Journal. There is no time limit, and you can have several going at once.']],
+  ['#jr [data-do=tick]', () => ['I did it', 'Nobody checks. The real thing and the easy way count the same.']],
   // ---- courier and garage
   ['#hname', () => ['Name', 'Up to 12 letters. You can change it whenever you like.']],
   ['#heroOpts [data-k=model]', () => ['Courier', 'Five people to walk as. It changes how you look, not how you fight.']],
@@ -126,5 +133,6 @@ export const CHAPTERS = [
   ['Bits and Crafting', [`Every Hexling drops Bits of its own kind, and twice as many when debugged.`, `${cost()} of one kind forge that Hexling’s Script. More of them upgrade it.`, `Other Scripts are crafted from ${CRAFT_COST} Bits of any kind.`]],
   ['Your Digitar', ['Beating a Hexling drops one of its parts. Fit parts in the garage.', 'Head and left arm are the purple buttons in battle, the right arm is your Blaster, and legs set health and speed.', 'A part can break during a battle. It is whole again in the next one.']],
   ['Real streets', ['Menu, Real streets: choose a town or search for a place. No GPS needed.', 'With GPS on, the map follows the streets you are on.', 'The area, rounded to about 200 m, goes to OpenStreetMap to fetch the map. So does what you type in the search.']],
-  ['Playing safely', ['Stop walking before you look at the screen near a road.', 'Stay in places you are allowed to be, and go with someone after dark.', 'Every battle can be paused, and nothing is lost by putting the phone away.']]
+  ['Journal and quests', ['The Journal is in the Menu. It holds the story, the side quests and your stamp book.', 'Each quest has something to do out there and something to do in the Grid.', 'There is always an easy way you can do at home, and it counts the same.', 'Nothing costs money, nothing runs out, and notes stay on your phone.']],
+  ['Playing safely', ['Hexlings and landmarks stay away from schools, hospitals, graveyards and railways on real streets. If one ever stands somewhere you should not go, leave it.', 'Stop walking before you look at the screen near a road.', 'Stay in places you are allowed to be, and go with someone after dark.', 'Every battle can be paused, and nothing is lost by putting the phone away.']]
 ];

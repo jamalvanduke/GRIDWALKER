@@ -77,9 +77,11 @@ vec3 a1=cross(q1,normal),a0=cross(normal,q0),T=a1*s0.x+a0*s1.x,Bt=a1*s0.y+a0*s1.
       .replace('#include <emissivemap_fragment>', `
 {vec3 V=normalize(vViewPosition),N=normal,R=reflect(-V,N);float nv=max(dot(N,V),0.),fr=pow(1.-nv,3.);
 vec3 base=diffuseColor.rgb;float gl=1.-roughnessFactor;
+// painted wear: broad worn patches everywhere, and pale scuffs on the plates
+if(lay<2.5){base*=.80+.44*(dn(vBind*10.)*.6+dn(vBind*27.)*.4);if(lay>.5&&lay<1.5)base=mix(base,base*1.45+.05,.5*smoothstep(.60,.72,dn(vBind*vec3(38.,13.,38.)+3.)));}
 // a small studio that travels with the fighter, painted in three flat values: shadow, body colour, light
 float nl=dot(N,normalize(vec3(.30,.66,.58))),sky=N.y*.5+.5;
-float band=.17+.34*smoothstep(-.04,.05,nl)+.50*smoothstep(.55,.63,nl);
+float band=.22+.34*smoothstep(-.06,.10,nl)+.40*smoothstep(.50,.66,nl)+.12*nl;
 vec3 lit=base*(band*vec3(1.05,1.09,1.18)+sky*vec3(.035,.06,.11));
 lit*=.74+.36*smoothstep(.1,1.75,vBind.y);
 float bx=smoothstep(.86,.95,dot(R,normalize(vec3(.45,.72,.52)))),by=smoothstep(.62,.86,dot(R,normalize(vec3(-.55,.45,.15))));

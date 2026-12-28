@@ -94,7 +94,8 @@ export function createArena(world) {
   const { THREE, scene, MIRROR, tileW: W, tileD: D } = world, kept = [];
   const keep = o => (kept.push(o), o), U = { t: { value: 0 }, code: { value: new THREE.Color() }, bulb: { value: new THREE.Color() } };
   scene.background = new THREE.Color('#05070c'); scene.fog = new THREE.Fog('#05070c', 13, 30);
-  const add = (m, reflected) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.updateMatrix(); if (reflected) m.layers.enable(MIRROR); scene.add(m); return m; };
+  // what stands behind the board is drawn on its own, small and soft (stage.js), so it sits back from the fighters
+  const add = (m, reflected, behind) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.updateMatrix(); if (behind) m.layers.set(world.ROOM); if (reflected) m.layers.enable(MIRROR); scene.add(m); return m; };
 
   // ---------- Floor and tiles: one mesh. The shader works out which tile a point is in.
   const state = Array.from({ length: 18 }, () => new THREE.Vector4()), tint = Array.from({ length: 18 }, () => new THREE.Vector4()), feet = Array.from({ length: 4 }, () => new THREE.Vector4());
@@ -156,7 +157,8 @@ export function createArena(world) {
       totalEmissiveRadiance = lit;`)
       .replace('#include <opaque_fragment>', 'outgoingLight *= 1. - .5 * away;\n#include <opaque_fragment>');
   };
-  const floor = add(new THREE.Mesh(keep(new THREE.PlaneGeometry(40, 25.4).rotateX(-Math.PI / 2).translate(0, 0, 5.3)), stone)); floor.receiveShadow = true;
+  const SPLIT = -2.3, slab = (from, to) => keep(new THREE.PlaneGeometry(40, to - from).rotateX(-Math.PI / 2).translate(0, 0, (from + to) / 2));
+  const floor = add(new THREE.Mesh(slab(SPLIT, 18), stone)); floor.receiveShadow = true; add(new THREE.Mesh(slab(-7.4, SPLIT + .3), stone), false, true);
 
   // ---------- Monitors and consoles. Each entry: x, z, turn, width, height, height off the floor, page, build, lean.
   // Builds: 0 flat panel, 1 deep tube set, 2 panel with a small one above, 3 panel with side wings.
@@ -174,6 +176,7 @@ export function createArena(world) {
     for (let i = 0; i < uv.count; i++) cell.set([page % 4, page >> 2, some(seed, 12)], i * 3);
     g.setAttribute('aPage', new THREE.BufferAttribute(cell, 3)); g.applyMatrix4(place); glass.push(g);
   };
+  for (const m of RING) { m[1] = Math.min(-2.95, m[1] * .74); m[3] *= 1.12; m[5] *= .8; } // close behind the board, in the band no control covers
   RING.forEach(([x, z, turn, w, h, y, page, build, lean], n) => {
     spin.makeRotationY(turn).setPosition(x, 0, z);
     const mid = y + h / 2; // the picture leans a little; its desk stays level
@@ -203,11 +206,13 @@ export function createArena(world) {
   for (const [x, y, z, w, h, turn] of [[3.3, 0, -3.2, .7, .32, -.3], [3.42, .32, -3.22, .45, .22, .2], [.55, 0, -3.5, .5, .2, .5], [-1.5, 0, -3.7, .9, .16, -.15]]) { part(new THREE.BoxGeometry(w, h, w * .7).rotateY(turn).translate(x, y + h / 2, z), '#1b202b', spin); part(new THREE.BoxGeometry(w * 1.03, .025, w * .72).rotateY(turn).translate(x, y + h * .8, z), '#3a4352', spin); }
   part(rodAt(.02, .025, 1.5, 4.75, .75, -3.4, 6), '#222835', spin); for (let k = 0; k < 4; k++) part(boxAt(.34 - k * .06, .018, .018, 4.75, .8 + k * .2, -3.4), '#2c3444', spin); part(rodAt(.03, .03, .05, 4.75, 1.52, -3.4, 6), '#ff5a4a', spin, 2);
   // the near ground: dark kit at both front corners, to look past
+  const back = body.splice(0);
   for (const s of [-1, 1]) {
     part(new THREE.BoxGeometry(.6, .5, .7).rotateY(s * .35).translate(s * 3.92, .25, .75), '#0b0d13', spin); part(new THREE.BoxGeometry(.62, .03, .72).rotateY(s * .35).translate(s * 3.92, .5, .75), '#1d2330', spin);
     part(rodAt(.05, .08, 1.7 + s * .25, s * 4.3, (1.7 + s * .25) / 2, -.6, 7), '#090b10', spin); part(boxAt(.3, .07, .14, s * 4.2, 1.7 + s * .25, -.6), '#141924', spin); part(boxAt(.2, .02, .1, s * 4.18, 1.655 + s * .25, -.6), s < 0 ? '#3aa8ff' : '#ff5a6a', spin, 1.2);
     part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s * 4.6, .05, 2.6), new THREE.Vector3(s * 3.75, .06, 1.9), new THREE.Vector3(s * 3.55, .04, .9), new THREE.Vector3(s * 3.9, .04, -.3)]), 18, .05, 6), '#07090d', spin);
   }
+  const front = body.splice(0); body.push(...back);
   // server racks at the far sides, crates, and cables along the floor
   spin.identity();
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (6.9 + i * 1.3), z = -5.2 - i * .7; part(boxAt(1.1, 2.6, .9, x, 1.3, z), '#12151c', spin); for (let k = 0; k < 9; k++) part(boxAt(.06, .03, .02, x - s * (.35 - some(k, i) * .5), .3 + k * .25, z + .46), some(k, i + 5) > .6 ? '#ffb23c' : '#4affb0', spin, 1.1); }
@@ -218,7 +223,7 @@ export function createArena(world) {
   }
   const shell = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .55 }));
   shell.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor * vGlow;'); };
-  add(new THREE.Mesh(keep(mergeGeometries(body)), shell), true); body.forEach(g => g.dispose());
+  add(new THREE.Mesh(keep(mergeGeometries(body)), shell), true, true); add(new THREE.Mesh(keep(mergeGeometries(front)), shell), true); [...body, ...front].forEach(g => g.dispose());
   const atlas = keep(new THREE.CanvasTexture(pages())); atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.generateMipmaps = true; atlas.anisotropy = 4;
   add(new THREE.Mesh(keep(mergeGeometries(glass)), keep(new THREE.ShaderMaterial({
     uniforms: { map: { value: atlas }, t: U.t, code: U.code },
@@ -232,21 +237,21 @@ export function createArena(world) {
         if (kind > 6.5) { vec2 r = vUv - .5; float a = atan(r.y, r.x) + t * 1.4; ink += smoothstep(.36, .35, length(r)) * pow(fract(a / 6.2832), 6.) * .5; }
         float edge = smoothstep(0., .05, min(min(vUv.x, 1. - vUv.x), min(vUv.y, 1. - vUv.y) * .7)), scan = .88 + .12 * sin(vUv.y * 420.), sheen = pow(clamp(1. - abs(vUv.x + vUv.y * .5 - 1.05) * 2.2, 0., 1.), 2.) * .05;
         float bar = kind < 4.5 ? step(.955, vUv.y) * .22 : 0.;
-        gl_FragColor = vec4((code * (ink * .50 * scan + .030 + bar) + vec3(.004, .010, .014)) * edge + vec3(.5, .6, .8) * sheen, 1.);
-      }` }))), true); glass.forEach(g => g.dispose());
+        gl_FragColor = vec4((code * (ink * 1.9 * scan + .055 + bar) + vec3(.006, .016, .022)) * edge + vec3(.5, .6, .8) * sheen, 1.);
+      }` }))), true, true); glass.forEach(g => g.dispose());
 
   // ---------- Behind it: the blurred city, and strings of warm bulbs out of focus
   const sky = keep(new THREE.CanvasTexture(canvas(2, 2)[0])); sky.colorSpace = THREE.SRGBColorSpace;
-  const far = add(new THREE.Mesh(keep(new THREE.PlaneGeometry(46, 17)), keep(new THREE.MeshBasicMaterial({ map: sky, fog: false, color: '#b0b0b8' })))); far.position.set(0, .6, -15); far.updateMatrix();
-  const spots = [], looks = [], hues = [];
+  const far = add(new THREE.Mesh(keep(new THREE.PlaneGeometry(46, 17)), keep(new THREE.MeshBasicMaterial({ map: sky, fog: false, color: '#d8d8e2' }))), false, true); far.position.set(0, .6, -15); far.updateMatrix();
+  const spots = [], looks = [], hues = [], DUST = 34;
   const bulb = (x, y, z, s, k, seed, kind) => { spots.push(x, y, z); looks.push(s, k, seed); hues.push(kind); };
-  for (const [x0, y0, x1, y1, z, sag, n, s] of [[-6.4, 1.9, -1.9, 1.86, -4.4, .5, 15, .052], [-1.9, 1.86, 2.3, 1.88, -4.7, .42, 14, .052], [2.3, 1.88, 6.6, 1.9, -4.4, .52, 15, .052], [-7.6, 1.75, -2.4, 1.4, -7.3, .42, 15, .1], [-2.4, 1.4, 2.7, 1.42, -7.3, .36, 14, .09], [2.7, 1.42, 7.8, 1.8, -7.3, .45, 15, .1], [-5, 4.2, 0, 3.4, -6.5, .5, 15, .1], [0, 3.4, 5, 4.3, -6.5, .5, 15, .1], [-9, 1.3, .6, .95, -9.8, .4, 20, .12], [.6, .95, 9, 1.35, -9.8, .45, 19, .12]])
-    for (let i = 0; i <= n; i++) { const k = i / n; bulb(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * sag + (some(i, n) - .5) * .1, z + (some(i, 3) - .5) * .4, s * (.75 + some(i, 6) * .5), .55 + some(i, 7) * .5, some(i, n + 2) * 40, 0); }
+  for (const [x0, y0, x1, y1, z, sag, n, s] of [[-6.4, 1.62, -1.9, 1.5, -3.5, .42, 13, .062], [-1.9, 1.5, 2.3, 1.52, -3.7, .36, 12, .062], [2.3, 1.52, 6.6, 1.62, -3.5, .44, 13, .062], [-7.6, 1.2, -2.4, .95, -6.2, .4, 13, .12], [-2.4, .95, 2.7, .98, -6.2, .34, 12, .11], [2.7, .98, 7.8, 1.25, -6.2, .42, 13, .12], [-5, 4.2, 0, 3.4, -6.5, .5, 15, .1], [0, 3.4, 5, 4.3, -6.5, .5, 15, .1], [-9, 1.3, .6, .95, -9.8, .4, 20, .12], [.6, .95, 9, 1.35, -9.8, .45, 19, .12]])
+    for (let i = 0; i <= n; i++) { const k = i / n; bulb(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * sag + (some(i, n) - .5) * .1, z + (some(i, 3) - .5) * .4, s * (.75 + some(i, 6) * .5), 1.1 + some(i, 7) * .9, some(i, n + 2) * 40, 0); }
   for (let i = 0; i < 46; i++) bulb((some(i, 20) - .5) * 26, -2.4 + some(i, 21) * 3, -13.5, .1 + some(i, 22) * .22, .1 + some(i, 23) * .22, i * 3, 1 + some(i, 24) * 3 | 0);
-  for (let i = 0; i < 34; i++) bulb((some(i, 30) - .5) * 9, .2 + some(i, 31) * 3, -3 + some(i, 32) * 5, .012 + some(i, 33) * .012, .5, i * 7, 4); // dust in the light
-  const lamps = keep(new THREE.BufferGeometry()); lamps.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); lamps.setAttribute('aLook', new THREE.Float32BufferAttribute(looks, 3)); lamps.setAttribute('aHue', new THREE.Float32BufferAttribute(hues, 1));
+  for (let i = 0; i < DUST; i++) bulb((some(i, 30) - .5) * 9, .2 + some(i, 31) * 3, -3 + some(i, 32) * 5, .012 + some(i, 33) * .012, .5, i * 7, 4); // dust in the light
+  const points = (a, b) => { const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(spots.slice(a * 3, b * 3), 3)); g.setAttribute('aLook', new THREE.Float32BufferAttribute(looks.slice(a * 3, b * 3), 3)); g.setAttribute('aHue', new THREE.Float32BufferAttribute(hues.slice(a, b), 1)); return g; };
   const tallness = { value: 800 };
-  add(new THREE.Points(lamps, keep(new THREE.ShaderMaterial({
+  const shine = keep(new THREE.ShaderMaterial({
     uniforms: { t: U.t, warm: U.bulb, high: tallness }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute vec3 aLook; attribute float aHue; uniform float t, high; uniform vec3 warm; varying vec3 vC; varying float vDust;
       void main() { vec3 p = position; vDust = step(3.5, aHue); p += vDust * vec3(sin(t * .3 + aLook.z), sin(t * .23 + aLook.z * 2.), 0.) * .35; vec4 m = modelViewMatrix * vec4(p, 1.);
@@ -254,7 +259,8 @@ export function createArena(world) {
         vC = (aHue < .5 ? warm : aHue < 1.5 ? vec3(.35, .55, 1.) : aHue < 2.5 ? vec3(1., .35, .45) : aHue < 3.5 ? vec3(1., .7, .35) : vec3(.6, .8, 1.)) * aLook.y * beat;
         gl_Position = projectionMatrix * m; gl_PointSize = max(1.5, aLook.x * 2. * projectionMatrix[1][1] * high * .5 / -m.z); }`,
     fragmentShader: 'varying vec3 vC; varying float vDust; void main() { float r = length(gl_PointCoord - .5) * 2.; float disc = smoothstep(1., .55, r) * .5, dot = exp(-r * r * 7.) * 1.5; gl_FragColor = vec4(vC * mix(disc + dot, 1. - smoothstep(.2, 1., r), vDust), 1.); }'
-  }))));
+  }));
+  add(new THREE.Points(points(0, hues.length - DUST), shine), false, true); add(new THREE.Points(points(hues.length - DUST), shine));
 
   // ---------- The divider: strands of lightning standing on the middle line
   const STRANDS = 4, CUTS = 40, seat = [], idx = [];

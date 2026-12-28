@@ -5,7 +5,7 @@ import { isOld, migrate } from '../core/migrate.js';
 import { ULT, ultimaOf, bodyUltima, earned } from '../core/ultimas.js';
 import { FRAMES } from './render3d/frames.js';
 import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, onFoot, startCharge, tradeOffer, legalDeck, STARTER_OWN, STARTER_DECK, roll, rareRoll, spendBits } from '../core/world.js';
-import { snap, toTile, fromTile, query, buildStreets, zoneAt, nearestRoad, pack, unpack } from '../core/streets.js';
+import { snap, toTile, fromTile, query, buildStreets, zoneAt, safeAt, nearestRoad, pack, unpack } from '../core/streets.js';
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
 import { onPainted, settle, liveHero, mapHero, heroLevel, mapHexling, tendHexlings } from './render/hero.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
@@ -18,6 +18,8 @@ import { createExplain } from './explain.js';
 import { lookUp, SPOTS, CHAPTERS, script as inWords } from './help.js';
 import { createSettings, DEFAULTS, PACES, loud } from './settings.js';
 import { createBuzz, createWake, watchForUpdate } from './comfort.js';
+import { wantsVault, newQuests, tidy, happened, wanted, QUESTS, STAMPS, STILLFRAME } from '../core/quests.js';
+import { createJournal, headline } from './journal.js';
 import { createNetworkView } from './dungeon.js';
 import { createLock } from './lock.js';
 import { createSound } from './sound.js';
@@ -33,10 +35,10 @@ document.documentElement.classList.toggle('calm',calm);
 // Painted portraits, for the places a Hexling is shown large. Sprites are used everywhere else.
 const painted=k=>`app/art/${k}.webp`;
 const fresh=()=>({v:1,streets:0,hero:null,frame:'runner',parts:{...STOCK},ownP:{stock:[...SLOTS]},own:{...STARTER_OWN},deck:[...STARTER_DECK],deckv:3,ult:'',champ:0,xp:0,m:0,seen:{},got:{},fights:0,wins:0,secs:0,boost:0,snd:1,ar:0,bits:{},bug:{},lv:{},energy:0,day:'',today:0,traderDay:'',traderUntil:0,net:{},
- trained:0,spun:0,forged:0,decked:0,decks:[],slot:0,place:null,news:{},set:{...DEFAULTS}});
+ trained:0,spun:0,forged:0,decked:0,decks:[],slot:0,place:null,news:{},q:newQuests(),set:{...DEFAULTS}});
 const lvl=k=>S.lv[k]||1,upc=k=>cost(k)*lvl(k),pw=(k,d,l=lvl(k))=>scale(d,l),desc=(k,l=lvl(k))=>describe(k,l);
 let S=fresh();const hot=window.claude?.hot;
-function load(d){try{const j=d?.v?d:JSON.parse(localStorage.getItem('gridwalkers')||'null');if(j?.v===1){let q=j;if(ST.hexwall&&isOld(j)){if(!localStorage.getItem('gridwalkers-before-roster'))localStorage.setItem('gridwalkers-before-roster',JSON.stringify(j));q=migrate(j)}S={...fresh(),...q};if(!q.deckv){/* a save from before deck building gets the extra starter cards once */for(const[k,n]of Object.entries(STARTER_OWN))S.own[k]=Math.max(S.own[k]||0,n);if(S.deck.join()=='dart,bollard,puddle,espresso,lamp,sweep')S.deck=[...STARTER_DECK]/* never changed it */}if((q.deckv||1)<3){/* Overclock and Fresh hand arrived with the redesigned starter deck */for(const k of['overclock','reroute'])S.own[k]=Math.max(S.own[k]||0,STARTER_OWN[k]);if(S.deck.join()=='dart,dart,bollard,puddle,puddle,espresso,lamp,lamp,sweep,roadworks')S.deck=[...STARTER_DECK];S.deckv=3}S.deck=legalDeck(S.deck,S.own,DECK_MIN,DECK_MAX,COPIES);S.parts=loadout(S.parts);S.ownP={...S.ownP,stock:[...SLOTS]};S.set={...DEFAULTS,...S.set};if(!Number.isFinite(S.place?.la+S.place?.lo))S.place=null}}catch{}}
+function load(d){try{const j=d?.v?d:JSON.parse(localStorage.getItem('gridwalkers')||'null');if(j?.v===1){let q=j;if(ST.hexwall&&isOld(j)){if(!localStorage.getItem('gridwalkers-before-roster'))localStorage.setItem('gridwalkers-before-roster',JSON.stringify(j));q=migrate(j)}S={...fresh(),...q,q:tidy(q.q)};if(!q.deckv){/* a save from before deck building gets the extra starter cards once */for(const[k,n]of Object.entries(STARTER_OWN))S.own[k]=Math.max(S.own[k]||0,n);if(S.deck.join()=='dart,bollard,puddle,espresso,lamp,sweep')S.deck=[...STARTER_DECK]/* never changed it */}if((q.deckv||1)<3){/* Overclock and Fresh hand arrived with the redesigned starter deck */for(const k of['overclock','reroute'])S.own[k]=Math.max(S.own[k]||0,STARTER_OWN[k]);if(S.deck.join()=='dart,dart,bollard,puddle,puddle,espresso,lamp,lamp,sweep,roadworks')S.deck=[...STARTER_DECK];S.deckv=3}S.deck=legalDeck(S.deck,S.own,DECK_MIN,DECK_MAX,COPIES);S.parts=loadout(S.parts);S.ownP={...S.ownP,stock:[...SLOTS]};S.set={...DEFAULTS,...S.set};if(!Number.isFinite(S.place?.la+S.place?.lo))S.place=null}}catch{}}
 let frozen=false;/* a save code has just been loaded: nothing may write over it */
 function save(){if(!frozen)try{localStorage.setItem('gridwalkers',JSON.stringify(S))}catch{}}
 load(hot?.data);hot?.snapshot?.(()=>S);setHero(S.hero);
@@ -56,9 +58,9 @@ const coached=()=>{const k=coaching;delete S.coach[k];coaching=null;$('coach').h
 $('coachOk').onclick=()=>{if(coached()=='hi')startTraining()};
 $('coachNo').onclick=()=>{coached();explain.show(WELCOME,{long:true})};
 const WELCOME=['Tap anything','A note like this one explains whatever you touch. Stop it here, or in the Menu.'];
-const SCREENS=['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage','net','guide','places','where','opts'];
+const SCREENS=['map','vault','stop','ar','boot','fight','book','alb','trade','duel','hero','garage','net','journal','guide','places','where','opts'];
 function show(s){scr=s;holdOff();explain.hide();if(s=='fight')audio.music(B?.m&&(B.m.kind=='depot'||B.m.boss)?'boss':'battle');else if(s=='hero')audio.music('title');else if(s!='ar'&&s!='boot')audio.music('map');sure=0;lock.close();$('reset').textContent='Reset progress';audio.setEnabled(!!S.snd);if(coaching){coaching=null;$('coach').hidden=true}orientation(s);$('bot').classList.remove('open');for(const i of SCREENS)$(i).classList.toggle('on',i==s);document.body.dataset.scr=s;if(s!='map')try{if(!history.state?.inside)history.pushState({inside:1},'')}catch{}/* so the phone's Back button returns to the map */
- for(const[k,i]of[['book','book'],['alb','alb'],['garage','garage']])if(s==i)delete S.news[k];if(s=='map'){VAULT=null;stepsDone();hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='net')networks.render();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}if(s=='guide')guideSheet();if(s=='places')placesSheet();if(s=='where')whereSheet();if(s=='opts')optsSheet()}
+ for(const[k,i]of[['book','book'],['alb','alb'],['garage','garage']])if(s==i)delete S.news[k];if(s=='map'){VAULT=null;stepsDone();hud();camOff();if(VIEW.ar)camOn().catch(()=>{})}if(s!='duel'&&s!='fight')leaveDuel();if(s=='hero')heroSheet();if(s=='garage')garage();else closeBay();if(s=='net')networks.render();if(s=='book')book();if(s=='alb')album();if(s=='trade'){$('tr').textContent='';tradeSheet()}if(s=='journal'){delete S.news.quest;journal.open()}if(s=='guide')guideSheet();if(s=='places')placesSheet();if(s=='where')whereSheet();if(s=='opts')optsSheet()}
 // The phone's Back button: out of a screen to the map, and never out of a battle by accident.
 addEventListener('popstate',()=>{if(scr=='map')return;const stay=()=>{try{history.pushState({inside:1},'')}catch{}};
  if($('res').classList.contains('on')){stay();return void $('rb').click()}if(scr=='fight'){stay();return hold()}if(scr=='boot'||scr=='hero'&&!S.hero)return stay();if(scr=='ar')return $('aBack').click();sound('back');show('map')});
@@ -75,16 +77,19 @@ function zone(x,y){if(REAL)return zoneAt(REAL,x,y);const near=[-2,2].flatMap(i=>
 function spawn(x,y,k=hexlingFor(zone(x,y),Math.random())){W.mobs.push({kind:'mob',k,x,y,ph:rnd(6)})}
 spawn(22,20,'hexwall');spawn(20,17,'hextether');spawn(19,24,'hexburst');
 let gps=null;const near=(a,b=W)=>Math.hypot(a.x-b.x,a.y-b.y);
-function refill(){W.mobs=W.mobs.filter(m=>near(m)<13);let g=0;while(W.mobs.length<9&&g++<80){const x=clamp(Math.round(W.x)+ri(19)-9,0,N-1),y=clamp(Math.round(W.y)+ri(19)-9,0,N-1);if(road(x,y)&&near({x,y})>3&&free(x,y)&&Math.random()<DENSITY[zone(x,y)])spawn(x,y)}}
+function refill(){W.mobs=W.mobs.filter(m=>near(m)<13);let g=0;while(W.mobs.length<9&&g++<80){const x=clamp(Math.round(W.x)+ri(19)-9,0,N-1),y=clamp(Math.round(W.y)+ri(19)-9,0,N-1);if(road(x,y)&&safe(x,y)&&near({x,y})>3&&free(x,y)&&Math.random()<DENSITY[zone(x,y)])spawn(x,y)}lure()}
+// Whatever an open quest is waiting for is always somewhere close.
+function lure(){for(const k of wanted(S.q))if(!W.mobs.some(m=>m.k==k)){const p=spot();if(!p)return;if(W.mobs.length>8)W.mobs.splice(W.mobs.indexOf([...W.mobs].sort((a,b)=>near(b)-near(a))[0]),1);spawn(p.x,p.y,k)}}
+const safe=(x,y)=>!REAL||safeAt(REAL,x,y);
 const free=(x,y)=>![...KI,DEP,...W.mobs].some(m=>near(m,{x,y})<1.5);
 function route(tx,ty){const sx=Math.round(W.x),sy=Math.round(W.y),k=(x,y)=>y*N+x,from=new Map([[k(sx,sy),-1]]),q=[[sx,sy]];for(let i=0;i<q.length;i++){const[x,y]=q[i];if(x==tx&&y==ty)break;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(road(x+a,y+b)&&!from.has(k(x+a,y+b))){from.set(k(x+a,y+b),k(x,y));q.push([x+a,y+b])}}
  const p=[];let c=k(tx,ty);if(!from.has(c))return[];while(c!=-1){p.unshift([c%N,Math.floor(c/N)]);c=from.get(c)}return p}
 // A free road tile a few steps from the walker.
-function spot(){for(let i=0;i<60;i++){const x=clamp(Math.round(W.x)+ri(9)-4,0,N-1),y=clamp(Math.round(W.y)+ri(9)-4,0,N-1);if(road(x,y)&&near({x,y})>1.5&&free(x,y))return{x,y}}}
+function spot(){for(let i=0;i<60;i++){const x=clamp(Math.round(W.x)+ri(9)-4,0,N-1),y=clamp(Math.round(W.y)+ri(9)-4,0,N-1);if(road(x,y)&&safe(x,y)&&near({x,y})>1.5&&free(x,y))return{x,y}}}
 let TR=null;const today=()=>new Date().toLocaleDateString('en-CA');
 function trader(){if(Date.now()>=S.traderUntil)TR=null;else if(!TR){const p=KI.filter(o=>o.kind=='kiosk').sort((a,b)=>near(a)-near(b))[0];if(p)TR={kind:'trader',x:p.x,y:p.y,at:p}}return TR}
 // Every metre walked, by GPS or by tapping, passes through here.
-function walked(d){const r=travel(S,d,today(),Date.now());for(let i=0;i<r.spawns;i++){const p=spot();if(p)spawn(p.x,p.y)}
+function walked(d){const r=travel(S,d,today(),Date.now());quest({t:'walk',n:d});for(let i=0;i<r.spawns;i++){const p=spot();if(p)spawn(p.x,p.y)}
  if(r.trader){TR=null;trader();save();tip(`Daily target reached: a Script Trader has set up at a nearby Data Node for 15 minutes.`);sound('notify')}}
 const targets=()=>{const tr=trader();return[...W.mobs,...KI.filter(o=>o!=tr?.at),...terminals(),DEP,tr].filter(Boolean)};
 // ---------- Wi-Fi Terminals: joining a Wi-Fi network while walking with GPS leaves a Terminal at that spot.
@@ -117,7 +122,13 @@ function arenaNote(x,y){if(!B||B.over)return null;const w=innerWidth,p=B.p,r=$('
  return[e.boss?'The giant '+CR[e.k].n:CR[e.k].n,low(e)?'it is dazed. Get in its lane and throw the Debug Script.':e.wind?'it is about to attack. A Script that hits now cancels it.':CR[e.k].d]}
 const distText=()=>`${Math.round(S.m)} m walked\nToday ${Math.min(DAILY_GOAL_M,Math.round(S.day==today()?S.today:0))}/${DAILY_GOAL_M} m`;
 function hud(){const n=Math.round(S.energy);$('lv').textContent=level();$('dist').textContent=distText();$('en').textContent=`Grid Energy: ${n}%`;$('enbar').style.width=n+'%';$('bits').textContent=Object.values(S.bits).reduce((a,b)=>a+b,0).toLocaleString('en-US');$('bSnd').textContent='Sound: '+(S.snd?'on':'off');$('bAR').textContent='AR camera: '+(S.ar?'on':'off');$('bAR').setAttribute('aria-pressed',!!S.ar);$('bExplain').textContent='Explain taps: '+(S.set.explain?'on':'off');$('bExplain').setAttribute('aria-pressed',!!S.set.explain);
- for(const[id,k]of[['bBook','book'],['bAlb','alb'],['bGarage','garage'],['bMenu','garage']])$(id).classList.toggle('new',!!S.news[k]);const g=S.set.goals&&S.hero&&nextGoal(S);$('goal').hidden=!g;if(g)$('goal').lastElementChild.textContent=g.n;avatar()}
+ for(const[id,k]of[['bBook','book'],['bAlb','alb'],['bGarage','garage'],['bQuest','quest']])$(id).classList.toggle('new',!!S.news[k]);$('bMenu').classList.toggle('new',!!(S.news.garage||S.news.quest));nextUp();avatar()}
+// The button on the map: how to fight comes first, then the story, then whatever first steps are left.
+let ahead='guide';function nextUp(){const g=S.set.goals&&S.hero&&nextGoal(S),s=S.set.goals&&S.hero&&!(g&&(g.id=='train'||g.id=='win'))&&headline(S.q),[a,b]=s||['NEXT STEP',g?.n];ahead=s?'journal':'guide';$('goal').hidden=!s&&!g;if(!b)return;$('goal').firstElementChild.textContent=a;$('goal').lastElementChild.textContent=b}
+// Tells the quests what happened. Returns lines for the result card; on the map it says so itself.
+function quest(e){const done=happened(S.q,e);if(!done.length){if(e.t!='walk')nextUp();return[]}
+ const last=done.at(-1),ready=done.find(d=>d.ready);if(ready)S.news.quest=1;if(scr=='map'){hud();tip(ready?`“${QUESTS[ready.id].n}” is ready to finish. Tap READY, or open the Journal.`:`${QUESTS[last.id].n}: ${last.need.say}. Done.`);sound('notify')}
+ return done.map(d=>[`${QUESTS[d.id].n}: ${d.need.say}`,d.ready?'Done. Finish it in your Journal.':'Done.'])}
 // A first step just done is worth a word, once.
 let steps=goalsDone(S);function stepsDone(){const now=goalsDone(S),fresh=now.filter(k=>!steps.includes(k));steps=now;if(!fresh.length||!S.set.goals)return;const n=nextGoal(S);tip(`Done: ${GOALS.find(g=>g.id==fresh.at(-1)).n}. ${n?`Next: ${n.n}.`:'That was the last of the first steps. The streets are yours.'}`);sound('notify')}
 // The courier's face, cut from the standing sprite.
@@ -129,7 +140,7 @@ function detect(){const m=W.mobs.filter(o=>near(o)<=REACH).sort((a,b)=>near(a)-n
 $('detect').onclick=()=>{if(found)arrive(found)};
 $('ava').onclick=()=>show('hero');
 $('bTrader').onclick=()=>{if(trader()){SHOP=false;return show('trade')}tip(`No Script Trader yet. Walk ${DAILY_GOAL_M} m in a day and one sets up at a Data Node.`)};
-function arrive(g){if(g.kind=='trader'||g.kind=='shop'){SHOP=g.kind=='shop';return show('trade')}if(g.kind=='vault')return openVault(g);if(g.kind=='term')return jackIn(g);if(g.kind!='kiosk')return meet(g);openPost(g)}
+function arrive(g){if(g.sort)quest({t:'kind',kind:g.sort});if(g.kind=='shop')quest({t:'shop'});if(g.kind=='trader'||g.kind=='shop'){SHOP=g.kind=='shop';return show('trade')}if(g.kind=='vault')return openVault(g);if(g.kind=='term')return jackIn(g);if(g.kind!='kiosk')return meet(g);openPost(g)}
 const spotNote=m=>explain.show((SPOTS[m?.kind]||SPOTS.street)(m),{rest:m?0:25000});
 const SPOT={kiosk:'Data Node',shop:'Workshop',term:'Terminal',vault:'Relay Vault',trader:'Script Trader',depot:'Tram depot'};
 const spotName=m=>m.kind=='mob'?CR[m.k].n:m.name?`${m.name}: ${SPOT[m.kind]}`:SPOT[m.kind];
@@ -138,14 +149,15 @@ function drawSpot(c,m,t,tall,lift,way){if((m.kind=='mob'||m.kind=='depot')&&way!
  if(m.kind=='kiosk')return dataNode(c,t+m.y,!(m.cd>W.t));if(m.kind=='vault')return tower(c,t,!(m.cd>W.t));if(m.kind=='shop')return cubes(c,t);if(m.kind=='term')return terminal(c,t,!(m.cd>W.t));spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),0,lift,tall,{px:tall/2})}
 // ---------- Relay Vaults: three battles in a row, health carried over, a rare script at the end
 let VAULT=null,SHOP=false;
-function openVault(v){VAULT={post:v,stage:0,hp:null,next:false};show('vault');const wait=v.cd>W.t;$('vt').textContent=spotName(v);$('vd').textContent=wait?`Sealed. It opens again in ${Math.ceil((v.cd-W.t)/60)} min.`:'Three chambers, each harder than the last. Your health carries over. Clear all three for a rare script.';$('venter').disabled=wait}
-function chamber(){const v=VAULT.post;VAULT.next=false;startFight({kind:'mob',k:hexlingFor(zone(v.x,v.y),Math.random()),x:v.x,y:v.y,vault:true});msg(`Chamber ${VAULT.stage+1} of 3.`)}
+const still=()=>wantsVault(S.q);
+function openVault(v){VAULT={post:v,stage:0,hp:null,next:false};show('vault');const wait=v.cd>W.t;$('vt').textContent=still()?'The Stillframe':spotName(v);$('vd').textContent=wait?`Sealed. It opens again in ${Math.ceil((v.cd-W.t)/60)} min.`:(still()?'The counter, the forecourt, the shutter. Each is harder than the last. ':'Three chambers, each harder than the last. ')+'Your health carries over. Clear all three for a rare script.';$('venter').disabled=wait}
+function chamber(){const v=VAULT.post;VAULT.next=false;startFight({kind:'mob',k:still()?STILLFRAME[VAULT.stage]:hexlingFor(zone(v.x,v.y),Math.random()),x:v.x,y:v.y,vault:true});msg(still()?['The counter.','The forecourt.','The shutter.'][VAULT.stage]:`Chamber ${VAULT.stage+1} of 3.`)}
 $('venter').onclick=chamber;
 // ---------- Networks: a Relay Vault is also a way in to a map the Digitar explores
 let backTo=null;const networks=createNetworkView($('net'),{state:()=>S,save,show,fight:startFight,say:()=>sound('tap')});$('vnet').onclick=()=>networks.open('sluice');
 // Called after a battle inside a vault; returns the line to add to the result.
 function vaultResult(b){if(b.lost){VAULT=null;return ' The vault threw you out.'}if(VAULT.stage<2){VAULT.stage++;VAULT.hp=b.p.hp;VAULT.next=true;$('rb').textContent=`Chamber ${VAULT.stage+1}`;return ''}
- S.champ++;const k=rareRoll(Math.random());S.own[k]=(S.own[k]||0)+1;VAULT.post.cd=W.t+600;VAULT=null;return ` Vault cleared! Rare script: ${ST[k].n}.`}
+ S.champ++;told.push(...quest({t:'vault'}));const k=rareRoll(Math.random());S.own[k]=(S.own[k]||0)+1;VAULT.post.cd=W.t+600;VAULT=null;return ` Vault cleared! Rare script: ${ST[k].n}.`}
 function stepMap(dt){W.t+=dt;let go=dt*3.2;W.mv=W.path.length>0;
  VIEW.th+=ang((VIEW.compass??0)+VIEW.turn-VIEW.th)*Math.min(1,dt*8);
  if(REAL&&gps?.t){const dx=gps.t[0]-W.x,dy=gps.t[1]-W.y,d=Math.hypot(dx,dy);if(d>.02){const k=Math.min(1,dt*2.5+dt*.4/d);W.x+=dx*k;W.y+=dy*k;W.mv=true;heading(dx,dy)}else{W.x=gps.t[0];W.y=gps.t[1]}W.path=[]}
@@ -234,8 +246,8 @@ $('bMenu').onclick=()=>{const o=$('bot').classList.toggle('open');$('bMenu').set
 let atPost=null;
 function openPost(p){atPost=p;show('stop');const wait=p.cd>W.t;$('disc').classList.remove('spin');$('disc').disabled=wait;$('got').textContent=wait?`Recharging. Ready in ${Math.ceil(p.cd-W.t)} s.`:'Swipe or tap the disc to spin it.'}
 function spin(){const p=atPost;if(!p||p.cd>W.t)return;p.cd=W.t+60;$('disc').disabled=true;void $('disc').offsetWidth;$('disc').classList.add('spin');
- const got=Array.from({length:Math.random()<.25?2:1},()=>pick(Object.keys(ST).filter(k=>!CR[k])));for(const k of got)S.own[k]=(S.own[k]||0)+1;S.boost=1;S.spun++;S.news.book=1;save();sound('pickup');
- $('got').textContent=`You got ${got.map(k=>ST[k].n).join(' and ')}. Your next battle starts with extra charge.`;tip($('got').textContent)}
+ const got=Array.from({length:Math.random()<.25?2:1},()=>pick(Object.keys(ST).filter(k=>!CR[k])));for(const k of got)S.own[k]=(S.own[k]||0)+1;S.boost=1;S.spun++;S.news.book=1;const done=quest({t:'node',at:`${p.x},${p.y}`});save();sound('pickup');
+ $('got').textContent=`You got ${got.map(k=>ST[k].n).join(' and ')}. Your next battle starts with extra charge.${done.length?` ${done[0].join('. ')}`:''}`;tip($('got').textContent)}
 $('disc').onclick=spin;$('disc').addEventListener('pointerup',e=>{if(e.pointerType!='mouse')spin()});
 // ---------- AR: camera, phone orientation, look-around search
 const DEG=Math.PI/180,ang=d=>((d+540)%360+360)%360-180;
@@ -284,14 +296,15 @@ const setGps=on=>{$('bGPS').textContent='Walk with GPS: '+(on?'on':'off');$('bGP
 function setStreets(){$('bStreets').textContent='Real streets: '+(!S.streets?'off':gps||!S.place?'on':S.place.n);$('bStreets').setAttribute('aria-pressed',!!S.streets);$('osm').hidden=!REAL}
 // Kiosks and the depot sit on fixed tiles of the invented city, so they move to the nearest real street.
 // On real streets the Data Nodes stand at public landmarks, when enough are mapped.
-const HOME=KI.map(o=>[o.x,o.y,'',o.kind]),DHOME=[DEP.x,DEP.y];
+const HOME=KI.map(o=>[o.x,o.y,'','',o.kind]),DHOME=[DEP.x,DEP.y];
 function useMap(grid,x,y){REAL=grid;const marks=grid?.marks?.length>=3?grid.marks:null;
  // a landmark becomes a Relay Vault, a Workshop or a Data Node, in that order of turn
- KI.length=0;(marks||HOME).forEach(([hx,hy,name,kind],i)=>{const[a,b]=grid?nearestRoad(grid,hx,hy):[hx,hy];KI.push({kind:kind||['vault','shop','kiosk','kiosk'][i%4],x:a,y:b,cd:0,name})});
- [DEP.x,DEP.y]=grid?nearestRoad(grid,...DHOME):DHOME;
+ KI.length=0;(marks||HOME).forEach(([hx,hy,name,sort,kind],i)=>{const[a,b]=grid?nearestRoad(grid,hx,hy,true):[hx,hy];KI.push({kind:kind||['vault','shop','kiosk','kiosk'][i%4],x:a,y:b,cd:0,name,sort})});
+ [DEP.x,DEP.y]=grid?nearestRoad(grid,...DHOME,true):DHOME;
  [W.x,W.y]=grid?nearestRoad(grid,x,y):[20,20];W.path=[];W.goal=null;W.mobs=[];TR=null;for(let i=0;i<3;i++){const p=spot();if(p)spawn(p.x,p.y)}refill();setStreets();hud()}
 // The area on the map now. Areas already fetched are kept on the phone for a month, so they load at once and are not asked for twice.
-const MAPS={},AREA={key:null,c:null,busy:false,tried:0},KEPT='gridwalkers-maps',MONTH=30*864e5;
+const MAPS={},AREA={key:null,c:null,busy:false,tried:0},KEPT='gridwalkers-maps-2',MONTH=30*864e5;
+try{localStorage.removeItem('gridwalkers-maps')/* kept before safe places were known */}catch{}
 function keep(key,grid){try{const all=JSON.parse(localStorage.getItem(KEPT)||'{}');if(!grid)return all[key]&&Date.now()-all[key].at<MONTH?unpack(all[key].g):null;
   all[key]={at:Date.now(),g:pack(grid)};for(const k of Object.keys(all).sort((a,b)=>all[b].at-all[a].at).slice(12))delete all[k];localStorage.setItem(KEPT,JSON.stringify(all))}catch{}return null}
 // Only the rounded centre of an area leaves the phone, and only while real streets are on: the area you are in with GPS,
@@ -303,7 +316,7 @@ async function loadStreets(here,arrive=false){const c=snap(...here),key=c.join()
   // Hexlings you can still see stay where they are when the next piece of the map takes over
   const was=REAL&&AREA.c&&{mobs:W.mobs,at:toTile(AREA.c,c,N).map(v=>Math.round(v-(N-1)/2))};
   AREA.key=key;AREA.c=c;const at=toTile(byGps?gps.here:here,c,N);useMap(MAPS[key],...at);
-  if(was){const stay=was.mobs.map(m=>({...m,x:m.x+was.at[0],y:m.y+was.at[1]})).filter(m=>road(m.x,m.y));W.mobs=[...stay,...W.mobs.filter(m=>stay.every(o=>near(o,m)>1.5))].slice(0,9)}
+  if(was){const stay=was.mobs.map(m=>({...m,x:m.x+was.at[0],y:m.y+was.at[1]})).filter(m=>road(m.x,m.y)&&safe(m.x,m.y));W.mobs=[...stay,...W.mobs.filter(m=>stay.every(o=>near(o,m)>1.5))].slice(0,9)}
   if(byGps){gps.t=at;[W.x,W.y]=at;tip('Your streets are on the map. Stay aware of traffic.')}else if(arrive)tip(`These are the streets of ${place.n}. Tap one to walk.`);else tip('Tap a street to walk. Tap a Hexling to meet it.')}
  catch{if(gps||S.place)tip('Couldn’t fetch the map. Keeping what you have; it will try again.')}
  finally{AREA.busy=false;AREA.tried=Date.now()}}
@@ -409,7 +422,7 @@ function move(dx,dy){if(B&&!B.over)queue.push({move:[dy,B.duel?.side?dx:-dx]})}
 // The Debug Script opens the capture lock; the battle waits, then the throw carries how many rings were locked.
 function capture(){if(!B||B.over||lock.open)return;const prey=B.duel?null:B.en.find(e=>e.k&&!e.clone&&!e.held&&e.c==B.p.c&&low(e));
  if(!prey||B.p.ch<CAPTURE_COST||B.p.sure>0)return void queue.push({capture:true});/* the rules say why it cannot be thrown; after Clean Catch it needs no lock */
- held.shot=0;queue=[];lock.start((h,m)=>catchOdds(prey,h,m),hits=>queue=[{capture:true,hits}])}
+ held.shot=0;queue=[];msg('');lock.start((h,m)=>catchOdds(prey,h,m),hits=>queue=[{capture:true,hits}])}
 // How fast a battle runs: 1 is full speed. It slows both sides, the scripts and the animations alike, so the balance stays the same.
 // Duels run at full speed, because both phones have to keep the same time.
 const pace=()=>PACES[S.set.pace]||PACES.normal;
@@ -436,10 +449,11 @@ $('quit').onclick=()=>{if(!B?.duel||B.over)return;if(performance.now()>=leaving)
  leaving=0;leaveDuel();endDuel('You left the duel','Your rival wins this one. Duels do not change your scripts or Bits.')};
 // What a new level brings, so a harder fight does not come as a surprise.
 const LEVELUP={3:'Hexlings now strike whole rows and crack the ground.',5:'Hexlings now use fire, freezes and copies.',7:'Hexlings are at full strength, and a second one may join in.'};
-function finish(){const b=B;if(b.T){B=null;return endTraining(b)}const had0=Object.keys(ULT).filter(k=>earned(S,k)),k=b.m.k||'hexwall',rows=[];B=null;S.fights++;S.secs+=b.t;let t,up=false;
+let told=[];/* what the last battle did for the quests */
+function finish(){const b=B;if(b.T){B=null;return endTraining(b)}told=[];const had0=Object.keys(ULT).filter(k=>earned(S,k)),k=b.m.k||'hexwall',rows=[];B=null;S.fights++;S.secs+=b.t;let t,up=false;
  if(b.lost){t=b.left?'You left the battle':'Signal lost';rows.push([b.left?'You are back on the street':'You were knocked back to the street',b.m.vault?'':'The Hexling is still there.'])}
  else{S.wins++;if(b.m.kind=='depot'||b.m.boss)S.champ++;const L=level(),had={...S.bits};let xp=0;
-  for(const[q,c,n]of b.won){xp+=(b.m.kind=='depot'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;S.news.book=1;if(S.deck.length<DECK_MAX&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1}
+  for(const[q,c,n]of b.won){xp+=(b.m.kind=='depot'?90:20)+(c?15:0);S.bits[q]=(S.bits[q]||0)+n;if(c){S.got[q]=(S.got[q]||0)+1;S.own[q]=(S.own[q]||0)+1;S.news.book=1;if(S.deck.length<DECK_MAX&&!S.deck.includes(q))S.deck.push(q)}else S.bug[q]=(S.bug[q]||0)+1;told.push(...quest({t:'beat',k:q,debugged:!!c}))}if(b.m.kind=='depot'||b.m.boss)told.push(...quest({t:'boss'}));
   S.xp+=xp;up=level()>L;const cg=b.won.filter(w=>w[1]),ks=[...new Set(b.won.map(w=>w[0]))];t=b.won.map(w=>`${CR[w[0]].n} ${w[1]?'debugged':'deleted'}`).join(', ')+'!';
   for(const q of ks){const n=S.bits[q],c=cost(q),can=n>=c;if(can&&(had[q]||0)<c)S.news.alb=1;rows.push([`+${n-(had[q]||0)} ${CR[q].n} Bits`,can?`Enough to forge ${ST[q].n} under Crafting.`:`${n} of ${c} to forge its Script.`])}
   for(const w of cg)rows.push([`New Script: ${ST[w[0]].n}`,S.deck.includes(w[0])?'It is in your Toolkit.':'Your Toolkit is full. Swap it in under Scripts.']);
@@ -450,7 +464,7 @@ function finish(){const b=B;if(b.T){B=null;return endTraining(b)}const had0=Obje
  $('rb').textContent='Back to map';if(b.m.vault&&VAULT){const line=vaultResult(b);if(line)rows.unshift([line.trim(),''])}
  backTo=b.m.net?'net':null;if(backTo){const line=networks.finish(b);if(b.lost)rows.length=0;if(line)rows.unshift([line,'']);$('rb').textContent='Back to the network'}
  for(const u of Object.keys(ULT))if(earned(S,u)&&!had0.includes(u)){S.news.garage=1;rows.push([`New Ultima: ${ULT[u].n}`,'Fit it in the garage.'])}
- save();result(k,t,rows,{won:!b.lost,retry:b.lost&&!b.m.vault&&!b.m.net?b.m:null});if(up)sound('levelUp')}
+ rows.unshift(...told);save();result(k,t,rows,{won:!b.lost,retry:b.lost&&!b.m.vault&&!b.m.net?b.m:null});if(up)sound('levelUp')}
 // The card after a battle. rows: [what, a note, how full a bar is]. All of it is the game's own words.
 function result(k,t,rows,{won,retry=null}={}){again=retry;audio.music(won?'victory':'defeat');$('ri').src=`app/art/cut/${k}.webp`;$('ri').className='painted';$('rt').textContent=t;
  $('rp').innerHTML=rows.map(([n,d,bar])=>`<div class="won-row"><b>${n}</b>${d?`<small>${d}</small>`:''}${bar===undefined?'':`<div class="bar"><i style="width:${Math.round(bar*100)}%"></i></div>`}</div>`).join('');
@@ -566,11 +580,11 @@ function book(){$('decks').innerHTML=[0,1,2].map(i=>`<button data-slot="${i}" ar
  const total=Object.values(S.bits).reduce((a,b)=>a+b,0);$('craft').innerHTML=Object.keys(ST).filter(k=>!CR[k]).map(k=>`<button data-k="${k}" ${total<CRAFT_COST?'disabled':''}>${face(k,`. Craft for ${CRAFT_COST} Bits`)}</button>`).join('');$('ch').textContent=`Craft a script. You have ${total} Bits`}
 $('deck').onclick=e=>{const b=e.target.closest('button');if(b&&S.deck.length>DECK_MIN){S.deck.splice(S.deck.lastIndexOf(b.dataset.k),1);S.decked=1;save();book()}};
 $('own').onclick=e=>{const b=e.target.closest('button'),k=b?.dataset.k;if(k&&S.deck.length<DECK_MAX&&inDeck(k)<Math.min(COPIES,S.own[k])){S.deck.push(k);S.decked=1;save();book()}};
-$('craft').onclick=e=>{const b=e.target.closest('button');if(!b||!spendBits(S.bits,CRAFT_COST))return;const k=b.dataset.k;S.own[k]=(S.own[k]||0)+1;S.forged++;save();book();sound('forge')};
+$('craft').onclick=e=>{const b=e.target.closest('button');if(!b||!spendBits(S.bits,CRAFT_COST))return;const k=b.dataset.k;S.own[k]=(S.own[k]||0)+1;S.forged++;quest({t:'forge'});save();book();sound('forge')};
 const names=give=>give.map(k=>ST[k].n).join(', ');
 // A Workshop trades and forges. The daily Script Trader also offers the rare trade.
 function forgeList(){const total=Object.values(S.bits).reduce((a,b)=>a+b,0);$('forge').innerHTML=Object.keys(ST).map(k=>{const mine=CR[k],price=mine?cost(k):CRAFT_COST,have=mine?S.bits[k]||0:total;return`<button data-k="${k}" ${have<price?'disabled':''}>${face(k,`. Forge for ${price} ${mine?CR[k].n+' ':''}Bits (you have ${have})`)}</button>`}).join('')}
-$('forge').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(CR[k]){if((S.bits[k]||0)<cost(k))return;S.bits[k]-=cost(k)}else if(!spendBits(S.bits,CRAFT_COST))return;S.own[k]=(S.own[k]||0)+1;S.forged++;save();tradeSheet();$('tr').textContent=`Forged ${ST[k].n}.`;sound('forge')};
+$('forge').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(CR[k]){if((S.bits[k]||0)<cost(k))return;S.bits[k]-=cost(k)}else if(!spendBits(S.bits,CRAFT_COST))return;S.own[k]=(S.own[k]||0)+1;S.forged++;quest({t:'forge'});save();tradeSheet();$('tr').textContent=`Forged ${ST[k].n}.`;sound('forge')};
 function tradeSheet(){$('th').textContent=SHOP?'Workshop':'Script Trader';$('trg').hidden=$('trare').hidden=SHOP;$('fh').hidden=$('forge').hidden=!SHOP;if(SHOP)forgeList();const give=tradeOffer(S.own,S.deck),rare=tradeOffer(S.own,S.deck,RARE_SIZE);$('tg').textContent=give?`Give ${names(give)} for one random script.`:`You need ${TRADE_SIZE} spare scripts. Spares are copies beyond the one in your toolkit.`;$('tgo').disabled=!give;
  $('trg').textContent=rare?`Or give ${names(rare)} for a rare Hexling script.`:`A rare Hexling script costs ${RARE_SIZE} spares.`;$('trare').disabled=!rare}
 function trade(size,draw){const give=tradeOffer(S.own,S.deck,size);if(!give)return;for(const k of give)S.own[k]--;const k=draw(Math.random());S.own[k]=(S.own[k]||0)+1;save();tradeSheet();$('tr').textContent=`You rolled: ${ST[k].n}.`;sound('pickup')}
@@ -578,12 +592,18 @@ $('tgo').onclick=()=>trade(TRADE_SIZE,roll);$('trare').onclick=()=>trade(RARE_SI
 function album(){$('nums').innerHTML=[[S.fights,'battles'],[S.fights?Math.round(S.secs/S.fights)+' s':'0 s','average battle'],[Object.values(S.got).reduce((a,b)=>a+b,0),'caught'],[Math.round(S.m)+' m','walked']].map(([a,b])=>`<div><div class="big">${a}</div>${b}</div>`).join('');
  $('beasts').innerHTML=Object.keys(CR).map(k=>`<div class="beast ${S.seen[k]?'':'no'}" data-of="${k}"><img ${S.seen[k]?`class="painted" src="${painted(k)}"`:`class="painted" src="app/art/cut/${k}.webp"`} alt=""><b>${S.seen[k]?CR[k].n:'Not met yet'}</b><small>${S.seen[k]?CR[k].d+` Debugged ${S.bug[k]||0}, caught ${S.got[k]||0}.`:'Keep walking to find it.'}</small>${S.seen[k]?`<div class="bar"><i style="width:${Math.min(100,(S.bits[k]||0)/cost(k)*100)}%"></i></div><small><b>${S.bits[k]||0} of ${cost(k)} Bits</b><br>${ST[k].n}${S.own[k]?`, level ${lvl(k)}, ${S.own[k]} script${S.own[k]>1?'s':''}`:''}: ${desc(k)}.</small><button class="go" data-k="${k}" data-a="forge" ${(S.bits[k]||0)<cost(k)?'disabled':''}>${S.own[k]?'Forge another':'Forge script'}<br><small>${cost(k)} Bits</small></button>${S.own[k]?lvl(k)>=MAXLV?'<small><b>Top level reached</b></small>':`<button class="go up" data-k="${k}" data-a="up" ${(S.bits[k]||0)<upc(k)?'disabled':''}>Upgrade to level ${lvl(k)+1}<br><small>${upc(k)} Bits, ${pw(k,+ST[k].d.match(/\d+(?= damage)/)[0],lvl(k)+1)} damage</small></button>`:''}`:''}</div>`).join('')}
 $('beasts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,up=b.dataset.a=='up',c=up?upc(k):cost(k);if((S.bits[k]||0)<c||up&&(!S.own[k]||lvl(k)>=MAXLV))return;S.bits[k]-=c;let t;
- if(up){S.lv[k]=lvl(k)+1;t=`${ST[k].n} is now level ${lvl(k)}: ${desc(k)}.`}else{S.own[k]=(S.own[k]||0)+1;S.forged++;t=`Forged ${ST[k].n}! `;if(S.deck.includes(k))t+='Add the extra copy in Scripts, or trade it.';else if(S.deck.length<DECK_MAX){S.deck.push(k);t+='It’s in your toolkit.'}else t+='Open Scripts and remove one to make room for it.'}
+ if(up){S.lv[k]=lvl(k)+1;t=`${ST[k].n} is now level ${lvl(k)}: ${desc(k)}.`}else{S.own[k]=(S.own[k]||0)+1;S.forged++;quest({t:'forge'});t=`Forged ${ST[k].n}! `;if(S.deck.includes(k))t+='Add the extra copy in Scripts, or trade it.';else if(S.deck.length<DECK_MAX){S.deck.push(k);t+='It’s in your toolkit.'}else t+='Open Scripts and remove one to make room for it.'}
  save();album();sound(up?'levelUp':'forge');$('cm').textContent=t;$('cm').scrollIntoView({block:'center'})};
 $('bBook').onclick=()=>show('book');$('bAlb').onclick=()=>show('alb');$('bSnd').onclick=()=>{S.snd=S.snd?0:1;audio.setEnabled(!!S.snd);save();hud();sound('tap')};
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>{sound('back');show(S.hero?'map':'hero')});
 // ---------- Help, places and settings
-$('bGuide').onclick=$('goal').onclick=()=>show('guide');$('bPlaces').onclick=()=>show('places');$('bOpts').onclick=()=>show('opts');
+$('bGuide').onclick=()=>show('guide');$('goal').onclick=()=>show(ahead);$('bQuest').onclick=()=>show('journal');
+const journal=createJournal($('jr'),{state:()=>S,save,today,say:sound,began:lure,
+ reward({bits,script:k,part,stamp,title,energy}){const out=[];if(stamp)out.push(`Stamp: ${STAMPS[stamp]}`);if(title)out.push(`Title: ${title}`);if(k){S.own[k]=(S.own[k]||0)+1;S.news.book=1;out.push(`Script: ${ST[k].n}`)}
+  const slot=part&&nextPart(S.ownP,part,Math.random());if(slot){(S.ownP[part]??=[]).push(slot);S.news.garage=1;out.push(`Digitar part: ${partName(part,slot)}`)}else if(part)bits??=[part,25];/* has them all */
+  if(bits){S.bits[bits[0]]=(S.bits[bits[0]]||0)+bits[1];out.push(`+${bits[1]} ${CR[bits[0]].n} Bits`)}if(energy){S.energy=100;out.push('Grid Energy is full')}return out},
+ go(need,stamps){if(need.t=='stamps')return stamps();if(need.t=='forge')return show('alb');show('map');if(need.t=='walk')return tip('Tap streets to walk, or turn on GPS in the Menu.');
+  if(need.k)lure();const m=need.k?targets().filter(m=>m.kind=='mob'&&m.k==need.k).sort((a,b)=>near(a)-near(b))[0]:closest({beat:'mob',node:'kiosk',shop:'shop',boss:'depot',vault:'vault'}[need.t]);if(m)choose(m,m.x,m.y);else tip('None in reach right now. Walk a little and look again.')}});$('bPlaces').onclick=()=>show('places');$('bOpts').onclick=()=>show('opts');
 $('bExplain').onclick=()=>{S.set.explain=S.set.explain?0:1;save();hud();if(S.set.explain)explain.show(WELCOME);else{explain.hide();tip('Explanations are off.')}};
 $('train').onclick=startTraining;
 $('chapters').innerHTML=CHAPTERS.map(([n,list])=>`<details><summary>${n}</summary><ul>${list.map(t=>`<li>${t}</li>`).join('')}</ul></details>`).join('');
@@ -621,7 +641,7 @@ let hum=0,stride=0;function feet(dt){// the blaster's charge loop, after a tap h
 let last=0;function frame(n){requestAnimationFrame(frame);/* first, so one bad frame cannot stop the game */const dt=Math.min(.05,(n-last)/1000||0);last=n;feet(dt);if(scr=='map'){coach('hi');stepMap(dt);if(scr=='map')drawMap()}else if(scr=='ar'&&E){stepAR(dt);if(E)drawAR()}else if(scr=='fight'&&B){const wait=phoneUpright.matches&&!upright;$('turn').hidden=!wait||!!B.duel;if(B.duel)stepDuel(dt);else if(wait||paused||coach('fight')){held.shot=0;if(!lock.open)queue=[]}else if(lock.open){held.shot=0;lock.step(dt)}else stepFight(dt*pace());if(B)drawFight()}else if(scr=='hero'||scr=='garage')preview(n)}
 audio.setEnabled(!!S.snd);audio.music('map');applySettings();loadPlace();
 refill();hud();if(!S.hero)show('hero');requestAnimationFrame(frame);
-window.gridwalkers={heroLevel,lock,VIEW,get deep(){return deep},get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,startTraining,hold,get paused(){return paused},get REAL(){return REAL},lesson:()=>B?.T&&lesson(B.T).id,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
+window.gridwalkers={show,heroLevel,lock,VIEW,get deep(){return deep},get B(){return B},get S(){return S},W,screenOf,held,play,move,capture,walkTo,walked,startFight,startTraining,hold,get paused(){return paused},get REAL(){return REAL},lesson:()=>B?.T&&lesson(B.T).id,DEP,low,look,get E(){return E},get gps(){return gps},get D(){return D}};
 }
 // A Hexling without a portrait yet shows its drawn figure instead of a broken picture.
 addEventListener('error',e=>{const i=e.target,k=i.tagName=='IMG'&&i.getAttribute('src').match(/^app\/art\/(?:cut\/)?(\w+)\.webp$/)?.[1];if(k){i.className='';i.src=icon(k)}},true);

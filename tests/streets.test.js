@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TILE_M, snap, toTile, query, buildStreets, zoneAt, nearestRoad } from '../core/streets.js';
+import { TILE_M, snap, toTile, query, buildStreets, zoneAt, safeAt, nearestRoad, pack, unpack } from '../core/streets.js';
 
 const n = 41, centre = [-33.9, 18.6];
 // a point `east`, `north` metres from the centre
@@ -56,4 +56,36 @@ test('public landmarks become waypoints, spaced apart, named ones first', () => 
 test('too few streets gives no map', () => {
   assert.equal(buildStreets([], centre, n), null);
   assert.equal(buildStreets([way({ highway: 'path' }, [0, 0], [2 * TILE_M, 0])], centre, n), null);
+});
+
+test('nothing may appear at or right beside schools, graves, hospitals and railways', () => {
+  const box = (e, n, r) => [[e - r, n - r], [e + r, n - r], [e + r, n + r], [e - r, n + r], [e - r, n - r]];
+  const g = buildStreets([...town, way({ amenity: 'school', name: 'A school' }, ...box(200, 0, 50)), way({ railway: 'rail' }, [-200, -400], [-200, 400]),
+    { type: 'node', tags: { amenity: 'clinic' }, ...at(0, -200) }, { type: 'node', tags: { historic: 'memorial', name: 'In the school yard' }, ...at(200, 0) }], centre, n);
+  for (const [e, north] of [[200, 0], [260, 0], [-200, 0], [-180, 0], [0, -200]]) { assert.ok(has(g.road, e, north), 'still a street to walk'); assert.ok(!safeAt(g, ...tile(e, north)), `${e}, ${north}`); }
+  for (const [e, north] of [[100, 0], [-300, 0], [0, 100]]) assert.ok(safeAt(g, ...tile(e, north)));
+  assert.deepEqual(g.marks, []);
+  const [x, y] = nearestRoad(g, ...tile(200, 0), true);
+  assert.ok(safeAt(g, x, y) && g.road[y * n + x]);
+  assert.match(query(centre, n), /school[^;]*hospital/);
+});
+
+test('a park or lake made of several outlines is filled, with its holes left out', () => {
+  const part = (role, ...pts) => ({ type: 'way', role, geometry: pts.map(p => at(...p)) });
+  const lake = { type: 'relation', tags: { natural: 'water' }, members: [part('outer', [-300, -300], [-100, -300], [-100, -100]), part('outer', [-100, -100], [-300, -100], [-300, -300]),
+    part('inner', [-240, -240], [-160, -240], [-160, -160], [-240, -160], [-240, -240])] };
+  const g = buildStreets([...town, lake], centre, n);
+  assert.ok(has(g.water, -280, -200) && has(g.water, -120, -200));
+  assert.ok(!has(g.water, -200, -200), 'the island');
+  assert.ok(!has(g.water, 0, -200), 'outside');
+  const torn = { ...lake, members: lake.members.slice(1) };
+  assert.ok(!has(buildStreets([...town, torn], centre, n).water, 0, -200), 'a missing piece does not flood the map');
+});
+
+test('landmarks know what they are, also when mapped as a building, and a kept map remembers everything', () => {
+  const g = buildStreets([...town, way({ building: 'yes', amenity: 'library', name: 'Town Library' }, [100, 20], [140, 20], [140, 60], [100, 60], [100, 20]),
+    { type: 'node', tags: { tourism: 'viewpoint' }, ...at(-300, 0) }, { type: 'node', tags: { historic: 'tomb', name: 'A grave' }, ...at(0, 200) }, way({ amenity: 'school' }, [300, 0], [340, 0], [340, 40], [300, 0])], centre, n);
+  assert.deepEqual(g.marks.map(m => m.slice(2)), [['Town Library', 'library'], ['', 'viewpoint']]);
+  assert.ok(!has(g.park, 120, 40), 'a building is not a park');
+  assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(g)))), g);
 });

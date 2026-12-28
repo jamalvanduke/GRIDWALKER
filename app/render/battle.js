@@ -693,7 +693,7 @@ export function paintHud(c, B, w, h, { calm, heads, bar }) {
   you(c, B.p, B.t, mine); if (!B.over) ramBar(c, B.p, bar, B.t, calm);
   const big = B.fx.findLast(f => f.ult);
   if (big && !B.over) shout(c, big.ult.toUpperCase() + '!', w / 2, mid, Math.min(44, w * .1), Math.max(0, Math.min(1, big.t * 8, (1.3 - big.t) * 5)), '#fff', big.col);
-  if (B.t < 1.1) shout(c, 'JACK IN!', w / 2, mid, Math.min(54, w * .11), Math.min(1, B.t * 6, (1.1 - B.t) * 6), '#fff', '#7fdcff');
+  if (B.t < .6) shout(c, 'JACK IN!', w / 2, mid, Math.min(46, w * .1), Math.min(1, B.t * 9, (.6 - B.t) * 9), '#fff', '#7fdcff'); // gone before the first warning
   if (B.over) {
     const got = B.won?.at(-1)?.[1]; B.overAt ??= B.t + (got ? .9 : .5);
     document.getElementById('res')?.classList.toggle('won', !B.lost);

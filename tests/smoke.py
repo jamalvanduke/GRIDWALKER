@@ -229,6 +229,34 @@ PUPIL = """()=>{const G=gridwalkers;let n=0;window.seen=[];const t=setInterval((
   if(L=='script'&&n%9==0)G.play(0);if(L=='combo'&&level()&&n%8==0)G.play(p.folder.indexOf(e.st>0?'lamp':'puddle'));if(L=='part')document.querySelector('#pArm').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(L=='ultima')document.querySelector('#ult').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(L=='debug'&&level()&&n%8==0)G.capture()},60)}"""
 
 @scene
+def journal():
+    # The story: taken on, played, finished; then a side quest, a note, a quiet sit and the stamp book
+    cx, pg = new("""if(!localStorage.gridwalkers)localStorage.gridwalkers='{"v":1,"hero":{"name":"Wren","model":"lin"},"wins":3,"trained":1}'""")
+    assert "First Signal" in pg.inner_text("#goal"); pg.click("#goal"); pg.wait_for_selector("#journal.on")
+    assert "Every place has a signal" in pg.inner_text("#jr"); pg.click("#jr [data-do=start]")
+    assert pg.evaluate("gridwalkers.W.mobs.some(m=>m.k=='hexecho')"), "the Hexling it asks for is near"
+    pg.click("#jr [data-do=go] >> nth=1"); pg.wait_for_selector("#map.on"); assert "Walk 40 m" in pg.inner_text("#goal")
+    pg.evaluate("()=>{const m=gridwalkers.W;m.mobs=[];gridwalkers.walkTo(m.x+4,m.y)}"); pg.wait_for_function("gridwalkers.S.q.open.p?.c[0]>=40")
+    pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexecho',x:22,y:20})"); pg.wait_for_function("gridwalkers.B"); win(pg)
+    pg.wait_for_selector("#res.on"); assert "Finish it in your Journal" in pg.inner_text("#rp"); pg.click("#rb"); pg.wait_for_selector("#map.on")
+    assert "READY" in pg.inner_text("#goal"); had = pg.evaluate("gridwalkers.S.bits.hexecho"); pg.click("#goal"); pg.click("#jr [data-do=finish]")
+    assert "+10 Hex-Echo Bits" in pg.inner_text("#jr") and pg.evaluate("gridwalkers.S.bits.hexecho") == had + 10
+    pg.click("#jr [data-do=on]"); assert "I’m Kai" in pg.inner_text("#jr")  # the couriers you did not pick are the crew
+    # a side quest by its easy way, which the landmark kind also counts for
+    pg.click("#jr [data-tab=side]"); pg.click("#jr summary >> nth=1"); pg.click("#jr [data-id=s2][data-do=start]"); pg.click("#jr [data-do=tick]"); pg.click("#jr [data-do=go]")
+    pg.evaluate("gridwalkers.S.q.main=12"); pg.evaluate("gridwalkers.show('journal')"); pg.click("#jr [data-tab=side]")
+    pg.click("#jr summary:has-text('Market Morning')"); pg.click("#jr [data-id=s7][data-do=start]"); pg.fill("#jr textarea", "figs <b>bread</b>"); pg.click("#jr [data-do=note]")
+    pg.click("#jr [data-do=finish]"); assert "Overclock" in pg.inner_text("#jr"); pg.click("#jr [data-do=on]")
+    pg.click("#jr summary:has-text('Quiet Visitor')"); pg.click("#jr [data-id=s15][data-do=start]"); pg.click("#jr [data-do=wait]"); assert pg.inner_text("#jr output") in ("5:00", "4:59")
+    pg.evaluate("gridwalkers.S.q.open.s15.c[0]-=3e5"); pg.wait_for_selector("#jr [data-id=s15][data-do=finish]"); pg.click("#jr [data-id=s15][data-do=finish]"); assert "Listened" in pg.inner_text("#jr")
+    pg.click("#jr [data-tab=stamps]"); assert "figs <b>bread</b>" in pg.inner_text("#jr") and pg.locator("#jr .stamp.got").count() == 1
+    pg.reload(); pg.wait_for_selector("#map.on"); assert pg.evaluate("[gridwalkers.S.q.stamps.quiet,gridwalkers.S.q.done.s7]") == [1, 1]
+    # the last vault holds the Stillframe's three rooms
+    pg.evaluate("gridwalkers.S.q.main=11"); pg.evaluate("gridwalkers.show('journal')"); pg.click("#jr [data-do=start]"); pg.click("#jr [data-do=tick]"); pg.click("#jr [data-do=go]")
+    pg.wait_for_selector("#vault.on", timeout=30000); assert "Stillframe" in pg.inner_text("#vt"); pg.click("#venter"); pg.wait_for_function("gridwalkers.B?.en[0]?.k=='hexchrono'")
+    cx.close(); print("ok  journal, story, side quests, stamps")
+
+@scene
 def training():
     # A new player accepts Dee's offer, plays all nine lessons and gets a gift; a first step is ticked off
     cx, pg = new(None, (844, 390)); pg.wait_for_selector("#hero.on"); pg.click("#heroDone"); pg.wait_for_selector("#coach:not([hidden])"); assert "Dee" in pg.inner_text("#coachP")

@@ -25,16 +25,16 @@ const G = o => pose(GUARD, o), from = (b, o) => pose(b, o);
 const E = { s: x => x * x * (3 - 2 * x), o: x => 1 - (1 - x) ** 3, i: x => x * x * x, l: x => x, b: x => { const c = 1.9; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; } };
 const clip = (keys, o = {}) => ({ keys, end: keys.at(-1)[0], hold: false, blend: .1, ...o });
 
-const pushF = G({ p: [.10, .79, 0], pr: [-.42, .26, .04], s: [.06, .16, 0], c: [.05, .14, 0], h: [-.18, .10, 0], lh: [.34, -.26, -.06], le: [-.5, -.8, -.3], lw: [0, 0, .2, .9], rh: [-.10, -.38, .16], re: [-.9, -.2, .5], rw: [0, 0, 0, 1.2] });
+const pushF = G({ p: [.10, .74, 0], pr: [-.42, .26, .04], s: [.06, .16, 0], c: [.05, .14, 0], h: [-.18, .10, 0], lh: [.34, -.26, -.06], le: [-.5, -.8, -.3], lw: [0, 0, .2, .9], rh: [-.10, -.38, .16], re: [-.9, -.2, .5], rw: [0, 0, 0, 1.2] });
 const flyF = G({ p: [.12, .84, 0], pr: [-.35, .34, .02], s: [0, .20, 0], c: [-.08, .16, 0], h: [-.12, .06, 0], lh: [.42, -.10, -.04], le: [-.3, -.85, -.4], lw: [-.2, 0, .4, .5], rh: [-.30, -.30, .16], re: [-.9, .1, .5], rw: [0, 0, 0, 1.2] });
-const landF = G({ p: [.03, .765, .01], pr: [-.66, .16, 0], s: [.08, .16, 0], c: [.14, .14, 0], h: [-.26, .12, 0], lh: [.40, -.18, .04], rh: [.12, -.24, .02] });
+const landF = G({ p: [.03, .72, .01], pr: [-.66, .16, 0], s: [.08, .16, 0], c: [.14, .14, 0], h: [-.26, .12, 0], lh: [.40, -.18, .04], rh: [.12, -.24, .02] });
 const pushB = G({ p: [-.12, .79, .02], pr: [-.80, -.05, 0], s: [.1, .0, 0], c: [.16, .10, 0], lh: [.44, -.02, .0], rh: [.24, -.05, -.04], h: [-.30, .1, 0] });
 const flyB = G({ p: [-.14, .88, .02], pr: [-.86, -.20, 0], s: [.1, -.04, 0], c: [.2, .14, 0], lh: [.46, .03, -.06], le: [-.1, -.7, -.7], rh: [.26, -.04, .02], re: [-.3, -.5, .8], h: [-.28, .06, 0] });
 const landB = G({ p: [-.05, .755, .02], pr: [-.76, .16, 0], s: [.1, .16, 0], c: [.16, .16, 0], h: [-.3, .14, 0], lh: [.42, -.16, .02] });
 const slide = m => { // to the right (towards the camera) for m = 1
-  const push = G({ p: [.02, .78, .10 * m], pr: [-.72 - .28 * m, .12, .18 * m], s: [.08, .10, .10 * m], c: [.14, .12, .08 * m], h: [-.28 - .15 * m, .08, .04 * m], lh: [.34, -.14, .12 * m], rh: [.20, -.22, .02 + .08 * m] });
-  const fly = G({ p: [.02, .86, .14 * m], pr: [-.72 - .36 * m, .10, .30 * m], s: [.06, .10, .14 * m], c: [.12, .10, .10 * m], h: [-.28 - .22 * m, .06, .08 * m], lh: [.38, -.06, -.14 * m], le: [-.2, -.6, -.7], rh: [.16, -.20, .14], re: [-.4, -.4, .8] });
-  const land = G({ p: [0, .76, .05 * m], pr: [-.72, .14, -.05 * m], s: [.1, .14, -.06 * m], c: [.16, .14, -.04 * m], h: [-.3, .12, 0], lh: [.40, -.17, .04] });
+  const push = G({ p: [.02, .725, .10 * m], pr: [-.72 - .28 * m, .12, .18 * m], s: [.08, .10, .10 * m], c: [.14, .12, .08 * m], h: [-.28 - .15 * m, .08, .04 * m], lh: [.34, -.14, .12 * m], rh: [.20, -.22, .02 + .08 * m] });
+  const fly = G({ p: [.02, .91, .14 * m], pr: [-.72 - .36 * m, .10, .30 * m], s: [.06, .10, .14 * m], c: [.12, .10, .10 * m], h: [-.28 - .22 * m, .06, .08 * m], lh: [.38, -.06, -.14 * m], le: [-.2, -.6, -.7], rh: [.16, -.20, .14], re: [-.4, -.4, .8] });
+  const land = G({ p: [0, .70, .05 * m], pr: [-.72, .14, -.05 * m], s: [.1, .14, -.06 * m], c: [.16, .14, -.04 * m], h: [-.3, .12, 0], lh: [.40, -.17, .04] });
   return clip([[0, push], [.09, push, 'o'], [.19, fly, 's'], [.31, land, 's'], [.54, GUARD, 's']], { blend: .07 });
 };
 const TUCK = G({ p: [0, .50, 0], pr: [-.25, .75, 0], s: [.05, .5, 0], c: [.05, .55, 0], h: [-.2, 1.7, 0], lf: [.10, .22, -.10, 0, .5], rf: [.02, .20, .13, 0, .5], lh: [.26, -.34, .08], le: [-.4, -.3, -.8], lw: [.3, 0, .2, 1], rh: [.26, -.34, -.08], re: [-.4, -.3, .8], rw: [.3, 0, .2, 1.2] });
@@ -166,7 +166,7 @@ export function createMover(bones, calm, { rest, len, frame = 'runner' }) {
   function act(name, o = {}) {
     if (up.name == 'defeat' || (up.name == 'win' && name != 'defeat')) return;
     if (name == 'shoot') {
-      const big = o.level || 0; shotAge = -.10 * big; if (big) { pend = big; pendAt = up.name == 'shoot' ? 0 : .075; } else { kick.v += 40; shove.v += .55; heave.v -= 1.5; }
+      const big = o.level || 0; shotAge = -.10 * big; if (big) { pend = big; pendAt = up.name == 'shoot' ? 0 : .075; } else { kick.v += 58; shove.v += .9; heave.v -= 2.6; }
       if (up.name == 'shoot') return;
       if ((up.name == 'hurt' && up.t < .27) || (up.name == 'throw' && up.t < up.clip.free) || (up.name == 'cast' && up.t < up.clip.free)) return;
       layer(up, 'shoot'); if (!stepping()) layer(low, 'shoot');
@@ -253,7 +253,7 @@ export function createMover(bones, calm, { rest, len, frame = 'runner' }) {
       P[1] += y; [AT.rf, AT.lf].forEach((o, i) => { for (let k = 0; k < 5; k++) P[o + k] += (dang[i][k] + (k == 1 ? y : k == 0 ? -(vel.x - lx) * .02 - vel.x * .03 : 0) - P[o + k]) * .88 * hov; });
     }
     // on its toes: weight rocking between the feet, hips springing, lead hand circling
-    if (up.name == 'idle' && low.name == 'idle' && !style.hover) { const q = quiet * (1 - tired * .7), a = clock * 5.2 * (style.rate || 1); P[0] += Math.sin(a * .5) * .034 * q; P[1] += (Math.abs(Math.sin(a * .5)) - .6) * .036 * q; P[4] += Math.sin(a * .5 + .8) * .06 * q; P[AT.s + 1] += Math.sin(a * .5 - .4) * .05 * q; P[AT.lh] += Math.sin(a) * .030 * q; P[AT.lh + 1] += Math.cos(a) * .030 * q; P[AT.rh] -= Math.sin(a) * .018 * q; P[AT.rh + 1] -= Math.cos(a - .6) * .024 * q; }
+    if (up.name == 'idle' && low.name == 'idle' && !style.hover) { const q = 1.5 * quiet * (1 - tired * .7), a = clock * 5.2 * (style.rate || 1); P[0] += Math.sin(a * .5) * .034 * q; P[1] += (Math.abs(Math.sin(a * .5)) - .6) * .036 * q; P[4] += Math.sin(a * .5 + .8) * .06 * q; P[AT.s + 1] += Math.sin(a * .5 - .4) * .05 * q; P[AT.lh] += Math.sin(a) * .030 * q; P[AT.lh + 1] += Math.cos(a) * .030 * q; P[AT.rh] -= Math.sin(a) * .018 * q; P[AT.rh + 1] -= Math.cos(a - .6) * .024 * q; }
     const px = P[0] + sway * .012 * quiet * slow + blow * .08 - push * .012, py = P[1] + br * .0065 * quiet - tired * .03 - dip, pz = P[2] + Math.sin(clock * .83 + 1) * .008 * quiet * slow;
     const dx = Math.max(-.16, Math.min(.16, (vel.x - lx) * .02)), dz = Math.max(-.16, Math.min(.16, (vel.z - lz) * .02)); // drag of the loose parts
     ypr(qp, P[3] + sway * .02 * quiet, P[4] + tired * .06, P[5] + limp * .06 + (style.stomp ? sway * .03 * quiet : 0));
