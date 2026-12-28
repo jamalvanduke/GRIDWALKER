@@ -130,7 +130,7 @@ export function createFx(world) {
     // `id` is whose hand it streams from; without one it stays where it was drawn
     beam(p, s, c, hue, height, id) {
       const z = Z(c), end = s * 4.3;
-      if (id !== undefined) beams.push({ id, s, c, hue, height, end, t: 0, seed: Math.random() * 40, lit: false }); // the flash waits until the hand is up
+      if (id !== undefined) beams.push({ id, s, c, hue, height, end, t: .04, seed: Math.random() * 40, lit: false }); // the flash waits until the hand is up
       else { muzzle(p, hue, 1, s); at((p.x + end) / 2, p.y, (p.z + z) / 2, b_); decal(SHAPE.beam, b_, [(end - p.x) / 2, 0, (z - p.z) / 2], [0, height, 0], hue, { life: .5, gain: 1.35 }); }
       for (let i = 0; i < 3; i++) { at(s * (1 + i), .04, z, b_); decal(SHAPE.floor, b_, [1.6, 0, 0], [0, 0, .7], hue, { life: .5, gain: 1.05 }); } for (let i = 0; i < 26; i++) spark(p.x + (end - p.x) * Math.random(), p.y + rnd(.15), z + rnd(.1), s * 3, rnd(1.5), rnd(.6), i % 3 ? hue : WHITE, { life: .3 + Math.random() * .5, size: .022, g: 2 }); },
     dart(p, s) { muzzle(p, HUE.dart, .5, s); },
@@ -371,7 +371,7 @@ export function createFx(world) {
       follow(B, dt); lasting(B, dt); pools.holes.value.set(tiles.broken);
       // a beam streams from the hand that fired it, level, wherever the recoil carries that hand
       beams = beams.filter(b => (b.t += dt) < .5);
-      for (const b of beams) { const p = point(b.id, 'hand', b.c, 1, 1), z = Z(b.c), x = p.x + b.s * .06; if (!b.lit && b.t > .06) { b.lit = true; muzzle(p.clone(), b.hue, 1, b.s); } at((x + b.end) / 2, p.y, (p.z + z) / 2, b_); hold(SHAPE.beam, b_, [(b.end - x) / 2, 0, (z - p.z) / 2], [0, b.height, 0], b.hue, b.t / .5, 1.35, b.seed); }
+      for (const b of beams) { const p = point(b.id, 'hand', b.c, 1, 1), z = Z(b.c), x = p.x + b.s * .06; if (!b.lit && b.t > .16) { b.lit = true; muzzle(p.clone(), b.hue, 1, b.s); } at((x + b.end) / 2, p.y, (p.z + z) / 2, b_); hold(SHAPE.beam, b_, [(b.end - x) / 2, 0, (z - p.z) / 2], [0, b.height, 0], b.hue, b.t / .5, 1.35, b.seed); }
       for (let i = charges.length - 1; i >= 0; i--) { const q = charges[i]; q.t -= dt; if (q.t <= 0) charges.splice(i, 1); else gather(point(q.id, 'hand', q.c, q.r, 1), q.hue, 1 - q.t / (q.time || .17), dt * 3, q.time ? 1.3 : .6); }
       if (capture.running) capture.update(dt, point(0, 'hand', B.p.c, B.p.r, 1.1), floor);
       tiles.update(B, dt); props.flush(dt); pools.flush();

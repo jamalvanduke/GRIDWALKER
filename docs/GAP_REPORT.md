@@ -1,49 +1,72 @@
 # Gap report: the game against The Bar
 
-27 December 2026, second round. Compares the game with [BAR.md](BAR.md).
+28 December 2026. Compares the game with [BAR.md](BAR.md). "Built" means it passes the automatic tests on a desktop computer. Nothing here has been tried on a real phone outdoors.
 
-## Gaps found at the start of this round
+## Gaps found at the start of this round, and what was done
 
-| The Bar | State | Gap | Plan |
+| The Bar | Gap | Now |
+|---|---|---|
+| Main story and quests | Written, but not in the game | Built: season one (twelve quests), thirteen side quests and a stamp book, in a new Journal |
+| Safe places only | Hexlings could appear at a school or a hospital | Built: on real streets nothing appears in or beside places on the keep-out list |
+| Landmarks have a kind | A landmark was only a name | Built: eight kinds, read from the map |
+| Real surroundings set the Hexlings | Large lakes, large parks and the coast were not read | Built |
+| Graphics match the trailer | Nine of thirteen criteria trailed by more than 1 point | Closer, not met: see below |
+| Works on a poor connection | If one file did not arrive, the player got a dead screen | Built: a short message and a "Try again" button |
+
+## Graphics, by blind review
+
+Reviewers scored the trailer and the game out of 10 without being told which was which. Each round had a new reviewer, and the game was improved between rounds. A criterion passes when the game trails by 1 point or less.
+
+| Round | Game | Trailer | Gap | Criteria that trail by more than 1 |
+|---|---|---|---|---|
+| 1 | 6.0 | 7.4 | 1.4 | 9 of 13 |
+| 2 | 6.3 | 7.5 | 1.2 | 7 |
+| 3 | 6.7 | 7.4 | 0.7 | 4 |
+| 4 | 6.6 | 7.3 | 0.7 | 7 |
+| 5 | 6.8 | 7.0 | 0.1 | 5 |
+
+Read these with care. Reviewers differ by a point or more on a single criterion, so the trend says more than any one score. In round 5 the trailer also lost points for things it hardly shows, such as a full capture and the player's health. The averages are rounded; the gap was worked out before rounding.
+
+Round 5 in full:
+
+| Criterion | Game | Trailer | Result |
 |---|---|---|---|
-| Real-world, GPS-based overworld | GPS moves you over an invented city | No real streets | Optional real streets from OpenStreetMap |
-| Biome spawns from real surroundings | Zones come from the invented city | Water and parks near you change nothing | Take zones from the same map data |
-| Trade duplicates for random **or rare** rolls | 3 spares buy 1 random script | No way to aim for a rare script | A second trade that always gives a Hexling script |
-| Art direction: painted anime (added later) | Hexlings, backgrounds and two courier hairstyles painted | Two hairstyles and the robot | Paint and cut them |
+| Character rendering | 6.5 | 8.5 | Trails |
+| Enemy rendering | 7 | 8.5 | Trails |
+| Character animation | 5.5 | 7 | Trails |
+| Enemy animation | 6.5 | 7 | Passes |
+| Arena and depth | 6.5 | 8 | Trails |
+| Grid | 8.5 | 6 | Ahead |
+| Lighting and contrast | 7 | 8 | Passes |
+| Attacks and impacts | 7.5 | 7 | Ahead |
+| Tile effects | 7 | 7.5 | Passes |
+| Capture | 8 | 4.5 | Ahead |
+| Pacing | 6 | 7 | Passes |
+| On-screen controls and readouts | 7 | 4 | Ahead |
+| Camera and framing | 6 | 7.5 | Trails |
 
-## Already met
+What is left is not a matter of settings:
 
-Travel rewards, the daily target and Script Trader, the boot-in transition, flat landscape battles with movement left and attacks right, movement cooldown, scripts from a real-time energy bar, the Debug Script, scripts from exploring, crafting and the trader, toolkit size with copy limits, predicted duels with server correction, the courier creator and the four-part robot.
+- **The Digitar's model:** separate fingers, and wear and seams that follow the edges of each plate. It needs a more detailed model with painted textures.
+- **Steps:** a step is one stance that slides, with an afterimage. It needs new poses: push off, pass, land.
+- **Hexling surfaces:** the fox's fur and the boar's bricks need finer textures.
+- **The room:** lit props at the sides, between the grid and the screens.
+- **Size on screen:** the controls take about a quarter of the height, so the fighters stay smaller than in a trailer that has none.
 
-## After this round
+## Still open
 
-- **Real streets:** the "Real streets" screen draws the map from OpenStreetMap, where you are with GPS or in any town you pick or search for without it. It says what is sent before you choose, rounds positions to about 200 m, and credits OpenStreetMap. Busy roads, private ways and pavements are left out.
-- **Zones:** with real streets on, mapped water, parks and junctions set which Hexlings appear and how many.
-- **Rare trade:** 5 spare scripts always give a Hexling script.
+| The Bar | State | What it needs |
+|---|---|---|
+| PvP on phones | Duels work through a local server. The online server is written, not running | A Cloudflare account, then a deploy (see [server/README.md](../server/README.md)) |
+| Co-op group encounters | Not built | The online server |
+| Territorial faction battles | Not built | The online server and player accounts |
+| Markers fixed to the ground in AR | Markers follow direction only | ARCore in the Android app |
+| Dungeons | One network, played once | A way to replay it, and a second network |
+| A real phone, outdoors | Not tried | Someone to walk with it: GPS, camera, motion, heat and battery, and frame rate in battle |
+| Numbers that people have tried | None | Playtests ([FOCUS_GROUP.md](FOCUS_GROUP.md)) |
 
-Limits:
+## Known limits
 
-- Parks and water mapped as large multi-part areas, and coastlines, are not read yet.
-- The public Overpass server is fine for testing. A public launch needs its own map extract or a tile provider.
-- Nothing stops a Hexling appearing near a school or on someone's property (see the wishlist).
-- A real street map was tried from a desktop browser with a pretend position, never on a phone outdoors.
-
-## Outside this code, or still your call
-
-- **A real phone, outdoors:** camera, motion, GPS and landscape battles.
-- **An online duel server:** duels are predicted and server-checked, but only run through a local server.
-- **Deck balancing:** The Bar leaves it open. The game uses a toolkit of 6, one of each.
-
-## Against the new Bar (with the pitch and naming rules)
-
-| The Bar | State |
-|---|---|
-| Real-world navigation | Built: live GPS, compass-turned map, AR view. Not tried outdoors. AR markers follow direction only, not the ground |
-| Gather resources at public landmarks | Built: Signal Posts, Workshops and Relay Vaults stand at mapped landmarks |
-| Trader at a waypoint | Built: it takes over the nearest Signal Post |
-| Dungeons and shops at special locations | Built: Relay Vaults and Workshops |
-| Naming rules | Followed in the game and documents |
-| Competitive PvP | Duels work through a local server only |
-| Cooperative group encounters | **Not built.** Needs an online server |
-| Territorial faction battles | **Not built.** Needs an online server and accounts |
-
+- **Street data comes from a free public server.** It was busy or unreachable during much of this round, and the old request was refused as often as the new one. The new request was answered once, for Soweto. The game keeps the invented city when the server does not answer. A public launch needs its own street data.
+- **The keep-out list is only as good as the map.** A school that nobody has added to OpenStreetMap is not avoided, and private gardens are not marked at all.
+- **Quests that need a real place or another player are not built.** The ones in the game all have a way to finish anywhere.

@@ -34,7 +34,7 @@ The game exists to get people out into the real world, encourage domestic touris
 - **Practice fight:** a new player is offered nine short lessons with Dee, played on the real battle rules. Nobody can lose it, each lesson waits until it has been done, and every lesson can be skipped.
 - **Tap to explain:** tapping anything says what it is, and never blocks the tap. It stays on until the player turns it off.
 - **First steps:** one next step at a time on the map. Nothing is locked behind them.
-- **Comfort:** pause in every battle except duels, battle speed, left-handed controls, larger text, less motion, separate sound levels, and a save code to move progress.
+- **Comfort:** pause in every battle except duels, battle speed, left-handed controls, larger text, less motion, separate sound levels, a save code to move progress, and a "Try again" button when the game does not load all the way.
 
 ## 2. Encounter transition
 
