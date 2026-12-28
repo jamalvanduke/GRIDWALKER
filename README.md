@@ -55,7 +55,6 @@ Online duels are not switched on yet. To duel on the same Wi-Fi, run `node tools
 ## Known limits
 
 - It has not been tried on many phones yet. A phone without 3D graphics shows a flat battle.
-- You cannot leave a battle partway through.
 - Progress is saved on your device only.
 - The story and quests are written but not in the game yet.
 

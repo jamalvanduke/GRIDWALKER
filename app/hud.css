@@ -222,3 +222,11 @@
 button:not(:disabled):active{filter:brightness(1.25)}
 @media (prefers-reduced-motion:reduce){#fight .pad button{transition:none}}
 @media (orientation:landscape) and (max-width:659px){#fight.deep .pad .act #pHead,#fight.deep .pad .act #pArm{font-size:10px;line-height:1}#fight.deep .pad .act #pHead small,#fight.deep .pad .act #pArm small{font-size:8px;letter-spacing:-.2px}}
+
+/* Leaving a battle: small, under your own health panel, away from both thumbs. */
+#quit{position:absolute;z-index:3;left:max(8px,env(safe-area-inset-left));top:62px;min-height:32px;padding:4px 14px;font:800 12px/1.2 Figtree,system-ui,sans-serif;color:#d6efff;background:#07101fd9;border:1.5px solid #5fc8f0aa;border-radius:8px;box-shadow:none;outline:0}
+#quit::after{content:"";position:absolute;inset:-6px -4px}
+#quit.sure{color:#fff;background:#a3202e;border-color:#ff9a9a}
+@media (orientation:portrait){#quit{top:86px}}
+/* The flat battle's D-pad needs this much on a narrow phone, or it covers the first Script. */
+@media (orientation:landscape) and (max-height:600px){#fight.on:not(.deep){grid-template-columns:minmax(154px,20%) minmax(0,1fr) minmax(134px,20%)}}

@@ -61,5 +61,5 @@ Phone model, what they did, what happened, and a screenshot if possible.
 - If the online duel server is used, redeploy it first (`server/README.md`): an old one runs old rules and has no Ultimas.
 - Scripts now have counters, combos and paying health for RAM. None of the numbers has been tried by people: ask testers whether they noticed them and used them on purpose.
 - Scripts are now a deck you build (Scripts screen): 8 to 12 cards, a hand of 4. Ask testers whether they changed their deck and why.
-- A battle cannot be quit. Closing or reloading the game forfeits it; progress is kept.
+- Leaving a battle: tap **Leave** (top left) twice. It counts as a loss, the Hexling stays on the map and progress is kept.
 - New players see one help card on the map and one before their first battle. To see them again, use Reset progress on the Crafting screen (it erases everything).

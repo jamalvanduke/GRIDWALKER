@@ -131,6 +131,12 @@ with sync_playwright() as p:
         win(pg)
         pg.wait_for_selector("#res.on", timeout=30000); text = pg.inner_text("#rp"); pg.click("#rb")
     assert "Vault cleared" in text and pg.is_visible("#mc"); cx.close(); print("ok  workshop, relay vault")
+    # Leaving a battle takes two taps, counts as a loss and keeps the Hexling
+    cx, pg = page()
+    pg.evaluate("gridwalkers.startFight(gridwalkers.W.mobs[0])"); pg.wait_for_selector("#fight.on"); n = pg.evaluate("[gridwalkers.W.mobs.length,gridwalkers.S.wins]")
+    pg.click("#quit"); pg.wait_for_function("document.querySelector('#quit').textContent=='Tap again to leave'"); assert pg.evaluate("!!gridwalkers.B")
+    pg.click("#quit"); pg.wait_for_selector("#res.on"); assert "left the battle" in pg.inner_text("#rt")
+    pg.click("#rb"); assert pg.is_visible("#mc") and pg.evaluate("[gridwalkers.W.mobs.length,gridwalkers.S.wins]") == n; cx.close(); print("ok  leave a battle")
     # Capture Chip tames a dazed Hexling and gives its chip; walking unlocks the Chip Trader
     cx, pg = page()
     pg.evaluate("gridwalkers.startFight({kind:'mob',k:'hexwall',x:22,y:20})")
