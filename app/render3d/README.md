@@ -3,7 +3,7 @@
 `stage.js` owns the renderer, camera, lights, quality and the frame; everything else plugs into it. `app/main.js` loads it
 on demand. Without WebGL 2, while the phone has taken the graphics away, or after an error, the flat battle in
 `app/render/battle.js` is drawn instead.
-A software renderer also gets the flat battle (its frames take seconds and can crash the tab); `localStorage['gridwalkers-3d']='1'`
+A software renderer also gets the flat battle (its frames take seconds and can crash the tab), drawn without the graphics path (`app/render/plain.js`); `localStorage['gridwalkers-3d']='1'`
 forces 3D there, as `tests/smoke.py` does once.
 
 Coordinates: metres. Tile (l, r) from the rules has its centre at `world.at(l, r)`. The player side is

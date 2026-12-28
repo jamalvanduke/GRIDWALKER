@@ -1,3 +1,4 @@
+import './render/plain.js'; // first: it decides how every canvas is drawn
 import { ST, CR, MAXLV, pw as scale, describe, cost, low } from '../core/content.js';
 import { TICK, LANES, DECK_MIN, DECK_MAX, COPIES, CAPTURE_COST,catchOdds, overdrawPrice, canOverdraw, createBattle, step,chipCooldown} from '../core/battle.js';
 import { isOld, migrate } from '../core/migrate.js';
