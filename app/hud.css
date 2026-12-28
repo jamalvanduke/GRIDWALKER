@@ -114,7 +114,7 @@
 #fight.deep .card:active{transform:translateY(-3px);border-color:#fff}
 #fight.deep .ctl{margin:0;max-width:none}
 #fight.deep .dp,#fight.deep .act{margin:0!important}
-#fight.deep .dp{gap:4px;grid-template:repeat(2,46px)/repeat(3,50px)}
+#fight.deep .dp{gap:4px;grid-template:repeat(2,51px)/repeat(3,55px)}
 #fight.deep .dp [aria-label=Down]{grid-area:2/2}
 #fight.deep .dp button{min-height:0}
 #fight.deep .act{margin:0;gap:4px;grid-template-columns:1fr 1fr;grid-auto-rows:46px}
@@ -137,23 +137,23 @@
 @media (orientation:portrait){
  #fight.deep #msg{top:52px;max-width:calc(100% - 24px)}
  #fight.deep .ctl{display:flex;margin-top:12px!important;align-items:flex-end}
- #fight.deep .dp{grid-template:repeat(2,54px)/repeat(3,54px)}
+ #fight.deep .dp{grid-template:repeat(2,60px)/repeat(3,60px)}
  #fight.deep .act{max-width:200px;grid-auto-rows:54px}#fight.deep .act button{height:54px;font-size:12px}
 }
 @media (orientation:landscape){
  #fight.deep.on{display:block;padding:0}
  #fight.deep #msg{top:6px;max-width:max(170px,calc(100% - 510px));font-size:11px}
  #fight.deep .pad{padding-bottom:max(5px,env(safe-area-inset-bottom))}
- #fight.deep .hand,#fight.deep #ram{width:calc(100% - 330px)}
+ #fight.deep .hand,#fight.deep #ram{width:calc(100% - 362px)}
  #fight.deep .ctl{display:block;position:static;margin:0!important}
- #fight.deep .dp{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(5px,env(safe-area-inset-bottom));grid-template:repeat(2,44px)/repeat(3,48px)}
+ #fight.deep .dp{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(5px,env(safe-area-inset-bottom));grid-template:repeat(2,49px)/repeat(3,53px)}
  #fight.deep .act{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(5px,env(safe-area-inset-bottom));width:152px;max-width:none;grid-auto-rows:44px}#fight.deep .act button{height:44px}
 }
 @media (orientation:landscape) and (max-width:720px){#fight.deep #msg{top:49px}} /* under the plates on a narrow screen */
 @media (orientation:portrait){#fight.deep .card span{font-size:9px;letter-spacing:-.1px}}
 @media (orientation:landscape) and (max-width:659px){ /* the smallest phones: every target still 44 px */
- #fight.deep .dp{left:5px;gap:2px;grid-template:repeat(2,44px)/repeat(3,44px)}#fight.deep .act{right:5px;width:128px;gap:2px}
- #fight.deep .hand,#fight.deep #ram{width:calc(100% - 274px)}#fight.deep .hand{gap:2px}#fight.deep .card span{font-size:8px;letter-spacing:-.2px}#fight.deep #shot{font-size:12px}
+ #fight.deep .dp{left:5px;gap:2px;grid-template:repeat(2,49px)/repeat(3,49px)}#fight.deep .act{right:5px;width:128px;gap:2px}
+ #fight.deep .hand,#fight.deep #ram{width:calc(100% - 306px)}#fight.deep .hand{gap:2px}#fight.deep .card span{font-size:8px;letter-spacing:-.2px}#fight.deep #shot{font-size:12px}
 }
 /* the result card shows the cut-out creature on the card itself, no box round it */
 #res img,#res img.painted{background:none;border:0;box-shadow:none;filter:drop-shadow(0 0 14px #38e1ff99)}
@@ -196,7 +196,29 @@
 #ultimas button:disabled{opacity:.55}
 /* Sideways in 3D it takes the hand's free sixth place, so it never covers a tile. */
 @media (orientation:landscape){
- #fight.deep .pad .act #ult{position:fixed;right:calc(max(8px,env(safe-area-inset-right)) + 157px);bottom:max(5px,env(safe-area-inset-bottom));width:calc((100% - 355px)/6);min-width:58px;height:60px;font-size:10px;line-height:1.05;padding:1px}
+ #fight.deep .pad .act #ult{position:fixed;right:calc(max(8px,env(safe-area-inset-right)) + 173px);bottom:max(5px,env(safe-area-inset-bottom));width:calc((100% - 387px)/6);min-width:58px;height:60px;font-size:10px;line-height:1.05;padding:1px}
  #fight.deep .pad .act #ult small{font-size:9px}
 }
-@media (orientation:landscape) and (max-width:659px){#fight.deep .pad .act #ult{right:137px;width:calc((100% - 284px)/6);min-width:52px;font-size:9px}}
+@media (orientation:landscape) and (max-width:659px){#fight.deep .pad .act #ult{right:153px;width:calc((100% - 316px)/6);min-width:52px;font-size:9px}}
+
+/* Battle buttons: raised keys, one colour per job, and they sink and light when pressed */
+#fight .pad .dp button,#fight .pad .act button:not(#ult){--face:#1d5a8c;--deep:#0b2340;--edge-c:#6fd8ff;--lip:#04101f;
+ border:2px solid var(--edge-c);border-radius:14px;clip-path:none;outline:0;color:#eafaff;
+ background:radial-gradient(120% 70% at 50% 0,#ffffff38,#0000 60%),linear-gradient(var(--face),var(--deep));
+ box-shadow:0 4px 0 var(--lip),0 0 10px color-mix(in srgb,var(--edge-c) 40%,transparent),inset 0 0 10px color-mix(in srgb,var(--edge-c) 35%,transparent);
+ text-shadow:0 1px 2px #000a;transition:transform .05s,box-shadow .05s,filter .05s}
+#fight .pad .dp button:active,#fight .pad .act button:not(#ult):not(:disabled):active{transform:translateY(3px) scale(.97);filter:brightness(1.55);box-shadow:0 1px 0 var(--lip),0 0 18px var(--edge-c)}
+#fight .pad .dp button svg{filter:drop-shadow(0 2px 1px #000a)}
+#fight .pad .dp [aria-label=Up]{border-radius:18px 18px 10px 10px}
+#fight .pad .dp [aria-label=Down]{border-radius:10px 10px 18px 18px}
+#fight .pad .dp [aria-label=Left]{border-radius:18px 10px 10px 18px}
+#fight .pad .dp [aria-label=Right]{border-radius:10px 18px 18px 10px}
+#fight .pad .act #shot:not(.full){--face:#1f93c9;--deep:#0a3f73;--edge-c:#c9f7ff;background:linear-gradient(0deg,#ffc12ecc calc(var(--hold)*100%),#0000 0),radial-gradient(120% 70% at 50% 0,#ffffff55,#0000 60%),linear-gradient(var(--face),var(--deep))}
+#fight .pad .act #shot{font-weight:900;font-style:italic;letter-spacing:.3px}
+#fight .pad .act button#cat:not(#ult){--face:#1f8a52;--deep:#093521;--edge-c:#6dffa6;color:#d9ffe6}
+#fight .pad .act button#pHead:not(#ult),#fight .pad .act button#pArm:not(#ult){--face:#5940a0;--deep:#1d1442;--edge-c:#c3a9ff}
+#fight .pad .act button:not(#ult):disabled{filter:grayscale(.7);box-shadow:0 2px 0 var(--lip)}
+/* and everywhere else, a press you can see */
+button:not(:disabled):active{filter:brightness(1.25)}
+@media (prefers-reduced-motion:reduce){#fight .pad button{transition:none}}
+@media (orientation:landscape) and (max-width:659px){#fight.deep .pad .act #pHead,#fight.deep .pad .act #pArm{font-size:10px;line-height:1}#fight.deep .pad .act #pHead small,#fight.deep .pad .act #pArm small{font-size:8px;letter-spacing:-.2px}}
