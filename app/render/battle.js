@@ -3,6 +3,7 @@
 import { LANES } from '../../core/battle.js';
 import { low, CR } from '../../core/content.js';
 import { spr, TALL } from './art.js';
+import { FIGURE } from '../config.js';
 import { drawRig, joints, play, pose as movePose } from './rig.js';
 import { SLOTS, STOCK } from '../../core/parts.js';
 import { chipEffect } from './effects.js';
@@ -193,7 +194,7 @@ function glint(c, x, y, t) {
 }
 // A debugged Hexling breaks into strips that slide apart and lets its data go. A tamed one is drawn down into a chip.
 function defeat(c, f, x, y, calm, from) {
-  const size = f.boss ? 54 : 44, k = f.t / .9, mid = y - 24;
+  const size = (f.boss ? 54 : 44) * FIGURE, k = f.t / .9, mid = y - 24;
   if (f.caught) {
     const s = Math.max(0, 1 - k * 1.6), up = mid - Math.max(0, k - .62) * 20;
     if (!calm) capture(c, from, x, mid, f.t);
@@ -455,7 +456,7 @@ export function paintBattle(c, B, w, h, { calm, ahead }) {
 
   const tags = [];
   const foes = [...B.en, ...(B.fork || [])].map(e => ({ z: e.x, f() {
-    const x = X(e.y, e.x), y = Y(e.x), rival = !e.k, big = e.boss, size = (big ? 70 : 58) * wide(e.x + .5) * Math.min(1, h / 152);
+    const x = X(e.y, e.x), y = Y(e.x), rival = !e.k, big = e.boss, size = (big ? 70 : 58) * (rival ? 1 : FIGURE) * wide(e.x + .5) * Math.min(1, h / 152);
     const s = stance(e, B.t, calm, rival), at = x + s.x, up = y - s.lift;
     if (s.big >= 25) B.punch = { at: B.t, x: at, y: y - 30, k: .045 };
     if (rival) { // the other player's Digitar, facing you

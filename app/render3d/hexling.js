@@ -1,5 +1,6 @@
 // The five Hexlings as units of the 3D battle: rig, motion, hit reactions and endings.
 // Each one's shape and poses are in its own hexling-<name>.js, the modelling kit in hexling-kit.js.
+import { FIGURE } from '../config.js';
 import { THREE, uniforms, solidMaterial, clearMaterial, wireMaterial, rng, clamp, smooth, lerp, SWAY } from './hexling-kit.js';
 import { outlineMaterial } from './digitar-outline.js';
 import { hexchrono } from './hexling-chrono.js';
@@ -55,7 +56,7 @@ class Rig {
 }
 
 export function createHexling(world, kind, state0) {
-  const look = lookOf(state0), clone = look == 'net', def = { ...defOf(kind), ...(look && defOf(kind)[look]) }, m = model(kind, look), rig = new Rig(m), scale = def.scale || 1, R = rng(kind.length * 77 + kind.charCodeAt(1));
+  const look = lookOf(state0), clone = look == 'net', def = { ...defOf(kind), ...(look && defOf(kind)[look]) }, m = model(kind, look), rig = new Rig(m), scale = (def.scale || 1) * FIGURE, R = rng(kind.length * 77 + kind.charCodeAt(1));
   const group = new THREE.Group(), turn = new THREE.Group(); turn.rotation.y = FACE + (def.turn || 0); turn.scale.setScalar(scale); group.add(turn); turn.add(rig.root);
   const u = uniforms({ ...def, paint: m.paintwork }), bones = m.names.map(n => rig.b[n].o);
   const inv = m.names.map(n => new THREE.Matrix4().makeTranslation(-m.bones[n][1], -m.bones[n][2], -m.bones[n][3]));

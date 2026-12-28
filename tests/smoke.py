@@ -7,6 +7,10 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128 # with the usual 5, a busy machine refuses some files
+    def handle_error(self, request, address): # a page that closes early is no fault; printing it while the script ends could hang the script
+        if not isinstance(sys.exc_info()[1], ConnectionError): super().handle_error(request, address)
 URL = ""
 errors = []
 # a player who has already made a courier, so tests start on the map
@@ -383,13 +387,13 @@ def duel():
 
 def play(names):
     global p, b, URL
-    http.server.ThreadingHTTPServer.request_queue_size = 128 # with the usual 5, a busy machine refuses some files
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
+    server = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start(); URL = f"http://localhost:{server.server_port}/index.html"
     with sync_playwright() as p:
         b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
         for name in names: SCENES[name](); sys.stdout.flush(); assert not errors, (name, errors)
         b.close()
+    server.shutdown()
 
 if __name__ == "__main__":
     names = sys.argv[1:]
@@ -397,12 +401,15 @@ if __name__ == "__main__":
     if names: play(names); sys.exit()
     # The long scenes go first, one to a worker; the rest follow as workers come free. Five at a time keeps an ordinary computer from slowing the timed ones down.
     LONG = ["training", "network", "town", "deep", "vault", "gps", "duel"]
-    queue = LONG + [n for n in SCENES if n not in LONG]; running, failed, start = {}, [], time.time()
+    queue = LONG + [n for n in SCENES if n not in LONG]; running, began, failed, start = {}, {}, [], time.time()
+    LIMIT = 150 # seconds: a scene that takes longer is stuck, and counts as failed
     while queue or running:
         while queue and len(running) < 5:
-            n = queue.pop(0); running[n] = subprocess.Popen([sys.executable, __file__, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+            n = queue.pop(0); began[n] = time.time(); running[n] = subprocess.Popen([sys.executable, __file__, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         for n, w in list(running.items()):
-            if w.poll() is None: continue
+            if w.poll() is None:
+                if time.time() - began[n] < LIMIT: continue
+                w.kill(); w.wait(); print(f"{n} was stopped after {LIMIT} s", flush=True)
             text = w.stdout.read(); del running[n]; print(text.rstrip() if not w.returncode else f"FAILED  {n}\n{text}", flush=True)
             if w.returncode: failed.append(n)
         time.sleep(.1)

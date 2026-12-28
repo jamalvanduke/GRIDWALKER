@@ -7,6 +7,7 @@ import { FRAMES } from './render3d/frames.js';
 import { DENSITY, CRAFT_COST, TRADE_SIZE, RARE_SIZE, DAILY_GOAL_M, hexlingFor, travel, onFoot, startCharge, tradeOffer, legalDeck, STARTER_OWN, STARTER_DECK, roll, rareRoll, spendBits } from '../core/world.js';
 import { snap, toTile, fromTile, query, buildStreets, zoneAt, safeAt, nearestRoad, pack, unpack } from '../core/streets.js';
 import { spr, icon, setHero, botKey, LOOKS, HERO } from './render/art.js';
+import { FIGURE } from './config.js';
 import { onPainted, settle, liveHero, mapHero, heroLevel, mapHexling, tendHexlings } from './render/hero.js';
 import { SETS, SLOTS, SLOT_NAMES, STOCK, loadout, partName, nextPart } from '../core/parts.js';
 import { joinDuel, findDuels, view, mirror } from './duel.js';
@@ -145,8 +146,8 @@ const spotNote=m=>explain.show((SPOTS[m?.kind]||SPOTS.street)(m),{rest:m?0:25000
 const SPOT={kiosk:'Data Node',shop:'Workshop',term:'Terminal',vault:'Relay Vault',trader:'Script Trader',depot:'Tram depot'};
 const spotName=m=>m.kind=='mob'?CR[m.k].n:m.name?`${m.name}: ${SPOT[m.kind]}`:SPOT[m.kind];
 // Draws whatever stands at a spot, feet on (0, 0).
-function drawSpot(c,m,t,tall,lift,way){if((m.kind=='mob'||m.kind=='depot')&&way!==undefined){c.save();c.translate(0,-4);c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,4,tall*.4,tall*.13,0,0,TAU);c.fill();const ok=mapHexling(c,m,{to:way,near:near(m)<REACH,k:tall/76});c.restore();if(ok)return}
- if(m.kind=='kiosk')return dataNode(c,t+m.y,!(m.cd>W.t));if(m.kind=='vault')return tower(c,t,!(m.cd>W.t));if(m.kind=='shop')return cubes(c,t);if(m.kind=='term')return terminal(c,t,!(m.cd>W.t));spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),0,lift,tall,{px:tall/2})}
+function drawSpot(c,m,t,tall,lift,way){if((m.kind=='mob'||m.kind=='depot')&&way!==undefined){c.save();c.translate(0,-4);c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,4,tall*.4*FIGURE,tall*.13*FIGURE,0,0,TAU);c.fill();const ok=mapHexling(c,m,{to:way,near:near(m)<REACH,k:tall/76});c.restore();if(ok)return}
+ if(m.kind=='kiosk')return dataNode(c,t+m.y,!(m.cd>W.t));if(m.kind=='vault')return tower(c,t,!(m.cd>W.t));if(m.kind=='shop')return cubes(c,t);if(m.kind=='term')return terminal(c,t,!(m.cd>W.t));if(m.kind=='mob'||m.kind=='depot')tall*=FIGURE;spr(c,m.k||(m.kind=='trader'?'kiosk':m.kind),0,lift,tall,{px:tall/2})}
 // ---------- Relay Vaults: three battles in a row, health carried over, a rare script at the end
 let VAULT=null,SHOP=false;
 const still=()=>wantsVault(S.q);
@@ -189,14 +190,14 @@ function drawMap(){const[c,w,h]=fit($('mc'));if(!w)return;$('needle').style.tran
  shown=[];
  for(const m of [...targets(),{kind:'me',x:W.x,y:W.y}]){const bob=calm?0:Math.sin(W.t*4+(m.ph||0));
   if(m.kind=='me'){const k=calm?1:Math.min(1,(W.t-(W.turnAt??-9))/.22),[face,flip]=k<.5?W.was:[W.face??'b',W.flip||1],key='wren'+face+(W.mv&&!calm?1:''),way=(x,y)=>{const[u,v]=turned(x,y,th);return Math.atan2(u,v)},
-    near1=W.mobs.reduce((a,b)=>near(b)<(a?near(a):REACH*1.6)?b:a,null);put(m.x,m.y,c=>{c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,0,34,12,0,0,TAU);c.fill();
-    if(mapHero(c,settle(S.hero),125.4,{to:way(...W.dir),walk:W.mv,eye:near1?way(near1.x-W.x,near1.y-W.y):null,calm}))return;c.scale(flip*(.3+.7*Math.abs(2*k-1))/* a turn narrows the figure, then opens on the new view */,1);spr(c,key,0,0,112,{t:W.t})})}
+    near1=W.mobs.reduce((a,b)=>near(b)<(a?near(a):REACH*1.6)?b:a,null);put(m.x,m.y,c=>{c.fillStyle='#14081c55';c.beginPath();c.ellipse(0,0,34*FIGURE,12*FIGURE,0,0,TAU);c.fill();
+    if(mapHero(c,settle(S.hero),125.4*FIGURE,{to:way(...W.dir),walk:W.mv,eye:near1?way(near1.x-W.x,near1.y-W.y):null,calm}))return;c.scale(flip*(.3+.7*Math.abs(2*k-1))/* a turn narrows the figure, then opens on the new view */,1);spr(c,key,0,0,112*FIGURE,{t:W.t})})}
   else{const[u,v]=turned((m.x-W.x)*T,(m.y-W.y)*T,th);if(v<cam.vFar||v>cam.vNear)continue;const[X,Y,s]=cam.project(u,v),tall=m.kind=='depot'?96:76;shown.push({m,X,Y,s,v});
    put(m.x,m.y,c=>drawSpot(c,m,t,tall,m.kind=='mob'&&bob>.4?-3:0,mobWay(m,th)),m.kind!='mob')}}
  up.sort((a,b)=>a.v-b.v);for(const o of up)o.draw();tendHexlings(calm);
  for(const{m,X,Y,s}of shown){if(s<.6||X<0||X>w)continue;const n=spotName(m).toUpperCase();c.font='800 11px Figtree,sans-serif';c.textAlign='center';const tw=c.measureText(n).width+14,y=Y+6*s;
   // a label never covers you: it moves aside of your figure
-  const[mx,my]=cam.project(0,0),x=y+19>my-104&&y<my+4&&Math.abs(X-mx)<tw/2+26?mx+(X<mx?-1:1)*(tw/2+28):X;c.fillStyle='#1d3a52e0';c.strokeStyle='#8fe9ff';c.lineWidth=1;c.beginPath();c.roundRect(x-tw/2,y,tw,19,5);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,x,y+14)}
+  const[mx,my]=cam.project(0,0),x=y+19>my-104*FIGURE&&y<my+4&&Math.abs(X-mx)<tw/2+26?mx+(X<mx?-1:1)*(tw/2+28):X;c.fillStyle='#1d3a52e0';c.strokeStyle='#8fe9ff';c.lineWidth=1;c.beginPath();c.roundRect(x-tw/2,y,tw,19,5);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(n,x,y+14)}
  tracker();detect()}
 // The three Hexlings closest to you, tappable.
 let trackerKey='';
@@ -280,10 +281,10 @@ function pano(c,w,h,yaw,hy){const sky=c.createLinearGradient(0,0,0,hy+8);sky.add
  for(const[col,k,b,st]of[['#e2705f',7,0,6],['#c94f58',3,6,7.5]]){c.fillStyle=col;for(let d=0;d<360;d+=st){const x=at(d);if(x<-120||x>w+120)continue;const H=40+hsh(d*2,k)*110;c.fillStyle=col;c.fillRect(x-st*pp*.46,hy+b-H,st*pp*.92,H+12);c.fillStyle='#ffe9a8';for(let i=0;i<3;i++)for(let j=14;j<H-6;j+=20)if(hsh(d+i,j+k)>.55)c.fillRect(x-st*pp*.3+i*st*pp*.22,hy+b-H+j-6,st*pp*.12,8);c.fillStyle=col;if(hsh(d*2,k+1)>.6)c.fillRect(x-3,hy+b-H-16,6,18)}}
  c.fillStyle='#f3d2c3';c.fillRect(0,hy+8,w,h);c.fillStyle='#e9b9a8';for(let d=0;d<360;d+=9){const x=at(d);if(x>-200&&x<w+200){c.beginPath();c.moveTo(x-3,hy+8);c.lineTo(x+3,hy+8);c.lineTo(w/2+(x-w/2)*3+9,h);c.lineTo(w/2+(x-w/2)*3-9,h);c.fill()}}}
 function stepAR(dt){E.t+=dt;const v=look(),dx=ang(E.yaw-v.yaw),dy=E.pitch-v.pitch;if(Math.abs(dx)<8&&Math.abs(dy)<16){if(!E.lock){$('at').textContent=`Found ${CR[E.k].n}! Hold steady.`;sound('scanLock')}E.lock+=dt/1.1;if(E.lock>=1)engage()}else{if(E.lock)$('at').textContent=`Lost it. ${CR[E.k].n} is to your ${dx<0?'left':'right'}.`;E.lock=0;if(E.t>2.5&&!E.h){E.h=1;$('at').textContent=(L.on?'Turn with your phone':'Drag the view')+`. It’s to your ${dx<0?'left':'right'}.`}}}
-function drawAR(){const[c,w,h]=fit($('ac'));if(!w)return;c.clearRect(0,0,w,h);const v=look(),pp=w/48,dx=ang(E.yaw-v.yaw),x=w/2+dx*pp,hy=h*.42+(v.pitch-(E.pitch+9))*pp*.8,y=hy+h*.22,s=Math.min(w*.5,h*.3)*(E.m.kind=='depot'?1.3:1);
+function drawAR(){const[c,w,h]=fit($('ac'));if(!w)return;c.clearRect(0,0,w,h);const v=look(),pp=w/48,dx=ang(E.yaw-v.yaw),x=w/2+dx*pp,hy=h*.42+(v.pitch-(E.pitch+9))*pp*.8,y=hy+h*.22,s=Math.min(w*.5,h*.3)*(E.m.kind=='depot'?1.3:1),z=s*FIGURE;
  if(!document.body.classList.contains('cam'))pano(c,w,h,v.yaw,hy);
- if(x>-s*.4&&x<w+s*.4){c.strokeStyle='#ffd23f';c.lineWidth=5;c.setLineDash([12,9]);c.lineDashOffset=calm?0:-E.t*20;c.beginPath();c.ellipse(x,y,s*.58,s*.17,0,0,TAU);c.stroke();c.setLineDash([]);c.save();c.translate(x,y);const solid=(E.m.kind=='mob'||E.m.kind=='depot')&&mapHexling(c,E.m,{to:-dx*DEG,near:E.t>1.5,k:s/76});c.restore();if(solid)tendHexlings(calm);else spr(c,E.k,x,y-(calm?0:Math.abs(Math.sin(E.t*3))*10),s,{sq:calm?1:1+Math.sin(E.t*6)*.03});
-  if(E.lock>0){c.strokeStyle='#fff';c.lineWidth=9;c.lineCap='round';c.beginPath();c.arc(x,y-s*.5,s*.72,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,E.lock));c.stroke()}}
+ if(x>-s*.4&&x<w+s*.4){c.strokeStyle='#ffd23f';c.lineWidth=5;c.setLineDash([12,9]);c.lineDashOffset=calm?0:-E.t*20;c.beginPath();c.ellipse(x,y,z*.58,z*.17,0,0,TAU);c.stroke();c.setLineDash([]);c.save();c.translate(x,y);const solid=(E.m.kind=='mob'||E.m.kind=='depot')&&mapHexling(c,E.m,{to:-dx*DEG,near:E.t>1.5,k:s/76});c.restore();if(solid)tendHexlings(calm);else spr(c,E.k,x,y-(calm?0:Math.abs(Math.sin(E.t*3))*10),z,{sq:calm?1:1+Math.sin(E.t*6)*.03});
+  if(E.lock>0){c.strokeStyle='#fff';c.lineWidth=9;c.lineCap='round';c.beginPath();c.arc(x,y-z*.5,z*.72,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,E.lock));c.stroke()}}
  else{const d=Math.sign(dx),a=d>0?w-42:42;c.fillStyle='#ffd23f';c.strokeStyle=INK;c.lineWidth=4;c.lineJoin='round';c.beginPath();c.moveTo(a+d*22,h*.45);c.lineTo(a-d*14,h*.45-26);c.lineTo(a-d*14,h*.45+26);c.closePath();c.fill();c.stroke()}}
 let dr=null;$('ac').addEventListener('pointerdown',e=>{dr=[e.clientX,e.clientY];try{e.target.setPointerCapture(e.pointerId)}catch{}});
 $('ac').addEventListener('pointermove',e=>{if(!dr)return;const pp=e.target.clientWidth/48;L.yaw-=(e.clientX-dr[0])/pp;L.pitch=clamp(L.pitch+(e.clientY-dr[1])/pp*.5,-14,14);dr=[e.clientX,e.clientY]});
