@@ -15,7 +15,7 @@ A test build, not a finished game. About 45 minutes for a session.
 
 ## Install
 
-- **Android:** download https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.5/gridwalkers.apk and allow the install when the phone asks. Remove an older Gridwalkers first (this erases its progress).
+- **Android:** download https://github.com/jamalvanduke/GRIDWALKER/releases/download/v0.1.6/gridwalkers.apk and allow the install when the phone asks. Remove an older Gridwalkers first (this erases its progress), or keep v0.1.5: it loads the same game and only its icon is older.
 - **iPhone or no install:** open https://jamalvanduke.github.io/GRIDWALKER/ in the browser.
 
 ## Session
